@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_GRID_SIZE } from '../../src/core/types';
 import type { WorldState } from '../../src/core/types';
 import { createWorld, step } from '../../src/sim/index';
 
@@ -8,8 +9,35 @@ function run(world: WorldState, ticks: number): WorldState {
 }
 
 describe('sim/world — monde minimal', () => {
-  it('un monde neuf commence au tick 0', () => {
-    expect(createWorld()).toEqual({ tick: 0 });
+  it('un monde neuf commence au tick 0 avec une grille 64×64', () => {
+    expect(createWorld()).toEqual({ tick: 0, grid: { width: 64, height: 64 } });
+  });
+
+  it('createWorld respecte une taille de grille fournie', () => {
+    expect(createWorld({ width: 8, height: 4 })).toEqual({ tick: 0, grid: { width: 8, height: 4 } });
+  });
+
+  it('grid est une copie : ni DEFAULT_GRID_SIZE ni l’argument ne sont partagés', () => {
+    const w = createWorld();
+    expect(w.grid).not.toBe(DEFAULT_GRID_SIZE);
+    w.grid.width = 1;
+    expect(DEFAULT_GRID_SIZE).toEqual({ width: 64, height: 64 });
+    expect(createWorld().grid).toEqual({ width: 64, height: 64 });
+
+    const size = { width: 8, height: 4 };
+    const v = createWorld(size);
+    expect(v.grid).not.toBe(size);
+    v.grid.height = 99;
+    expect(size).toEqual({ width: 8, height: 4 });
+  });
+
+  it('deux mondes n’ont pas la même grille (référence)', () => {
+    expect(createWorld().grid).not.toBe(createWorld().grid);
+  });
+
+  it('step ne modifie pas la grille', () => {
+    const w = run(createWorld({ width: 10, height: 12 }), 500);
+    expect(w.grid).toEqual({ width: 10, height: 12 });
   });
 
   it('chaque appel à step avance exactement d’un tick', () => {
@@ -52,10 +80,11 @@ describe('sim/world — monde minimal', () => {
   });
 
   it('sauvegarde puis chargement JSON : le monde est identique', () => {
-    const world = run(createWorld(), 123);
+    const world = run(createWorld({ width: 8, height: 4 }), 123);
     const copy = JSON.parse(JSON.stringify(world)) as WorldState;
     expect(copy).toEqual(world);
     expect(copy).not.toBe(world);
+    expect(copy.grid).toEqual({ width: 8, height: 4 });
   });
 
   it('un monde rechargé continue exactement comme l’original', () => {

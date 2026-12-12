@@ -1,21 +1,60 @@
 /**
  * Domaine rendu : affichage PixiJS. Lit l'état du monde, ne le modifie jamais.
- * F0.1 : canvas plein écran, fond uni, repère centré.
+ * F0.2 : grille du monde (construite une fois) + application de la caméra.
+ *
+ * N'importe que des types/constantes de ../core/types (ni src/input, ni src/sim).
  */
-import { Application, Graphics } from 'pixi.js';
+import { Application, Container, Graphics } from 'pixi.js';
+import { TILE_SIZE, type Camera, type WorldState } from '../core/types';
 
 /** Couleur de fond : identique au CSS de index.html (#14161b). */
 const BACKGROUND = 0x14161b;
+/** Fond de grille : un peu plus clair que le fond pour voir les bords. */
+const GRID_BACKGROUND = 0x1c1f26;
+const GRID_LINE_COLOR = 0x2c313b;
 /** Au-delà de 2, coût GPU élevé sur mobile pour un gain invisible. */
 const MAX_RESOLUTION = 2;
-const MARKER_HALF = 16;
-const MARKER_COLOR = 0xe8a33d;
 
 export interface RendererHandle {
+  /** Canvas du rendu, pour brancher l'entrée (Pointer Events DOM). */
+  readonly canvas: HTMLCanvasElement;
+  /** Mémorise et applique la caméra (seuls scale/position de worldLayer changent). */
+  setCamera(camera: Camera): void;
   destroy(): void;
 }
 
-export async function initRenderer(host: HTMLElement): Promise<RendererHandle> {
+/** Construit la grille une seule fois, en coordonnées monde. */
+function buildGrid(world: Readonly<WorldState>): Container {
+  const { width, height } = world.grid;
+  const pxW = width * TILE_SIZE;
+  const pxH = height * TILE_SIZE;
+
+  const layer = new Container();
+
+  const background = new Graphics().rect(0, 0, pxW, pxH).fill(GRID_BACKGROUND);
+  layer.addChild(background);
+
+  // Un unique Graphics pour les (width+1) + (height+1) lignes ;
+  // pixelLine garde des lignes d'1 px physique à tout zoom.
+  const lines = new Graphics();
+  for (let x = 0; x <= width; x++) {
+    const px = x * TILE_SIZE;
+    lines.moveTo(px, 0).lineTo(px, pxH);
+  }
+  for (let y = 0; y <= height; y++) {
+    const py = y * TILE_SIZE;
+    lines.moveTo(0, py).lineTo(pxW, py);
+  }
+  lines.stroke({ width: 1, pixelLine: true, color: GRID_LINE_COLOR });
+  layer.addChild(lines);
+
+  return layer;
+}
+
+export async function initRenderer(
+  host: HTMLElement,
+  world: Readonly<WorldState>,
+): Promise<RendererHandle> {
   const app = new Application();
   await app.init({
     resizeTo: window,
@@ -26,28 +65,39 @@ export async function initRenderer(host: HTMLElement): Promise<RendererHandle> {
   });
   host.appendChild(app.canvas);
 
-  // Repère créé une seule fois ; seule sa position change au redimensionnement.
-  const marker = new Graphics()
-    .moveTo(-MARKER_HALF, 0)
-    .lineTo(MARKER_HALF, 0)
-    .moveTo(0, -MARKER_HALF)
-    .lineTo(0, MARKER_HALF)
-    .stroke({ width: 3, color: MARKER_COLOR, cap: 'round' });
-  app.stage.addChild(marker);
+  // L'entrée passe par le DOM, pas par le système d'événements de Pixi.
+  app.stage.eventMode = 'none';
+  app.stage.interactiveChildren = false;
 
-  const recenter = (): void => {
-    marker.position.set(app.screen.width / 2, app.screen.height / 2);
+  const worldLayer = buildGrid(world);
+  app.stage.addChild(worldLayer);
+
+  // Dernière caméra reçue (null tant que l'entrée n'en a pas fourni).
+  let camera: Camera | null = null;
+
+  // Formule de types.ts (section « Vue ») : sx = (wx − cx)·zoom + vw/2.
+  const applyCamera = (): void => {
+    if (!camera) return;
+    worldLayer.scale.set(camera.zoom);
+    worldLayer.position.set(
+      app.screen.width / 2 - camera.x * camera.zoom,
+      app.screen.height / 2 - camera.y * camera.zoom,
+    );
   };
-  recenter();
-  app.renderer.on('resize', recenter);
+  app.renderer.on('resize', applyCamera);
 
   let destroyed = false;
   return {
+    canvas: app.canvas,
+    setCamera(next: Camera): void {
+      camera = next;
+      applyCamera();
+    },
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
-      app.renderer.off('resize', recenter);
-      // removeView: retire le canvas du DOM ; children: libère le repère.
+      app.renderer.off('resize', applyCamera);
+      // removeView : retire le canvas du DOM ; children : libère la grille.
       app.destroy({ removeView: true }, { children: true });
     },
   };

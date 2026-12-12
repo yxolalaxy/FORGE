@@ -1,7 +1,9 @@
 /**
  * Garde-fou permanent : la simulation tourne sans écran.
  * - src/sim/** n'importe jamais render, ui, input ni pixi.js ;
- * - src/core/types.ts n'importe rien.
+ * - src/core/types.ts n'importe rien ;
+ * - src/input/** n'importe jamais pixi.js, render ni sim ;
+ * - src/input/camera.ts (logique pure) n'importe que ../core/types.
  *
  * Les sources sont lues via import.meta.glob (?raw) : pas besoin de @types/node.
  */
@@ -14,6 +16,12 @@ const simSources = import.meta.glob('../../src/sim/**/*.ts', {
 }) as Record<string, string>;
 
 const typesSource = import.meta.glob('../../src/core/types.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const inputSources = import.meta.glob('../../src/input/**/*.ts', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -78,5 +86,46 @@ describe('architecture — la simulation tourne sans écran', () => {
     const source = sources[0] ?? '';
     expect(specifiers(source)).toEqual([]);
     expect(source).not.toMatch(/^\s*import\b/m);
+  });
+});
+
+/** Vrai si le spécificateur vise un domaine interdit à l'entrée (pixi.js, render, sim). */
+function isForbiddenForInput(spec: string): boolean {
+  if (/^pixi\.js(\/|$)/.test(spec) || /^@pixi\//.test(spec)) return true;
+  return spec.split('/').some((segment) => segment === 'render' || segment === 'sim');
+}
+
+describe('architecture — l’entrée ne dépend ni de Pixi, ni du rendu, ni de la simulation', () => {
+  it('le détecteur d’imports de l’entrée repère pixi.js, render et sim', () => {
+    const sample = [
+      "import { Container } from 'pixi.js';",
+      "import type { RendererHandle } from '../render/index';",
+      "import { step } from '../sim';",
+      "import type { Camera } from '../core/types';",
+      "import { panCamera } from './camera';",
+    ].join('\n');
+    expect(specifiers(sample).filter(isForbiddenForInput)).toEqual(['pixi.js', '../render/index', '../sim']);
+  });
+
+  it('src/input contient camera.ts et index.ts', () => {
+    const names = Object.keys(inputSources).map((p) => p.split('/').pop());
+    expect(names).toEqual(expect.arrayContaining(['camera.ts', 'index.ts']));
+  });
+
+  it.each(Object.entries(inputSources))('%s n’importe ni pixi.js, ni render, ni sim', (_path, source) => {
+    expect(specifiers(source).filter(isForbiddenForInput)).toEqual([]);
+  });
+
+  it('src/input/camera.ts n’importe que ../core/types', () => {
+    const entry = Object.entries(inputSources).find(([p]) => p.endsWith('/input/camera.ts'));
+    expect(entry).toBeDefined();
+    const source = entry?.[1] ?? '';
+    expect([...new Set(specifiers(source))]).toEqual(['../core/types']);
+  });
+
+  it('src/input/camera.ts ne touche ni au DOM ni à l’horloge', () => {
+    const entry = Object.entries(inputSources).find(([p]) => p.endsWith('/input/camera.ts'));
+    const code = (entry?.[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    expect(code).not.toMatch(/\b(document|window|requestAnimationFrame|performance|Date|Math\.random|HTMLElement|PointerEvent|WheelEvent)\b/);
   });
 });

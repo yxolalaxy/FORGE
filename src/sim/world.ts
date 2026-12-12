@@ -6,11 +6,15 @@
  * - Pas fixe de TICK_RATE ticks/s ; `step` mute le monde en place.
  * - Déterministe : même séquence d'appels => même état.
  */
-import type { WorldState } from '../core/types';
+import { DEFAULT_GRID_SIZE } from '../core/types';
+import type { GridSize, WorldState } from '../core/types';
 
-/** Crée un monde vierge, sérialisable en JSON pur. */
-export function createWorld(): WorldState {
-  return { tick: 0 };
+/**
+ * Crée un monde vierge, sérialisable en JSON pur.
+ * `grid` est toujours une copie de `size` (jamais la référence de la constante).
+ */
+export function createWorld(size: Readonly<GridSize> = DEFAULT_GRID_SIZE): WorldState {
+  return { tick: 0, grid: { width: size.width, height: size.height } };
 }
 
 /** Avance la simulation d'un tick (mutation en place). */
