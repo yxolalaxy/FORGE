@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "forge-dev",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "export PATH=\"$HOME/.nvm/versions/node/v26.15.0/bin:$PATH\"; npx vite --port 5173 --strictPort"],
+      "port": 5173
+    }
+  ]
+}
