@@ -1,5 +1,8 @@
 /**
  * Domaine rendu : tuiles posées (F0.3), mises à jour de façon incrémentale.
+ * F1.1 : seules les cases TILE_BLOCK sont dessinées ici ; TILE_MACHINE est
+ * laissé à la couche machines (machines.ts). Le passage bloc ↔ machine sur une
+ * même case libère ou reprend le sprite.
  *
  * - Rien n'est fait tant que `world.revision` ne change pas (aucune allocation).
  * - Sinon, on compare `world.tiles` à une copie fantôme locale et on ne touche
@@ -11,7 +14,7 @@
  * Lit `world`, ne l'écrit jamais. N'importe que ../core/types et pixi.js.
  */
 import { Container, Sprite, Texture } from 'pixi.js';
-import { TILE_EMPTY, TILE_SIZE, type WorldState } from '../core/types';
+import { TILE_BLOCK, TILE_EMPTY, TILE_SIZE, type WorldState } from '../core/types';
 
 /** Couleur de la tuile générique (TILE_BLOCK). */
 const TILE_COLOR = 0xc8873a;
@@ -35,7 +38,7 @@ export function createTilesView(world: Readonly<WorldState>): TilesView {
   layer.eventMode = 'none';
   layer.interactiveChildren = false;
 
-  /** Copie fantôme de world.tiles telle qu'affichée. */
+  /** Copie fantôme de world.tiles (dernière valeur vue par case). */
   const shadow = new Int32Array(count).fill(TILE_EMPTY);
   /** Sprite affiché par case (null si vide). */
   const sprites: (Sprite | null)[] = new Array<Sprite | null>(count).fill(null);
@@ -64,8 +67,7 @@ export function createTilesView(world: Readonly<WorldState>): TilesView {
       if (kind === shadow[i]) continue;
 
       const current = sprites[i] ?? null;
-      if (kind !== TILE_EMPTY) {
-        // Changement de sorte sur une case déjà occupée : on garde le sprite.
+      if (kind === TILE_BLOCK) {
         if (!current) {
           const s = acquire();
           s.position.set(

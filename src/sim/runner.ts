@@ -3,11 +3,11 @@
  *
  * Le runner reçoit le temps écoulé (ms) de l'extérieur ; il ne lit aucune
  * horloge. Ordre d'un tick : 1) commandes en file (FIFO) via
- * `applyCommand` ; 2) `step(world)`. Une commande mise en file pendant un tick
+ * `applyCommand` ; 2) `step(world, data)`. Une commande mise en file pendant un tick
  * n'est appliquée qu'au tick suivant.
  */
 import { TICK_MS } from '../core/types';
-import type { Command, CommandResult, WorldState } from '../core/types';
+import type { Command, CommandResult, GameData, WorldState } from '../core/types';
 import { applyCommand } from './commands';
 import { step } from './world';
 
@@ -22,6 +22,7 @@ export interface SimRunner {
 
 export function createSimRunner(
   world: WorldState,
+  data: Readonly<GameData>,
   onResult?: (cmd: Command, result: CommandResult, tick: number) => void,
 ): SimRunner {
   // Double tampon : aucune allocation par tick. `enqueue` pousse toujours dans
@@ -38,12 +39,12 @@ export function createSimRunner(
       queue = swap;
       for (let i = 0; i < pending.length; i += 1) {
         const cmd = pending[i] as Command;
-        const res = applyCommand(world, cmd);
+        const res = applyCommand(world, cmd, data);
         onResult?.(cmd, res, world.tick);
       }
       pending.length = 0;
     }
-    step(world);
+    step(world, data);
   }
 
   return {

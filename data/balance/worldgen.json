@@ -1,0 +1,8 @@
+{
+  "startRadius": 10,
+  "deposits": [
+    { "resource": "foret", "clusters": 7, "minSize": 8, "maxSize": 16 },
+    { "resource": "roche", "clusters": 6, "minSize": 6, "maxSize": 12 },
+    { "resource": "glaisiere", "clusters": 5, "minSize": 5, "maxSize": 10 }
+  ]
+}

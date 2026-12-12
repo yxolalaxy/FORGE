@@ -1,0 +1,5 @@
+[
+  { "id": "foret", "name": "Forêt", "era": "artisanat", "item": "bois", "color": "#2e7d32" },
+  { "id": "roche", "name": "Roche", "era": "artisanat", "item": "pierre", "color": "#b8bcc2" },
+  { "id": "glaisiere", "name": "Glaisière", "era": "artisanat", "item": "argile", "color": "#d98c4a" }
+]

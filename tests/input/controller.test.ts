@@ -10,13 +10,17 @@ import {
   CAMERA_MIN_ZOOM,
   TILE_BLOCK,
   TILE_EMPTY,
+  TILE_MACHINE,
   TILE_SIZE,
+  type BuildTool,
   type Camera,
   type Command,
+  type TileKind,
   type WorldState,
 } from '../../src/core/types';
 import { centerCamera, screenToTile, screenToWorld } from '../../src/input/camera';
-import { initInput, type InputHandle } from '../../src/input/index';
+import { commandForTap, initInput, type InputHandle } from '../../src/input/index';
+import { handWorld } from '../fixtures/gameData';
 
 type Listener = (e: unknown) => void;
 
@@ -78,7 +82,7 @@ let handle: InputHandle | null;
 
 /** Faux monde (construit à la main, sans src/sim) : recréé à chaque test. */
 function fakeWorld(): WorldState {
-  return { tick: 0, grid: { width: 64, height: 64 }, tiles: new Array<number>(64 * 64).fill(TILE_EMPTY), revision: 0 };
+  return handWorld({ width: 64, height: 64 }, [{ x: 3, y: 60, k: 1 }]);
 }
 let world: WorldState;
 let commands: Command[];
@@ -496,5 +500,114 @@ describe('input/index — molette bornée (WHEEL_MAX_FACTOR = 2)', () => {
     wheel(400, 300, -100);
     wheel(400, 300, 100, { ctrlKey: true });
     expect(commands).toEqual([]);
+  });
+});
+
+describe('input/index — commandForTap : matrice outil × case', () => {
+  const BLOCK: BuildTool = { kind: 'block' };
+  const DEMOLISH: BuildTool = { kind: 'demolish' };
+  const machine = (dir: 0 | 1 | 2 | 3): BuildTool => ({ kind: 'machine', machine: 'foreuse', dir });
+
+  it.each<[string, BuildTool, TileKind, Command | null]>([
+    ['bloc / vide', BLOCK, TILE_EMPTY, { type: 'placeTile', x: 4, y: 7 }],
+    ['bloc / bloc', BLOCK, TILE_BLOCK, { type: 'removeTile', x: 4, y: 7 }],
+    ['bloc / machine', BLOCK, TILE_MACHINE, null],
+    ['machine / vide', machine(2), TILE_EMPTY, { type: 'placeMachine', machine: 'foreuse', x: 4, y: 7, dir: 2 }],
+    ['machine / bloc', machine(2), TILE_BLOCK, null],
+    ['machine / machine', machine(2), TILE_MACHINE, null],
+    ['démolir / vide', DEMOLISH, TILE_EMPTY, null],
+    ['démolir / bloc', DEMOLISH, TILE_BLOCK, { type: 'removeTile', x: 4, y: 7 }],
+    ['démolir / machine', DEMOLISH, TILE_MACHINE, { type: 'removeTile', x: 4, y: 7 }],
+  ])('%s', (_label, tool, kind, expected) => {
+    expect(commandForTap(tool, kind, 4, 7)).toEqual(expected);
+  });
+
+  it.each([0, 1, 2, 3] as const)('dir %s transmis tel quel', (dir) => {
+    expect(commandForTap(machine(dir), TILE_EMPTY, 0, 0)).toEqual({
+      type: 'placeMachine',
+      machine: 'foreuse',
+      x: 0,
+      y: 0,
+      dir,
+    });
+  });
+
+  it('valeur de case occupée future (> 2) : bloc → rien, machine → rien, démolir → removeTile', () => {
+    expect(commandForTap(BLOCK, 9, 1, 1)).toBeNull();
+    expect(commandForTap(machine(1), 9, 1, 1)).toBeNull();
+    expect(commandForTap(DEMOLISH, 9, 1, 1)).toEqual({ type: 'removeTile', x: 1, y: 1 });
+  });
+});
+
+describe('input/index — setTool appliqué au tap', () => {
+  function tapTile(h: InputHandle, tx: number, ty: number): void {
+    const cam = h.getCamera();
+    const sx = (tx + 0.5) * TILE_SIZE * cam.zoom - cam.x * cam.zoom + VP.width / 2;
+    const sy = (ty + 0.5) * TILE_SIZE * cam.zoom - cam.y * cam.zoom + VP.height / 2;
+    pointer('pointerdown', 1, sx, sy);
+    pointer('pointerup', 1, sx, sy);
+  }
+
+  /** Tuile au centre de l'écran (toujours sur la grille). */
+  function centerTile(h: InputHandle): { x: number; y: number } {
+    const t = screenToTile(h.getCamera(), VP, { x: 400, y: 300 }, world.grid);
+    if (!t) throw new Error('centre hors grille');
+    return t;
+  }
+
+  it('outil par défaut = bloc (comportement F0.3)', () => {
+    const h = start();
+    const t = centerTile(h);
+    tapTile(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'placeTile', x: t.x, y: t.y }]);
+  });
+
+  it('outil machine : case vide → placeMachine avec dir ; case machine → rien', () => {
+    const h = start();
+    const t = centerTile(h);
+    h.setTool({ kind: 'machine', machine: 'foreuse', dir: 3 });
+    tapTile(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'placeMachine', machine: 'foreuse', x: t.x, y: t.y, dir: 3 }]);
+    world.tiles[t.y * 64 + t.x] = TILE_MACHINE;
+    tapTile(h, t.x, t.y);
+    expect(commands).toHaveLength(1);
+  });
+
+  it('outil bloc sur machine → rien ; démolir sur machine → removeTile ; démolir sur vide → rien', () => {
+    const h = start();
+    const t = centerTile(h);
+    world.tiles[t.y * 64 + t.x] = TILE_MACHINE;
+    tapTile(h, t.x, t.y);
+    expect(commands).toEqual([]);
+    h.setTool({ kind: 'demolish' });
+    tapTile(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'removeTile', x: t.x, y: t.y }]);
+    tapTile(h, t.x + 1, t.y);
+    expect(commands).toHaveLength(1);
+  });
+
+  it('setTool copie l’outil : muter l’objet passé après coup n’a pas d’effet', () => {
+    const h = start();
+    const t = centerTile(h);
+    const tool: BuildTool = { kind: 'machine', machine: 'foreuse', dir: 0 };
+    h.setTool(tool);
+    (tool as { dir: number }).dir = 2;
+    tapTile(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'placeMachine', machine: 'foreuse', x: t.x, y: t.y, dir: 0 }]);
+  });
+
+  it('les taps avec outil ne modifient jamais le monde', () => {
+    const h = start();
+    const t = centerTile(h);
+    const snapshot = JSON.stringify(world);
+    for (const tool of [
+      { kind: 'machine', machine: 'foreuse', dir: 1 },
+      { kind: 'demolish' },
+      { kind: 'block' },
+    ] as BuildTool[]) {
+      h.setTool(tool);
+      tapTile(h, t.x, t.y);
+    }
+    expect(JSON.stringify(world)).toBe(snapshot);
   });
 });

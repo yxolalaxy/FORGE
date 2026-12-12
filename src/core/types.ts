@@ -6,8 +6,8 @@
  * - Il n'importe rien (ni src/sim, ni src/render, ni src/ui, ni PixiJS).
  * - Toute modification passe par l'agent `architecte`.
  *
- * Version du contrat : F0.3 (tuiles + commandes). Les définitions de données
- * sont volontairement minimales ; F1.x les étoffera.
+ * Version du contrat : F1.1 (gisements + extracteurs). Voir
+ * docs/handoff/f1.1-gisements-extracteurs.md.
  */
 
 // ---------------------------------------------------------------------------
@@ -20,6 +20,14 @@ export const TICK_RATE = 20;
 /** Durée d'un tick en millisecondes (1000 / TICK_RATE). */
 export const TICK_MS = 1000 / TICK_RATE;
 
+/**
+ * Ticks par minute (TICK_RATE · 60 = 1200). Sert d'unité entière aux débits
+ * exprimés en objets/minute : un accumulateur qui gagne `ratePerMin` par tick
+ * produit un objet chaque fois qu'il atteint TICKS_PER_MINUTE (calcul exact,
+ * sans flottant).
+ */
+export const TICKS_PER_MINUTE = TICK_RATE * 60;
+
 // ---------------------------------------------------------------------------
 // Identifiants (chaînes stables, issues des fichiers JSON de data/)
 // ---------------------------------------------------------------------------
@@ -28,6 +36,14 @@ export type ItemId = string;
 export type RecipeId = string;
 export type MachineId = string;
 export type EraId = string;
+/** Sorte de gisement (forêt, roche, argile…), issue de data/resources.json. */
+export type ResourceId = string;
+
+/**
+ * Identifiant d'une entité posée (machine) dans un monde. Entier ≥ 1, attribué
+ * dans l'ordre de pose (`WorldState.nextEntityId`), jamais réutilisé.
+ */
+export type EntityId = number;
 
 // ---------------------------------------------------------------------------
 // Grille
@@ -67,18 +83,109 @@ export interface TileCoord {
 // Chaque case contient un TileKind : TILE_EMPTY (0) = vide, > 0 = occupée.
 
 /**
- * Contenu d'une case (entier ≥ 0). F0.3 ne connaît que TILE_EMPTY et
- * TILE_BLOCK. En F1.x, les valeurs > 0 pourront désigner d'autres sortes de
- * tuiles (issues de data/) ou un identifiant d'entité : seule la règle
- * « 0 = vide, > 0 = occupée » est garantie durablement.
+ * Contenu d'une case (entier ≥ 0) : TILE_EMPTY, TILE_BLOCK ou TILE_MACHINE.
+ * Seule la règle « 0 = vide, > 0 = occupée » est garantie durablement ;
+ * F1.2 pourra ajouter d'autres valeurs (tapis).
  */
 export type TileKind = number;
 
 /** Case vide. */
 export const TILE_EMPTY: TileKind = 0;
 
-/** Tuile générique posée par le joueur (F0.3, avant machines et tapis). */
+/** Tuile générique posée par le joueur (F0.3, placeholder de construction). */
 export const TILE_BLOCK: TileKind = 1;
+
+/**
+ * Case occupée par une machine (F1.1). La machine elle-même est décrite dans
+ * `WorldState.machines` (champ x, y) ; la case ne porte que l'occupation.
+ * Toute machine occupe exactement 1 case en F1.1.
+ */
+export const TILE_MACHINE: TileKind = 2;
+
+// ---------------------------------------------------------------------------
+// Gisements (F1.1)
+// ---------------------------------------------------------------------------
+//
+// Stockage : tableau plat `WorldState.deposits`, même indexation que `tiles`.
+//   deposits[i] = DEPOSIT_NONE (0)  → pas de gisement ;
+//   deposits[i] = k > 0             → gisement de `depositResources[k − 1]`.
+// La palette `depositResources` rend la sauvegarde indépendante de l'ordre de
+// data/resources.json. Les gisements sont générés UNE fois par `createWorld`
+// (graine `seed`), puis immuables : aucune commande ni `step` ne les modifie.
+// Ils sont inépuisables (débit constant ; le hors-ligne se calcule par débits).
+// Un gisement est un sol : une case peut porter un gisement ET une tuile.
+
+/** Pas de gisement sur la case. */
+export const DEPOSIT_NONE = 0;
+
+/** Graine de génération utilisée quand aucune n'est fournie. */
+export const DEFAULT_WORLD_SEED = 1;
+
+// ---------------------------------------------------------------------------
+// Orientation (F1.1)
+// ---------------------------------------------------------------------------
+
+/**
+ * Orientation d'une machine = côté de sa sortie. Sens horaire :
+ * 0 = nord (y − 1), 1 = est (x + 1), 2 = sud (y + 1), 3 = ouest (x − 1).
+ * La case de sortie d'une machine en (x, y) est
+ * (x + DIRECTION_DX[dir], y + DIRECTION_DY[dir]) ; F1.2 y branchera les tapis.
+ */
+export type Direction = 0 | 1 | 2 | 3;
+
+export const DIRECTION_DX: readonly [number, number, number, number] = [0, 1, 0, -1];
+export const DIRECTION_DY: readonly [number, number, number, number] = [-1, 0, 1, 0];
+
+// ---------------------------------------------------------------------------
+// Machines posées (F1.1)
+// ---------------------------------------------------------------------------
+
+/**
+ * État d'une machine posée. JSON pur.
+ *
+ * Extracteur (kind 'extractor') : à chaque tick, si le tampon n'est pas plein,
+ * `progress += ratePerMin` (data/balance) ; chaque fois que
+ * `progress ≥ TICKS_PER_MINUTE`, un objet (l'`item` de la ressource du
+ * gisement sous la machine) entre dans `buffer` et `progress −= TICKS_PER_MINUTE`.
+ * Tampon plein : `progress` est plafonné à TICKS_PER_MINUTE (la production
+ * reprend au premier tick où il y a de la place).
+ */
+export interface MachineState {
+  /** Identifiant unique dans le monde (≥ 1, jamais réutilisé). */
+  id: EntityId;
+  /** Définition (data/machines.json). */
+  machine: MachineId;
+  /** Case occupée (entiers, dans la grille). */
+  x: number;
+  y: number;
+  /** Côté de sortie. */
+  dir: Direction;
+  /** Accumulateur entier de production, 0 ≤ progress ≤ TICKS_PER_MINUTE. */
+  progress: number;
+  /**
+   * Tampon de sortie. Forme canonique : au plus une pile par objet, jamais de
+   * pile à `count` 0 (tampon vide = `[]`), piles dans l'ordre d'arrivée.
+   * Somme des `count` ≤ `bufferCapacity` (data/balance). Vidé par les tapis
+   * à partir de F1.2 ; perdu si la machine est démolie (F1.1).
+   */
+  buffer: ItemStack[];
+}
+
+// ---------------------------------------------------------------------------
+// Outil de construction — état d'interface, HORS WorldState, jamais une commande
+// ---------------------------------------------------------------------------
+
+/**
+ * Outil choisi dans la barre d'outils (src/ui) et appliqué au tap (src/input).
+ * - 'block'    : case vide → placeTile ; case TILE_BLOCK → removeTile ;
+ *                case TILE_MACHINE → rien.
+ * - 'machine'  : case vide → placeMachine(machine, dir) ; occupée → rien.
+ * - 'demolish' : case occupée (bloc ou machine) → removeTile ; vide → rien.
+ */
+export type BuildTool =
+  | { kind: 'block' }
+  | { kind: 'machine'; machine: MachineId; dir: Direction }
+  | { kind: 'demolish' };
 
 // ---------------------------------------------------------------------------
 // État du monde
@@ -104,10 +211,29 @@ export interface WorldState {
    * Compteur de modifications (F0.3) : +1 à chaque commande acceptée qui
    * modifie le monde (jamais par `step` seul, jamais par une commande
    * refusée). Déterministe et sauvegardé. Le rendu le compare à la dernière
-   * valeur vue pour savoir s'il doit resynchroniser les tuiles ; il ne
-   * l'écrit jamais.
+   * valeur vue pour savoir s'il doit resynchroniser tuiles et machines ; il ne
+   * l'écrit jamais. N.B. : la production (`step`) remplit les tampons SANS
+   * changer `revision`.
    */
   revision: number;
+  /** Graine de génération du monde (F1.1), entier 32 bits non signé. */
+  seed: number;
+  /**
+   * Gisements (F1.1), tableau plat de longueur width · height, même index que
+   * `tiles` ; 0 = aucun, k > 0 = `depositResources[k − 1]`. Immuable après
+   * `createWorld`.
+   */
+  deposits: number[];
+  /** Palette des ressources de gisement référencées par `deposits` (F1.1). */
+  depositResources: ResourceId[];
+  /**
+   * Machines posées (F1.1), triées par `id` croissant (= ordre de pose ; une
+   * démolition retire l'élément sans réordonner). `step` les met à jour dans
+   * cet ordre (déterminisme).
+   */
+  machines: MachineState[];
+  /** Prochain `EntityId` à attribuer (F1.1). Commence à 1. */
+  nextEntityId: EntityId;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,7 +321,9 @@ export interface PlaceTileCommand {
 }
 
 /**
- * Supprime la tuile en (x, y) (la case redevient TILE_EMPTY).
+ * Démolit ce qui occupe la case (x, y) : tuile TILE_BLOCK ou machine (F1.1 :
+ * la machine est retirée de `machines`, son tampon est perdu). La case
+ * redevient TILE_EMPTY ; le gisement éventuel reste.
  * Refus : 'invalidCoord', 'outOfBounds', 'empty' (case déjà vide).
  */
 export interface RemoveTileCommand {
@@ -205,17 +333,48 @@ export interface RemoveTileCommand {
 }
 
 /**
+ * Pose une machine `machine` en (x, y), sortie vers `dir` (F1.1).
+ * Ordre de validation et refus :
+ *   1. 'unknownMachine'   : `machine` absent des données ;
+ *   2. 'invalidDirection' : `dir` ∉ {0, 1, 2, 3} ;
+ *   3. 'invalidCoord'     : x ou y non entier ;
+ *   4. 'outOfBounds'      : hors grille ;
+ *   5. 'occupied'         : case non vide ;
+ *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
+ *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine.
+ * Si acceptée : tiles[i] = TILE_MACHINE, ajout en fin de `machines` de
+ * { id: nextEntityId, machine, x, y, dir, progress: 0, buffer: [] },
+ * nextEntityId += 1, revision += 1.
+ */
+export interface PlaceMachineCommand {
+  type: 'placeMachine';
+  machine: MachineId;
+  x: number;
+  y: number;
+  dir: Direction;
+}
+
+/**
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
  */
-export type Command = NoopCommand | PlaceTileCommand | RemoveTileCommand;
+export type Command =
+  | NoopCommand
+  | PlaceTileCommand
+  | RemoveTileCommand
+  | PlaceMachineCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =
   | 'invalidCoord'
   | 'outOfBounds'
   | 'occupied'
-  | 'empty';
+  | 'empty'
+  // F1.1
+  | 'unknownMachine'
+  | 'invalidDirection'
+  | 'noDeposit'
+  | 'wrongDeposit';
 
 /** Résultat explicite de `applyCommand`. */
 export type CommandResult =
@@ -223,12 +382,25 @@ export type CommandResult =
   | { ok: false; reason: CommandRejectReason };
 
 // ---------------------------------------------------------------------------
-// Schéma des données (data/*.json) — provisoire, étoffé en F1.x
+// Schéma des données (data/*.json)
 // ---------------------------------------------------------------------------
+//
+// Identifiants : ASCII minuscule, chiffres et tirets (/^[a-z0-9]+(-[a-z0-9]+)*$/),
+// uniques dans leur fichier. Couleurs : "#rrggbb" (placeholder d'affichage).
+// Fichiers (F1.1) :
+//   data/eras.json               EraDef[]               (contenu)
+//   data/items.json              ItemDef[]              (contenu)
+//   data/resources.json          ResourceDef[]          (contenu)
+//   data/machines.json           MachineDef[]           (contenu)
+//   data/balance/machines.json   MachineBalanceTable    (economie)
+//   data/balance/worldgen.json   WorldGenDef            (economie)
+// La simulation n'importe jamais ces fichiers : src/main.ts les importe et
+// les passe à `buildGameData` (src/sim), qui valide et renvoie un GameData.
 
-/** Quantité d'un objet (intrant ou extrant de recette). */
+/** Quantité d'un objet (intrant ou extrant de recette, contenu de tampon). */
 export interface ItemStack {
   item: ItemId;
+  /** Entier ≥ 1. */
   count: number;
 }
 
@@ -238,6 +410,22 @@ export interface ItemDef {
   name: string;
   /** Ère où l'objet apparaît. */
   era: EraId;
+  /** Couleur placeholder "#rrggbb" (objets sur tapis à partir de F1.2). */
+  color?: string;
+  /** Fiche découverte : 3-4 lignes (procédé réel, usage, date clé). Affichée en phase 2. */
+  discovery?: string[];
+}
+
+/** Sorte de gisement (F1.1). Inépuisable. */
+export interface ResourceDef {
+  id: ResourceId;
+  /** Nom affiché (français), ex. « Forêt ». */
+  name: string;
+  era: EraId;
+  /** Objet produit par un extracteur posé sur ce gisement. */
+  item: ItemId;
+  /** Couleur placeholder "#rrggbb" du gisement à l'écran. */
+  color: string;
 }
 
 export interface RecipeDef {
@@ -250,11 +438,23 @@ export interface RecipeDef {
   durationS: number;
 }
 
+/** Famille de machine. F1.3 ajoutera 'crafter' (machine à recette). */
+export type MachineKind = 'extractor';
+
 export interface MachineDef {
   id: MachineId;
   /** Nom affiché (français). */
   name: string;
   era: EraId;
+  /** Famille (F1.1). */
+  kind: MachineKind;
+  /**
+   * Extracteur : ressources de gisement sur lesquelles il peut être posé
+   * (non vide pour kind 'extractor').
+   */
+  extracts?: ResourceId[];
+  /** Couleur placeholder "#rrggbb" du corps de la machine. */
+  color?: string;
 }
 
 export interface EraDef {
@@ -263,4 +463,74 @@ export interface EraDef {
   index: number;
   /** Nom affiché (français). */
   name: string;
+}
+
+// --- Équilibrage (data/balance/, possédé par economie) ----------------------
+
+/** Valeurs d'équilibrage d'une machine. */
+export interface MachineBalance {
+  /**
+   * Extracteur : débit en objets/minute, entier 1 ≤ ratePerMin ≤ TICKS_PER_MINUTE
+   * (au plus 1 objet par tick).
+   */
+  ratePerMin: number;
+  /** Capacité du tampon de sortie (somme des objets), entier ≥ 1. */
+  bufferCapacity: number;
+}
+
+/** data/balance/machines.json : une entrée par MachineDef, clé = MachineId. */
+export type MachineBalanceTable = Record<MachineId, MachineBalance>;
+
+/** Règle de génération d'une sorte de gisement. */
+export interface DepositGenDef {
+  resource: ResourceId;
+  /** Nombre d'amas, entier ≥ 1. */
+  clusters: number;
+  /** Taille d'un amas en cases, entiers 1 ≤ minSize ≤ maxSize. */
+  minSize: number;
+  maxSize: number;
+}
+
+/** data/balance/worldgen.json : génération des gisements. */
+export interface WorldGenDef {
+  /**
+   * Le 1er amas de chaque ressource a son centre à une distance de Chebyshev
+   * ≤ startRadius du centre de la grille (départ jouable), entier ≥ 0.
+   */
+  startRadius: number;
+  /** Une entrée par ResourceDef (toutes les ressources sont générées). */
+  deposits: DepositGenDef[];
+}
+
+/** Équilibrage regroupé. */
+export interface BalanceDef {
+  machines: MachineBalanceTable;
+  worldgen: WorldGenDef;
+}
+
+/**
+ * Données de jeu validées, passées en paramètre à la simulation, au rendu et à
+ * l'interface. Lecture seule partout ; ne fait PAS partie de WorldState.
+ */
+export interface GameData {
+  eras: EraDef[];
+  items: ItemDef[];
+  resources: ResourceDef[];
+  machines: MachineDef[];
+  balance: BalanceDef;
+}
+
+/**
+ * Contenu brut des fichiers JSON, tel qu'importé par src/main.ts (ou les
+ * tests), avant validation par `buildGameData` (src/sim/data.ts).
+ */
+export interface GameDataFiles {
+  eras: unknown;
+  items: unknown;
+  resources: unknown;
+  machines: unknown;
+  /** data/balance/machines.json */
+  machineBalance: unknown;
+  /** data/balance/worldgen.json */
+  worldgen: unknown;
 }

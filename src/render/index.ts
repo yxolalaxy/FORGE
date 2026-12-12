@@ -2,11 +2,17 @@
  * Domaine rendu : affichage PixiJS. Lit l'état du monde, ne le modifie jamais.
  * F0.2 : grille du monde (construite une fois) + application de la caméra.
  * F0.3 : tuiles posées, mises à jour seulement quand world.revision change.
+ * F1.1 : gisements (statiques, depuis les données) et machines (corps, flèche
+ *        de sortie, jauge de tampon relue à chaque image sans allocation).
+ *        Ordre des couches : fond → gisements → tuiles → machines → lignes.
+ *        Rien ne bouge entre deux ticks en F1.1 : pas d'interpolation.
  *
  * N'importe que des types/constantes de ../core/types (ni src/input, ni src/sim).
  */
 import { Application, Container, Graphics, UPDATE_PRIORITY } from 'pixi.js';
-import { TILE_SIZE, type Camera, type WorldState } from '../core/types';
+import { TILE_SIZE, type Camera, type GameData, type WorldState } from '../core/types';
+import { createDepositsLayer } from './deposits';
+import { createMachinesView } from './machines';
 import { createTilesView } from './tiles';
 
 /** Couleur de fond : identique au CSS de index.html (#14161b). */
@@ -27,9 +33,9 @@ export interface RendererHandle {
 
 /**
  * Construit la grille une seule fois, en coordonnées monde.
- * Ordre : fond, puis `tilesLayer`, puis lignes (visibles par-dessus les tuiles).
+ * Ordre : fond, puis `contentLayers` (gisements, tuiles, machines), puis lignes.
  */
-function buildGrid(world: Readonly<WorldState>, tilesLayer: Container): Container {
+function buildGrid(world: Readonly<WorldState>, contentLayers: readonly Container[]): Container {
   const { width, height } = world.grid;
   const pxW = width * TILE_SIZE;
   const pxH = height * TILE_SIZE;
@@ -41,7 +47,7 @@ function buildGrid(world: Readonly<WorldState>, tilesLayer: Container): Containe
 
   const background = new Graphics().rect(0, 0, pxW, pxH).fill(GRID_BACKGROUND);
   layer.addChild(background);
-  layer.addChild(tilesLayer);
+  for (const content of contentLayers) layer.addChild(content);
 
   // Un unique Graphics pour les (width+1) + (height+1) lignes ;
   // pixelLine garde des lignes d'1 px physique à tout zoom.
@@ -63,6 +69,7 @@ function buildGrid(world: Readonly<WorldState>, tilesLayer: Container): Containe
 export async function initRenderer(
   host: HTMLElement,
   world: Readonly<WorldState>,
+  data: Readonly<GameData>,
 ): Promise<RendererHandle> {
   const app = new Application();
   await app.init({
@@ -78,8 +85,10 @@ export async function initRenderer(
   app.stage.eventMode = 'none';
   app.stage.interactiveChildren = false;
 
+  const deposits = createDepositsLayer(world, data);
   const tiles = createTilesView(world);
-  const worldLayer = buildGrid(world, tiles.layer);
+  const machines = createMachinesView(world, data);
+  const worldLayer = buildGrid(world, [deposits, tiles.layer, machines.layer]);
   app.stage.addChild(worldLayer);
 
   // Dernière caméra reçue (null tant que l'entrée n'en a pas fourni).
@@ -93,14 +102,28 @@ export async function initRenderer(
       app.screen.width / 2 - camera.x * camera.zoom,
       app.screen.height / 2 - camera.y * camera.zoom,
     );
+    // Culling des machines : tuiles couvertes par l'écran (+1 de marge).
+    const halfW = app.screen.width / 2 / camera.zoom;
+    const halfH = app.screen.height / 2 / camera.zoom;
+    machines.setVisibleTiles(
+      Math.floor((camera.x - halfW) / TILE_SIZE) - 1,
+      Math.floor((camera.y - halfH) / TILE_SIZE) - 1,
+      Math.floor((camera.x + halfW) / TILE_SIZE) + 1,
+      Math.floor((camera.y + halfH) / TILE_SIZE) + 1,
+    );
   };
   app.renderer.on('resize', applyCamera);
 
-  // Synchro des tuiles avant le rendu (le rendu de l'Application est en LOW).
-  // Retour immédiat si world.revision n'a pas changé.
-  const syncTiles = (): void => tiles.sync();
-  syncTiles(); // monde éventuellement déjà non vide (sauvegarde chargée)
-  app.ticker.add(syncTiles, undefined, UPDATE_PRIORITY.HIGH);
+  // Synchro avant le rendu (le rendu de l'Application est en LOW).
+  // Structure (tuiles, vues machines) : retour immédiat si world.revision n'a
+  // pas changé. Jauges : relues à chaque image, sans allocation.
+  const syncView = (): void => {
+    tiles.sync();
+    machines.syncStructure();
+    machines.update();
+  };
+  syncView(); // monde éventuellement déjà non vide (sauvegarde chargée)
+  app.ticker.add(syncView, undefined, UPDATE_PRIORITY.HIGH);
 
   let destroyed = false;
   return {
@@ -113,7 +136,8 @@ export async function initRenderer(
       if (destroyed) return;
       destroyed = true;
       app.renderer.off('resize', applyCamera);
-      app.ticker.remove(syncTiles);
+      app.ticker.remove(syncView);
+      machines.destroy();
       // removeView : retire le canvas du DOM ; children : libère la grille.
       app.destroy({ removeView: true }, { children: true });
     },

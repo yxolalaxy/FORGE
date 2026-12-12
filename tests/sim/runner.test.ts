@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { TICK_MS, TILE_BLOCK, TILE_EMPTY } from '../../src/core/types';
-import type { Command, CommandResult } from '../../src/core/types';
-import { createSimRunner, createWorld, MAX_TICKS_PER_FRAME } from '../../src/sim/index';
+import type { Command, CommandResult, WorldState } from '../../src/core/types';
+import { createSimRunner as createRunner, createWorld as create, MAX_TICKS_PER_FRAME } from '../../src/sim/index';
+import { DATA, handWorld, MACHINE } from '../fixtures/gameData';
+
+const createWorld = (size: { width: number; height: number }) => create(DATA, { size });
+const createSimRunner = (w: WorldState, onResult?: (cmd: Command, result: CommandResult, tick: number) => void) =>
+  createRunner(w, DATA, onResult);
 
 type Log = { cmd: Command; result: CommandResult; tick: number }[];
 
@@ -171,5 +176,19 @@ describe('sim/runner — pas fixe 20 ticks/s', () => {
     expect(world.tiles.every((t) => t === TILE_EMPTY)).toBe(true);
     expect(world.revision).toBe(0);
     expect(world.tick).toBe(1);
+  });
+
+  it('placeMachine via le runner : appliquée au tick suivant, puis production par step', () => {
+    const world = handWorld({ width: 4, height: 2 }, [{ x: 0, y: 0, k: 1 }]);
+    const log: Log = [];
+    const runner = createSimRunner(world, (cmd, result, tick) => log.push({ cmd, result, tick }));
+    runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 0, y: 0, dir: 1 });
+    runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 1, y: 0, dir: 1 });
+    runner.advance(50);
+    expect(log.map((l) => l.result)).toEqual([{ ok: true }, { ok: false, reason: 'noDeposit' }]);
+    // appliquée avant step : la machine a déjà produit au 1er tick
+    expect(world.machines[0]?.progress).toBe(60);
+    for (let i = 0; i < 19; i++) runner.advance(50);
+    expect(world.machines[0]?.buffer).toEqual([{ item: 'fer', count: 1 }]);
   });
 });

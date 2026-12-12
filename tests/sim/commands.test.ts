@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TILE_BLOCK, TILE_EMPTY } from '../../src/core/types';
-import type { Command, CommandRejectReason, WorldState } from '../../src/core/types';
-import { applyCommand, createWorld, step } from '../../src/sim/index';
+import { TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../../src/core/types';
+import type { Command, CommandRejectReason, Direction, WorldState } from '../../src/core/types';
+import { applyCommand as apply, createWorld as create, step as stepRaw } from '../../src/sim/index';
+import { clone, DATA, handWorld, MACHINE } from '../fixtures/gameData';
 
-const clone = (w: WorldState): WorldState => JSON.parse(JSON.stringify(w)) as WorldState;
+const createWorld = (size?: { width: number; height: number }) => create(DATA, size ? { size } : {});
+const step = (w: WorldState) => stepRaw(w, DATA);
+const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
 
 function expectRefusal(world: WorldState, cmd: Command, reason: CommandRejectReason): void {
   const before = clone(world);
@@ -130,6 +133,167 @@ describe('sim/commands — applyCommand', () => {
   it('le monde reste du JSON pur après des commandes', () => {
     const w = createWorld();
     for (let i = 0; i < 50; i++) applyCommand(w, { type: 'placeTile', x: i, y: i % 64 });
+    expect(clone(w)).toStrictEqual(w);
+  });
+});
+
+/** Monde 8×4 : minerai (k=1) en (1,1), (2,1), (5,3) ; sable (k=2) en (3,1). */
+function depWorld(): WorldState {
+  return handWorld({ width: 8, height: 4 }, [
+    { x: 1, y: 1, k: 1 },
+    { x: 2, y: 1, k: 1 },
+    { x: 5, y: 3, k: 1 },
+    { x: 3, y: 1, k: 2 },
+  ]);
+}
+
+const pm = (x: number, y: number, dir: Direction = 1, machine = MACHINE): Command => ({
+  type: 'placeMachine',
+  machine,
+  x,
+  y,
+  dir,
+});
+
+describe('sim/commands — placeMachine (F1.1)', () => {
+  it('accepté sur gisement compatible : case, machine, id, nextEntityId, revision', () => {
+    const w = depWorld();
+    step(w);
+    expect(applyCommand(w, pm(1, 1, 2))).toEqual({ ok: true });
+    expect(w.tiles[1 * 8 + 1]).toBe(TILE_MACHINE);
+    expect(w.machines).toEqual([{ id: 1, machine: MACHINE, x: 1, y: 1, dir: 2, progress: 0, buffer: [] }]);
+    expect(w.nextEntityId).toBe(2);
+    expect(w.revision).toBe(1);
+    expect(w.tick).toBe(1);
+    expect(w.deposits[1 * 8 + 1]).toBe(1);
+    expect(applyCommand(w, pm(5, 3, 0))).toEqual({ ok: true });
+    expect(w.machines.map((m) => m.id)).toEqual([1, 2]);
+    expect(w.nextEntityId).toBe(3);
+    expect(w.revision).toBe(2);
+  });
+
+  it.each([0, 1, 2, 3] as const)('dir %s conservé', (dir) => {
+    const w = depWorld();
+    applyCommand(w, pm(2, 1, dir));
+    expect(w.machines[0]?.dir).toBe(dir);
+  });
+
+  it.each<[string, Command, CommandRejectReason]>([
+    ['machine inconnue', pm(1, 1, 1, 'fantome'), 'unknownMachine'],
+    ['dir 4', { type: 'placeMachine', machine: MACHINE, x: 1, y: 1, dir: 4 as Direction }, 'invalidDirection'],
+    ['dir -1', { type: 'placeMachine', machine: MACHINE, x: 1, y: 1, dir: -1 as Direction }, 'invalidDirection'],
+    ['dir 1,5', { type: 'placeMachine', machine: MACHINE, x: 1, y: 1, dir: 1.5 as Direction }, 'invalidDirection'],
+    ['x non entier', pm(1.5, 1), 'invalidCoord'],
+    ['y NaN', pm(1, NaN), 'invalidCoord'],
+    ['x hors grille', pm(8, 1), 'outOfBounds'],
+    ['y négatif', pm(1, -1), 'outOfBounds'],
+    ['case occupée (machine)', pm(2, 1), 'occupied'],
+    ['case occupée (bloc sur gisement)', pm(5, 3), 'occupied'],
+    ['case sans gisement', pm(0, 0), 'noDeposit'],
+    ['gisement incompatible', pm(3, 1), 'wrongDeposit'],
+  ])('%s → refus, monde strictement inchangé', (_label, cmd, reason) => {
+    const w = depWorld();
+    expect(applyCommand(w, pm(2, 1))).toEqual({ ok: true });
+    expect(applyCommand(w, { type: 'placeTile', x: 5, y: 3 })).toEqual({ ok: true });
+    for (let i = 0; i < 25; i++) step(w);
+    expectRefusal(w, cmd, reason);
+  });
+
+  it('ordre de validation', () => {
+    const w = depWorld();
+    applyCommand(w, pm(2, 1));
+    // machine inconnue + dir invalide + hors grille → unknownMachine
+    expectRefusal(w, { type: 'placeMachine', machine: 'x', x: 99, y: 0.5, dir: 7 as Direction }, 'unknownMachine');
+    // dir invalide + non entier → invalidDirection
+    expectRefusal(w, { type: 'placeMachine', machine: MACHINE, x: 0.5, y: 0, dir: 7 as Direction }, 'invalidDirection');
+    // non entier + hors grille → invalidCoord
+    expectRefusal(w, pm(-1.5, 99), 'invalidCoord');
+    // hors grille → outOfBounds
+    expectRefusal(w, pm(-1, 0), 'outOfBounds');
+    // occupée (même sur gisement compatible) → occupied avant noDeposit/wrongDeposit
+    expectRefusal(w, pm(2, 1), 'occupied');
+    applyCommand(w, { type: 'placeTile', x: 0, y: 0 });
+    expectRefusal(w, pm(0, 0), 'occupied');
+    applyCommand(w, { type: 'placeTile', x: 3, y: 1 });
+    expectRefusal(w, pm(3, 1), 'occupied');
+  });
+
+  it('removeTile sur machine : machine retirée, case vide, gisement intact, ordre conservé', () => {
+    const w = depWorld();
+    applyCommand(w, pm(1, 1));
+    applyCommand(w, pm(2, 1));
+    applyCommand(w, pm(5, 3));
+    for (let i = 0; i < 100; i++) step(w);
+    const rev = w.revision;
+    expect(applyCommand(w, { type: 'removeTile', x: 2, y: 1 })).toEqual({ ok: true });
+    expect(w.tiles[1 * 8 + 2]).toBe(TILE_EMPTY);
+    expect(w.deposits[1 * 8 + 2]).toBe(1);
+    expect(w.machines.map((m) => m.id)).toEqual([1, 3]);
+    expect(w.revision).toBe(rev + 1);
+    expect(w.nextEntityId).toBe(4);
+    // les autres machines n'ont pas bougé
+    expect(w.machines.map((m) => [m.x, m.y])).toEqual([[1, 1], [5, 3]]);
+  });
+
+  it('ids jamais réutilisés après démolition', () => {
+    const w = depWorld();
+    applyCommand(w, pm(1, 1));
+    applyCommand(w, { type: 'removeTile', x: 1, y: 1 });
+    expect(w.machines).toEqual([]);
+    applyCommand(w, pm(1, 1));
+    expect(w.machines[0]?.id).toBe(2);
+    expect(w.nextEntityId).toBe(3);
+  });
+
+  it('removeTile sur bloc : machines intactes', () => {
+    const w = depWorld();
+    applyCommand(w, pm(1, 1));
+    applyCommand(w, { type: 'placeTile', x: 0, y: 0 });
+    const machines = clone(w.machines);
+    expect(applyCommand(w, { type: 'removeTile', x: 0, y: 0 })).toEqual({ ok: true });
+    expect(w.machines).toEqual(machines);
+  });
+
+  it('placeTile sur gisement accepté, puis placeMachine → occupied ; démolir puis poser → ok', () => {
+    const w = depWorld();
+    expect(applyCommand(w, { type: 'placeTile', x: 1, y: 1 })).toEqual({ ok: true });
+    expect(w.deposits[1 * 8 + 1]).toBe(1);
+    expectRefusal(w, pm(1, 1), 'occupied');
+    applyCommand(w, { type: 'removeTile', x: 1, y: 1 });
+    expect(applyCommand(w, pm(1, 1))).toEqual({ ok: true });
+  });
+
+  it('placeTile sur une machine → occupied', () => {
+    const w = depWorld();
+    applyCommand(w, pm(1, 1));
+    expectRefusal(w, { type: 'placeTile', x: 1, y: 1 }, 'occupied');
+  });
+
+  it('aucune commande ne modifie deposits ni depositResources', () => {
+    const w = depWorld();
+    const d = [...w.deposits];
+    const r = [...w.depositResources];
+    applyCommand(w, pm(1, 1));
+    applyCommand(w, { type: 'placeTile', x: 3, y: 1 });
+    applyCommand(w, { type: 'removeTile', x: 1, y: 1 });
+    applyCommand(w, { type: 'removeTile', x: 3, y: 1 });
+    expect(w.deposits).toEqual(d);
+    expect(w.depositResources).toEqual(r);
+  });
+
+  it('applyCommand ne modifie pas les données', () => {
+    const before = clone(DATA);
+    const w = depWorld();
+    applyCommand(w, pm(1, 1));
+    applyCommand(w, pm(3, 1));
+    expect(DATA).toStrictEqual(before);
+  });
+
+  it('monde JSON pur après des machines', () => {
+    const w = depWorld();
+    applyCommand(w, pm(1, 1));
+    applyCommand(w, pm(2, 1, 3));
+    for (let i = 0; i < 300; i++) step(w);
     expect(clone(w)).toStrictEqual(w);
   });
 });

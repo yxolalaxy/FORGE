@@ -1,5 +1,6 @@
 /**
- * Overlay de debug (F0.3) : FPS, tick, nombre de tuiles.
+ * Overlay de debug (F0.3, F1.1) : FPS, tick, nombre de tuiles, de machines et
+ * stock total des tampons (calculés toutes les 500 ms seulement).
  * HTML/CSS par-dessus le canvas ; `pointer-events: none` pour ne jamais
  * intercepter les gestes. N'importe ni pixi.js, ni src/render/, ni src/sim/.
  * Lecture seule de `world`.
@@ -47,12 +48,26 @@ export function initDebugOverlay(
     return n;
   };
 
+  /** Somme des objets dans les tampons de toutes les machines. */
+  const countStock = (): number => {
+    let n = 0;
+    const machines = world.machines;
+    for (let i = 0; i < machines.length; i++) {
+      const buffer = machines[i]!.buffer;
+      for (let j = 0; j < buffer.length; j++) n += buffer[j]!.count;
+    }
+    return n;
+  };
+
+  const stats = (): string =>
+    `tick ${world.tick}\ntuiles ${countTiles()}\nmachines ${world.machines.length}\nstock Σ ${countStock()}`;
+
   let frames = 0;
   let windowStart = -1;
   let rafId = 0;
 
   const render = (fps: number): void => {
-    el.textContent = `FPS ≈ ${fps}\ntick ${world.tick}\ntuiles ${countTiles()}`;
+    el.textContent = `FPS ≈ ${fps}\n${stats()}`;
   };
 
   const loop = (now: number): void => {
@@ -70,7 +85,7 @@ export function initDebugOverlay(
     }
   };
 
-  el.textContent = `FPS ≈ …\ntick ${world.tick}\ntuiles ${countTiles()}`;
+  el.textContent = `FPS ≈ …\n${stats()}`;
   rafId = requestAnimationFrame(loop);
 
   return {

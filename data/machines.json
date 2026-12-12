@@ -1,0 +1,10 @@
+[
+  {
+    "id": "extracteur",
+    "name": "Extracteur",
+    "era": "artisanat",
+    "kind": "extractor",
+    "extracts": ["foret", "roche", "glaisiere"],
+    "color": "#f2c14e"
+  }
+]

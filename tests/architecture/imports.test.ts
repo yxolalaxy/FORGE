@@ -176,3 +176,63 @@ describe('architecture — la simulation est déterministe (ni horloge, ni hasar
     }
   });
 });
+
+const renderSources = import.meta.glob('../../src/render/**/*.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+/** Vrai si le spécificateur vise un fichier JSON ou le dossier data/ à la racine. */
+function isDataFile(spec: string): boolean {
+  return /\.json($|\?)/.test(spec) || /^(\.\.\/)+data(\/|$)/.test(spec) || /^\/data\//.test(spec);
+}
+
+describe('architecture — F1.1 : données injectées, domaines séparés', () => {
+  it('le détecteur de données repère JSON et data/ (pas ./data de src/sim)', () => {
+    expect(isDataFile('../../data/items.json')).toBe(true);
+    expect(isDataFile('../../data/balance')).toBe(true);
+    expect(isDataFile('./x.json?raw')).toBe(true);
+    expect(isDataFile('./data')).toBe(false);
+    expect(isDataFile('../core/types')).toBe(false);
+  });
+
+  it('src/sim contient data.ts et rng.ts', () => {
+    const names = Object.keys(simSources).map((p) => p.split('/').pop());
+    expect(names).toEqual(expect.arrayContaining(['data.ts', 'rng.ts', 'world.ts', 'commands.ts']));
+  });
+
+  it.each(Object.entries(simSources))('%s ne référence ni data/ ni un fichier .json', (_path, source) => {
+    expect(specifiers(source).filter(isDataFile)).toEqual([]);
+    expect(stripComments(source)).not.toMatch(/import\.meta\.glob|\bfetch\s*\(/);
+  });
+
+  it('src/render contient au moins un fichier', () => {
+    expect(Object.keys(renderSources).length).toBeGreaterThan(0);
+  });
+
+  it.each(Object.entries(renderSources))('%s n’importe ni sim, ni input, ni ui, ni data/', (_path, source) => {
+    for (const spec of specifiers(source)) {
+      const segs = spec.split('/');
+      for (const banned of ['sim', 'input', 'ui']) expect(segs).not.toContain(banned);
+      expect(isDataFile(spec)).toBe(false);
+    }
+  });
+
+  it.each(Object.entries({ ...inputSources, ...uiSources }))('%s n’importe aucun JSON de data/', (_path, source) => {
+    expect(specifiers(source).filter(isDataFile)).toEqual([]);
+  });
+
+  it('src/ui contient toolbar.ts et feedback.ts', () => {
+    const names = Object.keys(uiSources).map((p) => p.split('/').pop());
+    expect(names).toEqual(expect.arrayContaining(['toolbar.ts', 'feedback.ts']));
+  });
+
+  it('aucun identifiant de ressource de l’ère 1 codé en dur dans src/sim, src/render, src/input, src/ui', () => {
+    const all = { ...simSources, ...renderSources, ...inputSources, ...uiSources };
+    for (const [path, source] of Object.entries(all)) {
+      const code = stripComments(source);
+      expect(code, path).not.toMatch(/['"](foret|roche|glaisiere|bois|pierre|argile|extracteur)['"]/);
+    }
+  });
+});

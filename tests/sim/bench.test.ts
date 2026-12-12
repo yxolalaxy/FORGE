@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { TILE_EMPTY } from '../../src/core/types';
-import { applyCommand, benchPlaceCommands, createWorld } from '../../src/sim/index';
+import eras from '../../data/eras.json';
+import items from '../../data/items.json';
+import resources from '../../data/resources.json';
+import machines from '../../data/machines.json';
+import machineBalance from '../../data/balance/machines.json';
+import worldgen from '../../data/balance/worldgen.json';
+import { DEPOSIT_NONE, TILE_EMPTY, TILE_MACHINE } from '../../src/core/types';
+import type { Command, GameData, GameDataFiles, WorldState } from '../../src/core/types';
+import {
+  applyCommand as apply,
+  benchExtractorCommands,
+  benchPlaceCommands,
+  buildGameData,
+  createWorld as create,
+} from '../../src/sim/index';
+import { clone, DATA, fixtureData, handWorld, MACHINE } from '../fixtures/gameData';
+
+const createWorld = () => create(DATA);
+const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
+const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, machineBalance, worldgen }) as GameDataFiles);
 
 const G = { width: 64, height: 64 };
 
@@ -77,5 +95,68 @@ describe('sim/bench — benchPlaceCommands', () => {
     const cmds = benchPlaceCommands({ width: 5, height: 3 }, 15);
     expect(new Set(cmds.map((c) => c.y * 5 + c.x)).size).toBe(15);
     expect(cmds.every((c) => c.x < 5 && c.y < 3)).toBe(true);
+  });
+});
+
+describe('sim/bench — benchExtractorCommands', () => {
+  it('vraies données : toutes acceptées, sur gisements, dir = est, ligne par ligne', () => {
+    const w = create(REAL, { seed: 1 });
+    const cmds = benchExtractorCommands(w, REAL, 300);
+    const available = w.deposits.filter((d) => d !== DEPOSIT_NONE).length;
+    expect(cmds).toHaveLength(Math.min(300, available));
+    const idx = cmds.map((c) => c.y * w.grid.width + c.x);
+    expect(idx).toEqual([...idx].sort((a, b) => a - b));
+    expect(new Set(idx).size).toBe(idx.length);
+    for (const c of cmds) {
+      expect(c.type).toBe('placeMachine');
+      expect(c.dir).toBe(1);
+      expect(c.machine).toBe('extracteur');
+      expect(apply(w, c, REAL)).toEqual({ ok: true });
+    }
+    expect(w.machines).toHaveLength(cmds.length);
+    expect(w.tiles.filter((t) => t === TILE_MACHINE)).toHaveLength(cmds.length);
+  });
+
+  it('count énorme : une commande par case de gisement exploitable', () => {
+    const w = create(REAL, { seed: 2 });
+    const cmds = benchExtractorCommands(w, REAL, 1e9);
+    expect(cmds).toHaveLength(w.deposits.filter((d) => d !== DEPOSIT_NONE).length);
+  });
+
+  it('déterministe et sans effet sur le monde', () => {
+    const w = create(REAL, { seed: 3 });
+    const before = clone(w);
+    expect(benchExtractorCommands(w, REAL, 300)).toEqual(benchExtractorCommands(w, REAL, 300));
+    expect(w).toStrictEqual(before);
+  });
+
+  it('ignore les cases occupées et les gisements incompatibles (fixture)', () => {
+    const w = handWorld({ width: 4, height: 2 }, [
+      { x: 0, y: 0, k: 1 },
+      { x: 1, y: 0, k: 2 }, // sable : la foreuse ne l'exploite pas
+      { x: 2, y: 0, k: 1 },
+      { x: 3, y: 1, k: 1 },
+    ]);
+    apply(w, { type: 'placeTile', x: 2, y: 0 }, DATA);
+    expect(benchExtractorCommands(w, DATA, 10)).toEqual([
+      { type: 'placeMachine', machine: MACHINE, x: 0, y: 0, dir: 1 },
+      { type: 'placeMachine', machine: MACHINE, x: 3, y: 1, dir: 1 },
+    ]);
+  });
+
+  it('count ≤ 0, NaN → []', () => {
+    const w = create(REAL);
+    expect(benchExtractorCommands(w, REAL, 0)).toEqual([]);
+    expect(benchExtractorCommands(w, REAL, -3)).toEqual([]);
+    expect(benchExtractorCommands(w, REAL, NaN)).toEqual([]);
+  });
+
+  it('fixture avec production : extracteurs du banc produisent', () => {
+    const data = fixtureData();
+    const w = create(data, { size: { width: 16, height: 16 }, seed: 4 });
+    const cmds = benchExtractorCommands(w, data, 50);
+    expect(cmds.length).toBeGreaterThan(0);
+    for (const c of cmds) expect(apply(w, c, data).ok).toBe(true);
+    expect(w.tiles.filter((t) => t !== TILE_EMPTY)).toHaveLength(cmds.length);
   });
 });

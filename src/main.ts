@@ -1,24 +1,41 @@
 /**
  * Racine de composition : branche les domaines, aucune logique de jeu ni de dessin.
- * Possédé par `sauvegarde` (voir docs/handoff/f0.3-tuiles.md).
+ * Possédé par `sauvegarde` (voir docs/handoff/f1.1-gisements-extracteurs.md).
  */
+import eras from '../data/eras.json';
+import items from '../data/items.json';
+import resources from '../data/resources.json';
+import machines from '../data/machines.json';
+import machineBalance from '../data/balance/machines.json';
+import worldgen from '../data/balance/worldgen.json';
+import { DEFAULT_WORLD_SEED } from './core/types';
 import type { Command, CommandResult } from './core/types';
 import { initInput } from './input/index';
 import { initRenderer } from './render/index';
-import { benchPlaceCommands, createSimRunner, createWorld } from './sim/index';
+import {
+  benchExtractorCommands,
+  benchPlaceCommands,
+  buildGameData,
+  createSimRunner,
+  createWorld,
+} from './sim/index';
 import { initDebugOverlay } from './ui/debug';
+import { initFeedback } from './ui/feedback';
+import { initToolbar } from './ui/toolbar';
 
 /** Journal des commandes refusées (dev uniquement). */
-function logRefusals(cmd: Command, result: CommandResult, tick: number): void {
+function logRefusal(cmd: Command, result: CommandResult, tick: number): void {
   if (!result.ok) {
     console.debug(`FORGE : commande refusée au tick ${tick} (${result.reason})`, cmd);
   }
 }
 
-/** `?bench=N` : entier strictement positif, sinon 0 (ignoré). */
-function readBenchCount(params: URLSearchParams): number {
-  const n = Number(params.get('bench') ?? 0);
-  return Number.isInteger(n) && n > 0 ? n : 0;
+/** Paramètre d'URL entier ≥ `min`, sinon `fallback`. */
+function readIntParam(params: URLSearchParams, name: string, min: number, fallback: number): number {
+  const raw = params.get(name);
+  if (raw === null || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= min ? n : fallback;
 }
 
 async function main(): Promise<void> {
@@ -26,22 +43,36 @@ async function main(): Promise<void> {
   if (!host) {
     throw new Error('FORGE : élément #app introuvable dans index.html');
   }
-  const world = createWorld();
-  const renderer = await initRenderer(host, world);
-  const runner = createSimRunner(world, import.meta.env.DEV ? logRefusals : undefined);
-  initInput(
+  const params = new URLSearchParams(location.search);
+
+  const data = buildGameData({ eras, items, resources, machines, machineBalance, worldgen });
+  const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
+  const world = createWorld(data, { seed });
+
+  const renderer = await initRenderer(host, world, data);
+  const feedback = initFeedback(host);
+  const runner = createSimRunner(world, data, (cmd, result, tick) => {
+    if (result.ok) return;
+    feedback.showRefusal(result.reason);
+    if (import.meta.env.DEV) logRefusal(cmd, result, tick);
+  });
+  const input = initInput(
     renderer.canvas,
     world,
     (camera) => renderer.setCamera(camera),
     (cmd) => runner.enqueue(cmd),
   );
+  initToolbar(host, data, (tool) => input.setTool(tool));
 
-  const params = new URLSearchParams(location.search);
-  const bench = readBenchCount(params);
+  const bench = readIntParam(params, 'bench', 1, 0);
   if (bench > 0) {
     for (const cmd of benchPlaceCommands(world.grid, bench)) runner.enqueue(cmd);
   }
-  if (bench > 0 || params.get('debug') === '1') {
+  const benchx = readIntParam(params, 'benchx', 1, 0);
+  if (benchx > 0) {
+    for (const cmd of benchExtractorCommands(world, data, benchx)) runner.enqueue(cmd);
+  }
+  if (bench > 0 || benchx > 0 || params.get('debug') === '1') {
     initDebugOverlay(host, world);
   }
 

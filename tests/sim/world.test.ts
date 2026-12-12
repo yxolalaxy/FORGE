@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GRID_SIZE, TILE_BLOCK, TILE_EMPTY } from '../../src/core/types';
 import type { WorldState } from '../../src/core/types';
-import { applyCommand, createWorld, step } from '../../src/sim/index';
+import { applyCommand as apply, createWorld as create, step as stepRaw } from '../../src/sim/index';
+import { DATA } from '../fixtures/gameData';
+
+const createWorld = (size?: { width: number; height: number }) => create(DATA, size ? { size } : {});
+const step = (w: WorldState) => stepRaw(w, DATA);
+const applyCommand = (w: WorldState, c: Parameters<typeof apply>[1]) => apply(w, c, DATA);
 
 function run(world: WorldState, ticks: number): WorldState {
   for (let i = 0; i < ticks; i += 1) step(world);
@@ -15,16 +20,28 @@ describe('sim/world — monde minimal', () => {
       grid: { width: 64, height: 64 },
       tiles: new Array(64 * 64).fill(0),
       revision: 0,
+      seed: 1,
+      deposits: create(DATA, { seed: 1 }).deposits,
+      depositResources: ['minerai', 'sable'],
+      machines: [],
+      nextEntityId: 1,
     });
   });
 
   it('createWorld respecte une taille de grille fournie', () => {
-    expect(createWorld({ width: 8, height: 4 })).toEqual({
+    const w = createWorld({ width: 8, height: 4 });
+    expect(w).toEqual({
       tick: 0,
       grid: { width: 8, height: 4 },
       tiles: new Array(32).fill(0),
       revision: 0,
+      seed: 1,
+      deposits: w.deposits,
+      depositResources: ['minerai', 'sable'],
+      machines: [],
+      nextEntityId: 1,
     });
+    expect(w.deposits).toHaveLength(32);
   });
 
   it('grid est une copie : ni DEFAULT_GRID_SIZE ni l’argument ne sont partagés', () => {

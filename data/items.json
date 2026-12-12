@@ -1,0 +1,35 @@
+[
+  {
+    "id": "bois",
+    "name": "Bois",
+    "era": "artisanat",
+    "color": "#7a4a24",
+    "discovery": [
+      "Procédé : on abat l'arbre à la hache, on l'ébranche puis on tronçonne le tronc en rondins.",
+      "Usage : combustible, charpente, manches d'outils ; carbonisé, il donne le charbon de bois.",
+      "Date clé : il y a au moins 476 000 ans, à Kalambo Falls (Zambie), deux rondins taillés et emboîtés forment la plus ancienne structure en bois connue."
+    ]
+  },
+  {
+    "id": "pierre",
+    "name": "Pierre",
+    "era": "artisanat",
+    "color": "#c8c8c0",
+    "discovery": [
+      "Procédé : on détache des blocs en carrière, puis on les taille par percussion pour en tirer des éclats tranchants.",
+      "Usage : outils, meules, murs et fondations.",
+      "Date clé : il y a environ 3,3 millions d'années, à Lomekwi 3 (Kenya), des hominines taillent les plus anciens outils de pierre connus."
+    ]
+  },
+  {
+    "id": "argile",
+    "name": "Argile",
+    "era": "artisanat",
+    "color": "#c97b4a",
+    "discovery": [
+      "Procédé : on la creuse dans une glaisière, on la malaxe avec de l'eau, on la façonne puis on la sèche ou on la cuit.",
+      "Usage : poteries, briques crues ou cuites, enduits et mortiers.",
+      "Date clé : vers 20 000 ans avant nos jours, à Xianrendong (Chine), des chasseurs-cueilleurs cuisent les plus anciennes poteries connues."
+    ]
+  }
+]

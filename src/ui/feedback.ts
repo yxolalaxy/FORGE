@@ -1,0 +1,89 @@
+/**
+ * Retour de refus (F1.1) : message français bref, HTML/CSS au-dessus de la
+ * barre d'outils. `pointer-events: none` (ne capte jamais un geste),
+ * `aria-live="polite"`. Un nouveau refus remplace le précédent.
+ * N'importe ni pixi.js, ni src/render/, ni src/sim/.
+ */
+import type { CommandRejectReason } from '../core/types';
+import { TOOLBAR_HEIGHT_PX, Z_FEEDBACK } from './layout';
+
+export interface FeedbackHandle {
+  showRefusal(reason: CommandRejectReason): void;
+  destroy(): void;
+}
+
+/** Durée d'affichage d'un message (ms). */
+export const FEEDBACK_DURATION_MS = 1500;
+
+/** Texte affiché pour chaque raison de refus. */
+export function refusalMessage(reason: CommandRejectReason): string {
+  switch (reason) {
+    case 'invalidCoord':
+      return 'Case invalide';
+    case 'outOfBounds':
+      return 'Hors de la carte';
+    case 'occupied':
+      return 'Case occupée';
+    case 'empty':
+      return 'Rien à démolir ici';
+    case 'unknownMachine':
+      return 'Machine inconnue';
+    case 'invalidDirection':
+      return 'Orientation invalide';
+    case 'noDeposit':
+      return 'Un extracteur se pose sur un gisement';
+    case 'wrongDeposit':
+      return 'Cet extracteur ne peut pas exploiter ce gisement';
+    default: {
+      const never: never = reason;
+      return never;
+    }
+  }
+}
+
+export function initFeedback(host: HTMLElement): FeedbackHandle {
+  const el = document.createElement('div');
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.dataset.forgeFeedback = '';
+  Object.assign(el.style, {
+    position: 'fixed',
+    left: '50%',
+    bottom: `calc(${TOOLBAR_HEIGHT_PX + 12}px + env(safe-area-inset-bottom, 0px))`,
+    transform: 'translateX(-50%)',
+    zIndex: Z_FEEDBACK,
+    maxWidth: 'calc(100vw - 32px)',
+    padding: '10px 14px',
+    borderRadius: '10px',
+    font: '600 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    textAlign: 'center',
+    color: '#ffffff',
+    background: 'rgba(170, 40, 40, 0.92)',
+    pointerEvents: 'none',
+    userSelect: 'none',
+    visibility: 'hidden',
+  } satisfies Partial<CSSStyleDeclaration>);
+  host.appendChild(el);
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const hide = (): void => {
+    timer = null;
+    el.style.visibility = 'hidden';
+    el.textContent = '';
+  };
+
+  return {
+    showRefusal: (reason) => {
+      if (timer !== null) clearTimeout(timer);
+      el.textContent = refusalMessage(reason);
+      el.style.visibility = 'visible';
+      timer = setTimeout(hide, FEEDBACK_DURATION_MS);
+    },
+    destroy: () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      el.remove();
+    },
+  };
+}

@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CommandRejectReason } from '../../src/core/types';
+import { FEEDBACK_DURATION_MS, initFeedback, refusalMessage } from '../../src/ui/feedback';
+import { FakeElement, fakeDocument } from './fakeDom';
+
+/**
+ * Liste exhaustive vérifiée par le compilateur : ajouter une raison à
+ * CommandRejectReason sans l'ajouter ici casse le typecheck.
+ */
+const ALL: Record<CommandRejectReason, true> = {
+  invalidCoord: true,
+  outOfBounds: true,
+  occupied: true,
+  empty: true,
+  unknownMachine: true,
+  invalidDirection: true,
+  noDeposit: true,
+  wrongDeposit: true,
+};
+const REASONS = Object.keys(ALL) as CommandRejectReason[];
+
+describe('ui/feedback — refusalMessage', () => {
+  it.each(REASONS)('%s → texte français non vide et bref', (reason) => {
+    const msg = refusalMessage(reason);
+    expect(msg.trim().length).toBeGreaterThan(0);
+    expect(msg.length).toBeLessThanOrEqual(60);
+    expect(msg).not.toBe(reason);
+  });
+
+  it('textes distincts pour chaque raison', () => {
+    const msgs = REASONS.map(refusalMessage);
+    expect(new Set(msgs).size).toBe(msgs.length);
+  });
+
+  it('noDeposit et wrongDeposit parlent de gisement ; occupied de case occupée', () => {
+    expect(refusalMessage('noDeposit')).toMatch(/gisement/i);
+    expect(refusalMessage('wrongDeposit')).toMatch(/gisement/i);
+    expect(refusalMessage('occupied')).toMatch(/occup/i);
+  });
+});
+
+describe('ui/feedback — initFeedback (doublure DOM)', () => {
+  let host: FakeElement;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('document', fakeDocument);
+    host = new FakeElement('div');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('affiche le message, aria-live polite, pointer-events none, disparaît après ~1,5 s', () => {
+    const fb = initFeedback(host as unknown as HTMLElement);
+    const el = host.children[0]!;
+    expect(el.getAttribute('aria-live')).toBe('polite');
+    expect(el.style.pointerEvents).toBe('none');
+    fb.showRefusal('noDeposit');
+    expect(el.textContent).toBe(refusalMessage('noDeposit'));
+    expect(el.style.visibility).toBe('visible');
+    vi.advanceTimersByTime(FEEDBACK_DURATION_MS + 1);
+    expect(el.style.visibility).toBe('hidden');
+    fb.destroy();
+    expect(host.children).toHaveLength(0);
+  });
+
+  it('un nouveau refus remplace le précédent et relance la durée', () => {
+    const fb = initFeedback(host as unknown as HTMLElement);
+    const el = host.children[0]!;
+    fb.showRefusal('occupied');
+    vi.advanceTimersByTime(FEEDBACK_DURATION_MS - 100);
+    fb.showRefusal('wrongDeposit');
+    expect(el.textContent).toBe(refusalMessage('wrongDeposit'));
+    vi.advanceTimersByTime(200);
+    expect(el.style.visibility).toBe('visible');
+    vi.advanceTimersByTime(FEEDBACK_DURATION_MS);
+    expect(el.style.visibility).toBe('hidden');
+    fb.destroy();
+  });
+});

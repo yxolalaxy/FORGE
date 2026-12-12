@@ -1,0 +1,3 @@
+{
+  "extracteur": { "ratePerMin": 30, "bufferCapacity": 10 }
+}
