@@ -3,7 +3,9 @@
  * - src/sim/** n'importe jamais render, ui, input ni pixi.js ;
  * - src/core/types.ts n'importe rien ;
  * - src/input/** n'importe jamais pixi.js, render ni sim ;
- * - src/input/camera.ts (logique pure) n'importe que ../core/types.
+ * - src/input/camera.ts (logique pure) n'importe que ../core/types ;
+ * - src/ui/** n'importe jamais pixi.js, render ni sim ;
+ * - src/sim/** sans horloge, hasard ni DOM (déterminisme).
  *
  * Les sources sont lues via import.meta.glob (?raw) : pas besoin de @types/node.
  */
@@ -127,5 +129,50 @@ describe('architecture — l’entrée ne dépend ni de Pixi, ni du rendu, ni de
     const entry = Object.entries(inputSources).find(([p]) => p.endsWith('/input/camera.ts'));
     const code = (entry?.[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(code).not.toMatch(/\b(document|window|requestAnimationFrame|performance|Date|Math\.random|HTMLElement|PointerEvent|WheelEvent)\b/);
+  });
+});
+
+const uiSources = import.meta.glob('../../src/ui/**/*.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+describe('architecture — l’interface (src/ui) ne dépend ni de Pixi, ni du rendu, ni de la simulation', () => {
+  it('src/ui contient debug.ts', () => {
+    const names = Object.keys(uiSources).map((p) => p.split('/').pop());
+    expect(names).toEqual(expect.arrayContaining(['debug.ts']));
+  });
+
+  it.each(Object.entries(uiSources))('%s n’importe ni pixi.js, ni render, ni sim', (_path, source) => {
+    expect(specifiers(source).filter(isForbiddenForInput)).toEqual([]);
+  });
+});
+
+/** Retire commentaires bloc et ligne (approximation suffisante pour du code TS). */
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+describe('architecture — la simulation est déterministe (ni horloge, ni hasard, ni DOM)', () => {
+  it('le détecteur repère horloge et hasard', () => {
+    const forbidden = /\b(Date|performance|Math\.random|crypto|setTimeout|setInterval|requestAnimationFrame|window|document)\b/;
+    expect('const t = performance.now();').toMatch(forbidden);
+    expect('const r = Math.random();').toMatch(forbidden);
+    expect('new Date()').toMatch(forbidden);
+    expect('const acc = elapsedMs;').not.toMatch(forbidden);
+  });
+
+  it.each(Object.entries(simSources))('%s n’utilise ni Date, performance, Math.random, timers ni DOM', (_path, source) => {
+    const code = stripComments(source);
+    expect(code).not.toMatch(
+      /\b(Date|performance|Math\.random|crypto|setTimeout|setInterval|requestAnimationFrame|window|document)\b/,
+    );
+  });
+
+  it.each(Object.entries(simSources))('%s n’importe que ../core/types ou des fichiers de src/sim', (_path, source) => {
+    for (const spec of specifiers(source)) {
+      expect(spec === '../core/types' || /^\.\/[\w-]+$/.test(spec)).toBe(true);
+    }
   });
 });

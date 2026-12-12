@@ -5,8 +5,17 @@
  * simples transmis directement aux écouteurs enregistrés.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CAMERA_MAX_ZOOM, TILE_SIZE, type Camera, type WorldState } from '../../src/core/types';
-import { centerCamera, screenToWorld } from '../../src/input/camera';
+import {
+  CAMERA_MAX_ZOOM,
+  CAMERA_MIN_ZOOM,
+  TILE_BLOCK,
+  TILE_EMPTY,
+  TILE_SIZE,
+  type Camera,
+  type Command,
+  type WorldState,
+} from '../../src/core/types';
+import { centerCamera, screenToTile, screenToWorld } from '../../src/input/camera';
 import { initInput, type InputHandle } from '../../src/input/index';
 
 type Listener = (e: unknown) => void;
@@ -67,7 +76,13 @@ let doc: FakeTarget;
 let win: FakeTarget;
 let handle: InputHandle | null;
 
-const world: WorldState = { tick: 0, grid: { width: 64, height: 64 } };
+/** Faux monde (construit à la main, sans src/sim) : recréé à chaque test. */
+function fakeWorld(): WorldState {
+  return { tick: 0, grid: { width: 64, height: 64 }, tiles: new Array<number>(64 * 64).fill(TILE_EMPTY), revision: 0 };
+}
+let world: WorldState;
+let commands: Command[];
+const VP = { width: 800, height: 600 };
 const W = 64 * TILE_SIZE;
 
 /** Position client (page) correspondant à un point écran (relatif au canvas). */
@@ -103,7 +118,7 @@ function wheel(sx: number, sy: number, deltaY: number, extra: object = {}): { pr
 }
 
 function start(onChange: (c: Camera) => void = () => {}): InputHandle {
-  handle = initInput(canvas as unknown as HTMLCanvasElement, world, onChange);
+  handle = initInput(canvas as unknown as HTMLCanvasElement, world, onChange, (cmd) => commands.push(cmd));
   return handle;
 }
 
@@ -114,6 +129,8 @@ beforeEach(() => {
   rafQueue = new Map();
   rafNext = 1;
   handle = null;
+  world = fakeWorld();
+  commands = [];
   vi.stubGlobal('document', doc);
   vi.stubGlobal('window', win);
   vi.stubGlobal('requestAnimationFrame', (cb: () => void) => {
@@ -291,5 +308,193 @@ describe('input/index — initInput (doublures DOM)', () => {
     flushFrames();
     expect(h.getCamera()).toEqual(centerCamera(world.grid, { width: 1600, height: 1200 }));
     expect(calls.at(-1)).toEqual(h.getCamera());
+  });
+
+  it('ne modifie jamais le monde, même avec des taps (pose et suppression)', () => {
+    world.tiles[5] = TILE_BLOCK;
+    world.revision = 7;
+    const snapshot = JSON.stringify(world);
+    start();
+    for (const [sx, sy] of [[400, 300], [150, 150], [10, 10], [650, 550]] as const) {
+      pointer('pointerdown', 1, sx, sy);
+      pointer('pointerup', 1, sx, sy);
+    }
+    flushFrames();
+    expect(commands.length).toBeGreaterThan(0);
+    expect(JSON.stringify(world)).toBe(snapshot);
+  });
+});
+
+describe('input/index — tap → commande (F0.3)', () => {
+  function tap(sx: number, sy: number, id = 1): void {
+    pointer('pointerdown', id, sx, sy);
+    pointer('pointerup', id, sx, sy);
+  }
+
+  it('tap sur case vide → placeTile avec la bonne tuile', () => {
+    const h = start();
+    const tile = screenToTile(h.getCamera(), VP, { x: 400, y: 300 }, world.grid);
+    expect(tile).not.toBeNull();
+    tap(400, 300);
+    expect(commands).toEqual([{ type: 'placeTile', x: tile?.x, y: tile?.y }]);
+  });
+
+  it('tap sur une autre case (coin de grille) → coordonnées correctes', () => {
+    const h = start();
+    const cam = h.getCamera();
+    // centre de la tuile (3, 60) à l’écran
+    const sx = (3.5 * TILE_SIZE - cam.x) * cam.zoom + VP.width / 2;
+    const sy = (60.5 * TILE_SIZE - cam.y) * cam.zoom + VP.height / 2;
+    tap(sx, sy);
+    expect(commands).toEqual([{ type: 'placeTile', x: 3, y: 60 }]);
+  });
+
+  it('tap sur case occupée → removeTile (index y·width + x)', () => {
+    const h = start();
+    const cam = h.getCamera();
+    const sx = (3.5 * TILE_SIZE - cam.x) * cam.zoom + VP.width / 2;
+    const sy = (60.5 * TILE_SIZE - cam.y) * cam.zoom + VP.height / 2;
+    world.tiles[60 * 64 + 3] = TILE_BLOCK;
+    // la case transposée (60, 3) reste vide : détecte une erreur d’index
+    tap(sx, sy);
+    expect(commands).toEqual([{ type: 'removeTile', x: 3, y: 60 }]);
+  });
+
+  it('pas de prédiction : deux taps avant le tick lisent le même état', () => {
+    start();
+    tap(400, 300);
+    tap(400, 300);
+    expect(commands.map((c) => c.type)).toEqual(['placeTile', 'placeTile']);
+  });
+
+  it('tap hors grille → aucune commande', () => {
+    const h = start();
+    expect(screenToTile(h.getCamera(), VP, { x: 10, y: 10 }, world.grid)).toBeNull();
+    tap(10, 10);
+    tap(790, 590);
+    expect(commands).toEqual([]);
+  });
+
+  it('glisser → aucune commande', () => {
+    start();
+    pointer('pointerdown', 1, 400, 300);
+    pointer('pointermove', 1, 430, 300);
+    pointer('pointerup', 1, 430, 300);
+    expect(commands).toEqual([]);
+  });
+
+  it('glisser puis revenir au point de départ → toujours pas un tap', () => {
+    start();
+    pointer('pointerdown', 1, 400, 300);
+    pointer('pointermove', 1, 440, 300);
+    pointer('pointermove', 1, 400, 300);
+    pointer('pointerup', 1, 400, 300);
+    expect(commands).toEqual([]);
+  });
+
+  it('petit tremblement (≤ seuil) → reste un tap', () => {
+    start();
+    pointer('pointerdown', 1, 400, 300);
+    pointer('pointermove', 1, 403, 302);
+    pointer('pointerup', 1, 403, 302);
+    expect(commands).toHaveLength(1);
+  });
+
+  it('pincement → aucune commande (ni au relâchement du 2ᵉ ni du 1ᵉʳ doigt)', () => {
+    start();
+    pointer('pointerdown', 1, 300, 300);
+    pointer('pointerdown', 2, 500, 300);
+    pointer('pointermove', 2, 550, 300);
+    pointer('pointerup', 2, 550, 300);
+    pointer('pointerup', 1, 300, 300);
+    expect(commands).toEqual([]);
+  });
+
+  it('deux doigts posés sans bouger → aucune commande', () => {
+    start();
+    pointer('pointerdown', 1, 400, 300);
+    pointer('pointerdown', 2, 420, 300);
+    pointer('pointerup', 1, 400, 300);
+    pointer('pointerup', 2, 420, 300);
+    expect(commands).toEqual([]);
+  });
+
+  it('pointercancel → aucune commande', () => {
+    start();
+    pointer('pointerdown', 1, 400, 300);
+    pointer('pointercancel', 1, 400, 300);
+    expect(commands).toEqual([]);
+  });
+
+  it('clic droit → aucune commande', () => {
+    start();
+    pointer('pointerdown', 1, 400, 300, { pointerType: 'mouse', button: 2 });
+    pointer('pointerup', 1, 400, 300, { pointerType: 'mouse', button: 2 });
+    expect(commands).toEqual([]);
+  });
+
+  it('le tap ne modifie pas la caméra', () => {
+    const calls: Camera[] = [];
+    const h = start((c) => calls.push(c));
+    const c0 = h.getCamera();
+    tap(400, 300);
+    flushFrames();
+    expect(h.getCamera()).toEqual(c0);
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe('input/index — molette bornée (WHEEL_MAX_FACTOR = 2)', () => {
+  it('deltaY énorme négatif : zoom ×2 au plus par événement', () => {
+    const h = start();
+    const z0 = h.getCamera().zoom;
+    expect(z0 * 2).toBeLessThan(CAMERA_MAX_ZOOM);
+    wheel(400, 300, -1e6);
+    expect(h.getCamera().zoom).toBeCloseTo(z0 * 2, 9);
+  });
+
+  it('deltaY énorme positif : zoom ÷2 au plus par événement', () => {
+    const h = start();
+    wheel(400, 300, -1e6);
+    wheel(400, 300, -1e6);
+    const z = h.getCamera().zoom;
+    expect(z / 2).toBeGreaterThan(CAMERA_MIN_ZOOM);
+    wheel(400, 300, 1e6);
+    expect(h.getCamera().zoom).toBeCloseTo(z / 2, 9);
+  });
+
+  it('ctrl + molette (pincement trackpad) : même borne', () => {
+    const h = start();
+    const z0 = h.getCamera().zoom;
+    wheel(400, 300, -1e4, { ctrlKey: true });
+    const z1 = h.getCamera().zoom;
+    expect(z1).toBeCloseTo(z0 * 2, 9);
+    wheel(400, 300, 1e4, { ctrlKey: true });
+    expect(h.getCamera().zoom).toBeCloseTo(z1 / 2, 9);
+  });
+
+  it('molette en pages et en lignes : même borne', () => {
+    const h = start();
+    const z0 = h.getCamera().zoom;
+    wheel(400, 300, -50, { deltaMode: 2 });
+    const z1 = h.getCamera().zoom;
+    expect(z1).toBeCloseTo(z0 * 2, 9);
+    wheel(400, 300, 1000, { deltaMode: 1 });
+    expect(h.getCamera().zoom).toBeCloseTo(z1 / 2, 9);
+  });
+
+  it('molette en pages avec une vue de hauteur nulle : pas de NaN', () => {
+    canvas.clientHeight = 0;
+    const h = start();
+    wheel(400, 0, -1, { deltaMode: 2 });
+    expect(Number.isFinite(h.getCamera().zoom)).toBe(true);
+    expect(Number.isFinite(h.getCamera().x)).toBe(true);
+  });
+
+  it('la molette n’émet aucune commande', () => {
+    start();
+    wheel(400, 300, -100);
+    wheel(400, 300, 100, { ctrlKey: true });
+    expect(commands).toEqual([]);
   });
 });

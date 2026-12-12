@@ -6,8 +6,8 @@
  * - Il n'importe rien (ni src/sim, ni src/render, ni src/ui, ni PixiJS).
  * - Toute modification passe par l'agent `architecte`.
  *
- * Version du contrat : F0.2 (grille + caméra). Les définitions de données sont
- * volontairement minimales ; F0.3 / F1.x les étofferont.
+ * Version du contrat : F0.3 (tuiles + commandes). Les définitions de données
+ * sont volontairement minimales ; F1.x les étoffera.
  */
 
 // ---------------------------------------------------------------------------
@@ -58,18 +58,56 @@ export interface TileCoord {
 }
 
 // ---------------------------------------------------------------------------
+// Tuiles (F0.3)
+// ---------------------------------------------------------------------------
+//
+// Stockage : tableau plat `WorldState.tiles`, ligne par ligne.
+//   index(x, y) = y · grid.width + x      (0 ≤ index < width · height)
+//   x = index mod width, y = floor(index / width)
+// Chaque case contient un TileKind : TILE_EMPTY (0) = vide, > 0 = occupée.
+
+/**
+ * Contenu d'une case (entier ≥ 0). F0.3 ne connaît que TILE_EMPTY et
+ * TILE_BLOCK. En F1.x, les valeurs > 0 pourront désigner d'autres sortes de
+ * tuiles (issues de data/) ou un identifiant d'entité : seule la règle
+ * « 0 = vide, > 0 = occupée » est garantie durablement.
+ */
+export type TileKind = number;
+
+/** Case vide. */
+export const TILE_EMPTY: TileKind = 0;
+
+/** Tuile générique posée par le joueur (F0.3, avant machines et tapis). */
+export const TILE_BLOCK: TileKind = 1;
+
+// ---------------------------------------------------------------------------
 // État du monde
 // ---------------------------------------------------------------------------
 
 /**
  * État complet et sérialisable du monde. Doit rester du JSON pur
- * (pas de classes, pas de Map/Set, pas de références au rendu).
+ * (pas de classes, pas de Map/Set, pas de TypedArray, pas de références au
+ * rendu) : `JSON.parse(JSON.stringify(world))` doit redonner un monde égal.
  */
 export interface WorldState {
   /** Nombre de ticks écoulés depuis la création de la partie. */
   tick: number;
-  /** Dimensions de la grille (F0.2). Les tuiles elles-mêmes arrivent en F0.3. */
+  /** Dimensions de la grille (F0.2). */
   grid: GridSize;
+  /**
+   * Cases de la grille (F0.3), tableau plat de longueur width · height,
+   * index = y · width + x (voir section « Tuiles »). Modifié uniquement par
+   * `applyCommand` dans src/sim/.
+   */
+  tiles: TileKind[];
+  /**
+   * Compteur de modifications (F0.3) : +1 à chaque commande acceptée qui
+   * modifie le monde (jamais par `step` seul, jamais par une commande
+   * refusée). Déterministe et sauvegardé. Le rendu le compare à la dernière
+   * valeur vue pour savoir s'il doit resynchroniser les tuiles ; il ne
+   * l'écrit jamais.
+   */
+  revision: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -134,19 +172,55 @@ export interface Camera {
 // Commandes
 // ---------------------------------------------------------------------------
 
-/**
- * Commande sans effet. Placeholder pour que l'union discriminée existe dès
- * F0.1 ; les vraies commandes (poser / supprimer une tuile…) arrivent en F0.3.
- */
+//
+// Une commande est du JSON pur (rejouable, sauvegardable dans un replay).
+// Elle est appliquée par `applyCommand(world, cmd)` (src/sim/), qui renvoie
+// toujours un CommandResult explicite ; une commande refusée n'a AUCUN effet
+// sur le monde (ni tiles, ni revision, ni tick).
+
+/** Commande sans effet (toujours acceptée, ne change pas `revision`). */
 export interface NoopCommand {
   type: 'noop';
+}
+
+/**
+ * Pose une tuile TILE_BLOCK en (x, y).
+ * Refus : 'invalidCoord' (x ou y non entier), 'outOfBounds' (hors grille),
+ * 'occupied' (case déjà occupée).
+ */
+export interface PlaceTileCommand {
+  type: 'placeTile';
+  x: number;
+  y: number;
+}
+
+/**
+ * Supprime la tuile en (x, y) (la case redevient TILE_EMPTY).
+ * Refus : 'invalidCoord', 'outOfBounds', 'empty' (case déjà vide).
+ */
+export interface RemoveTileCommand {
+  type: 'removeTile';
+  x: number;
+  y: number;
 }
 
 /**
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
  */
-export type Command = NoopCommand;
+export type Command = NoopCommand | PlaceTileCommand | RemoveTileCommand;
+
+/** Raison d'un refus de commande. */
+export type CommandRejectReason =
+  | 'invalidCoord'
+  | 'outOfBounds'
+  | 'occupied'
+  | 'empty';
+
+/** Résultat explicite de `applyCommand`. */
+export type CommandResult =
+  | { ok: true }
+  | { ok: false; reason: CommandRejectReason };
 
 // ---------------------------------------------------------------------------
 // Schéma des données (data/*.json) — provisoire, étoffé en F1.x

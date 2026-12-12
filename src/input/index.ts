@@ -1,10 +1,13 @@
 /**
- * Contrôleur d'entrée (F0.2) : gestes DOM (Pointer Events) → caméra.
- * N'importe ni pixi.js, ni src/render/, ni src/sim/. Ne modifie jamais `world`.
+ * Contrôleur d'entrée (F0.2, F0.3) : gestes DOM (Pointer Events) → caméra,
+ * tap → commande (placeTile / removeTile) émise par `onCommand`.
+ * N'importe ni pixi.js, ni src/render/, ni src/sim/. Ne modifie jamais `world`
+ * (lecture seule de `world.grid` et `world.tiles`).
  * La caméra est un état de vue local, jamais une commande.
  */
-import type { Camera, Vec2, Viewport, WorldState } from '../core/types';
-import { centerCamera, clampCamera, panCamera, zoomCameraAt } from './camera';
+import { TILE_EMPTY } from '../core/types';
+import type { Camera, Command, Vec2, Viewport, WorldState } from '../core/types';
+import { centerCamera, clampCamera, panCamera, screenToTile, zoomCameraAt } from './camera';
 
 export interface InputHandle {
   getCamera(): Camera;
@@ -18,12 +21,18 @@ const TAP_SLOP_PX = 8;
 const WHEEL_ZOOM_K = 0.0015;
 /** Pincement trackpad (ctrl + molette) : deltas plus petits, sensibilité plus forte. */
 const TRACKPAD_PINCH_ZOOM_K = 0.01;
+/** Hauteur d'une ligne en px CSS pour `DOM_DELTA_LINE` (Firefox). */
 const WHEEL_LINE_PX = 16;
+/** Hauteur d'une page en px CSS pour `DOM_DELTA_PAGE` si la vue a une hauteur nulle. */
+const WHEEL_PAGE_FALLBACK_PX = 800;
+/** Facteur de zoom maximal par événement molette (borné à [1/x, x]). */
+const WHEEL_MAX_FACTOR = 2;
 
 export function initInput(
   canvas: HTMLCanvasElement,
   world: Readonly<WorldState>,
   onCameraChange: (camera: Camera) => void,
+  onCommand: (cmd: Command) => void,
 ): InputHandle {
   const grid = world.grid;
 
@@ -97,11 +106,19 @@ export function initInput(
   };
 
   /**
-   * Tap court sans glissé. F0.3 : convertira `screen` en tuile
-   * (screenToTile) et émettra une commande « poser une tuile ».
+   * Tap court sans glissé : case vide → placeTile, case occupée → removeTile,
+   * hors grille → rien. Lit `world.tiles` sans le modifier (pas de prédiction :
+   * l'effet arrive au tick suivant). Ne touche pas la caméra.
    */
   const handleTap = (screen: Vec2): void => {
-    void screen;
+    const tile = screenToTile(camera, viewport, screen, grid);
+    if (!tile) return;
+    const kind = world.tiles[tile.y * grid.width + tile.x] ?? TILE_EMPTY;
+    if (kind !== TILE_EMPTY) {
+      onCommand({ type: 'removeTile', x: tile.x, y: tile.y });
+    } else {
+      onCommand({ type: 'placeTile', x: tile.x, y: tile.y });
+    }
   };
 
   const onPointerDown = (e: PointerEvent): void => {
@@ -189,11 +206,17 @@ export function initInput(
     e.preventDefault();
     let dy = e.deltaY;
     if (e.deltaMode === WheelEvent.DOM_DELTA_LINE) dy *= WHEEL_LINE_PX;
-    else if (e.deltaMode === WheelEvent.DOM_DELTA_PAGE) dy *= viewport.height || 800;
-    if (dy === 0) return;
+    else if (e.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+      dy *= viewport.height > 0 ? viewport.height : WHEEL_PAGE_FALLBACK_PX;
+    }
+    if (dy === 0 || !Number.isFinite(dy)) return;
     const k = e.ctrlKey ? TRACKPAD_PINCH_ZOOM_K : WHEEL_ZOOM_K;
+    const factor = Math.min(
+      WHEEL_MAX_FACTOR,
+      Math.max(1 / WHEEL_MAX_FACTOR, Math.exp(-dy * k)),
+    );
     userMoved = true;
-    setCamera(zoomCameraAt(camera, viewport, toScreen(e), Math.exp(-dy * k), grid));
+    setCamera(zoomCameraAt(camera, viewport, toScreen(e), factor, grid));
   };
 
   // --- iOS Safari : bloque le zoom de page natif --------------------------

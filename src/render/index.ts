@@ -1,11 +1,13 @@
 /**
  * Domaine rendu : affichage PixiJS. Lit l'état du monde, ne le modifie jamais.
  * F0.2 : grille du monde (construite une fois) + application de la caméra.
+ * F0.3 : tuiles posées, mises à jour seulement quand world.revision change.
  *
  * N'importe que des types/constantes de ../core/types (ni src/input, ni src/sim).
  */
-import { Application, Container, Graphics } from 'pixi.js';
+import { Application, Container, Graphics, UPDATE_PRIORITY } from 'pixi.js';
 import { TILE_SIZE, type Camera, type WorldState } from '../core/types';
+import { createTilesView } from './tiles';
 
 /** Couleur de fond : identique au CSS de index.html (#14161b). */
 const BACKGROUND = 0x14161b;
@@ -23,16 +25,23 @@ export interface RendererHandle {
   destroy(): void;
 }
 
-/** Construit la grille une seule fois, en coordonnées monde. */
-function buildGrid(world: Readonly<WorldState>): Container {
+/**
+ * Construit la grille une seule fois, en coordonnées monde.
+ * Ordre : fond, puis `tilesLayer`, puis lignes (visibles par-dessus les tuiles).
+ */
+function buildGrid(world: Readonly<WorldState>, tilesLayer: Container): Container {
   const { width, height } = world.grid;
   const pxW = width * TILE_SIZE;
   const pxH = height * TILE_SIZE;
 
-  const layer = new Container();
+  // Groupe de rendu : la transformation caméra (pan/zoom) est appliquée par le GPU
+  // au groupe entier, sans recalculer la transformation monde de chaque tuile.
+  // L'ordre d'affichage interne (fond, tuiles, lignes) reste celui des addChild.
+  const layer = new Container({ isRenderGroup: true });
 
   const background = new Graphics().rect(0, 0, pxW, pxH).fill(GRID_BACKGROUND);
   layer.addChild(background);
+  layer.addChild(tilesLayer);
 
   // Un unique Graphics pour les (width+1) + (height+1) lignes ;
   // pixelLine garde des lignes d'1 px physique à tout zoom.
@@ -69,7 +78,8 @@ export async function initRenderer(
   app.stage.eventMode = 'none';
   app.stage.interactiveChildren = false;
 
-  const worldLayer = buildGrid(world);
+  const tiles = createTilesView(world);
+  const worldLayer = buildGrid(world, tiles.layer);
   app.stage.addChild(worldLayer);
 
   // Dernière caméra reçue (null tant que l'entrée n'en a pas fourni).
@@ -86,6 +96,12 @@ export async function initRenderer(
   };
   app.renderer.on('resize', applyCamera);
 
+  // Synchro des tuiles avant le rendu (le rendu de l'Application est en LOW).
+  // Retour immédiat si world.revision n'a pas changé.
+  const syncTiles = (): void => tiles.sync();
+  syncTiles(); // monde éventuellement déjà non vide (sauvegarde chargée)
+  app.ticker.add(syncTiles, undefined, UPDATE_PRIORITY.HIGH);
+
   let destroyed = false;
   return {
     canvas: app.canvas,
@@ -97,6 +113,7 @@ export async function initRenderer(
       if (destroyed) return;
       destroyed = true;
       app.renderer.off('resize', applyCamera);
+      app.ticker.remove(syncTiles);
       // removeView : retire le canvas du DOM ; children : libère la grille.
       app.destroy({ removeView: true }, { children: true });
     },

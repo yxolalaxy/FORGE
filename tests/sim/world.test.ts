@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GRID_SIZE } from '../../src/core/types';
+import { DEFAULT_GRID_SIZE, TILE_BLOCK, TILE_EMPTY } from '../../src/core/types';
 import type { WorldState } from '../../src/core/types';
-import { createWorld, step } from '../../src/sim/index';
+import { applyCommand, createWorld, step } from '../../src/sim/index';
 
 function run(world: WorldState, ticks: number): WorldState {
   for (let i = 0; i < ticks; i += 1) step(world);
@@ -10,11 +10,21 @@ function run(world: WorldState, ticks: number): WorldState {
 
 describe('sim/world — monde minimal', () => {
   it('un monde neuf commence au tick 0 avec une grille 64×64', () => {
-    expect(createWorld()).toEqual({ tick: 0, grid: { width: 64, height: 64 } });
+    expect(createWorld()).toEqual({
+      tick: 0,
+      grid: { width: 64, height: 64 },
+      tiles: new Array(64 * 64).fill(0),
+      revision: 0,
+    });
   });
 
   it('createWorld respecte une taille de grille fournie', () => {
-    expect(createWorld({ width: 8, height: 4 })).toEqual({ tick: 0, grid: { width: 8, height: 4 } });
+    expect(createWorld({ width: 8, height: 4 })).toEqual({
+      tick: 0,
+      grid: { width: 8, height: 4 },
+      tiles: new Array(32).fill(0),
+      revision: 0,
+    });
   });
 
   it('grid est une copie : ni DEFAULT_GRID_SIZE ni l’argument ne sont partagés', () => {
@@ -94,5 +104,52 @@ describe('sim/world — monde minimal', () => {
     run(reloaded, 75);
     expect(reloaded).toEqual(original);
     expect(reloaded.tick).toBe(125);
+  });
+
+  it('tiles : tableau ordinaire (pas de TypedArray), longueur width·height, tout vide', () => {
+    const w = createWorld({ width: 5, height: 3 });
+    expect(Array.isArray(w.tiles)).toBe(true);
+    expect(w.tiles).toHaveLength(15);
+    expect(w.tiles.every((t) => t === TILE_EMPTY)).toBe(true);
+    expect(w.revision).toBe(0);
+  });
+
+  it('tiles indépendants entre deux mondes', () => {
+    const a = createWorld();
+    const b = createWorld();
+    expect(a.tiles).not.toBe(b.tiles);
+    a.tiles[0] = TILE_BLOCK;
+    expect(b.tiles[0]).toBe(TILE_EMPTY);
+    expect(createWorld().tiles[0]).toBe(TILE_EMPTY);
+  });
+
+  it('step ne modifie ni tiles ni revision', () => {
+    const w = createWorld({ width: 8, height: 4 });
+    applyCommand(w, { type: 'placeTile', x: 3, y: 2 });
+    const tiles = [...w.tiles];
+    const rev = w.revision;
+    run(w, 200);
+    expect(w.tiles).toEqual(tiles);
+    expect(w.revision).toBe(rev);
+    expect(w.tick).toBe(200);
+  });
+
+  it('sauvegarde puis chargement JSON avec tuiles posées : identique, et continue pareil', () => {
+    const w = createWorld({ width: 8, height: 4 });
+    for (const [x, y] of [[0, 0], [7, 3], [2, 1], [5, 0]] as const) {
+      expect(applyCommand(w, { type: 'placeTile', x, y })).toEqual({ ok: true });
+    }
+    applyCommand(w, { type: 'removeTile', x: 2, y: 1 });
+    run(w, 37);
+    const copy = JSON.parse(JSON.stringify(w)) as WorldState;
+    expect(copy).toEqual(w);
+    expect(copy.tiles).not.toBe(w.tiles);
+    expect(copy.revision).toBe(5);
+    for (const target of [w, copy]) {
+      applyCommand(target, { type: 'placeTile', x: 1, y: 1 });
+      applyCommand(target, { type: 'removeTile', x: 0, y: 0 });
+      run(target, 10);
+    }
+    expect(copy).toEqual(w);
   });
 });
