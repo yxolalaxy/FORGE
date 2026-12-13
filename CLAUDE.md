@@ -48,6 +48,7 @@ Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le reco
 - Idée retenue, à explorer plus tard (ne pas faire sans demande) : branche « Rendement » dans l'arbre des compétences.
 - Fait : revenu par minute, nouvelles du marché (data/balance/news.json), 3 offres de commandes avec clients et série ; force selon le nombre de recherches (`tiers` dans news.json et orders.json).
 - Idée retenue pour plus tard (ne pas faire sans demande) : blocs cosmétiques.
+- Idée retenue pour plus tard (ne pas faire sans demande) : les blocs des repères ouvrent des interfaces (ex. grange → stock et agrandissement).
 - Énergie : seules les machines électriques et les niveaux 2/3 consomment ; le niveau 1 artisanal reste sans énergie.
 
 ## Économie de tokens
@@ -91,7 +92,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/{news,progress}.ts — nouvelles du marché (stepNews) ; palier d'avancement (tierFor)
 - src/ui/orders.ts — initOrders ; src/ui/undo.ts — initUndoButton
 - src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
-- src/sim/island.ts — parcelles de l'île : buildIsland, zone constructible (défrichée)
+- src/sim/island.ts — parcelles de l'île : buildIsland, zone constructible (défrichée), épaves (data/epaves.json)
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
 - src/save/codec.ts — encodeSave, decodeSave
@@ -116,6 +117,9 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/research.ts — bandeau (ouvre l'arbre) : initResearchPanel, lockedMachines, researchText
 - src/ui/researchTree.ts — écran de l'arbre : initResearchTree, treeLayout, researchStatus, costLines
 - src/ui/admin.ts — initAdminPanel (`?admin`)
+- src/sim/trouvailles.ts, src/ui/trouvaille.ts — trouvailles (data/trouvailles.json, taux : data/balance/trouvailles.json)
+- src/ui/repere.ts — bulle d'un repère (initRepereBubble) ; repères : data/reperes.json, pose dans src/sim/island.ts (repereAt), dessin dans src/render/scenery.ts
+- src/ui/maison.ts — écran de collection de la cabane (initMaison, vitrines) ; repère `cabane-naufrage`
 - src/sim/pieces.ts — tirage des pièces rares (rollPiece) ; src/ui/pieces.ts — compteur et envol (initPieces)
 - src/ui/market.ts — initMarket (solde, bouton et panneau Marché), marketRows, sparkline
 - src/ui/energy.ts — initEnergyIndicator (demande / production), hasPowerGrid

@@ -186,7 +186,8 @@ describe('obstacles des parcelles', () => {
   const find = (w: WorldState): { x: number; y: number } => {
     for (let y = w.island!.y; y < w.grid.height; y += 1) {
       for (let x = w.island!.x; x < w.grid.width; x += 1) {
-        if (createIslandQuery(w, REAL)!.buildable(x, y) && natureAt(w, REAL, x, y) === NATURE_OBSTACLE) return { x, y };
+        const q = createIslandQuery(w, REAL)!;
+        if (q.buildable(x, y) && !q.repereAt(x, y) && natureAt(w, REAL, x, y) === NATURE_OBSTACLE) return { x, y };
       }
     }
     throw new Error('aucun obstacle');
@@ -235,7 +236,7 @@ describe('contenu des parcelles spéciales', () => {
     expect(w.island!.parcels[index]).toBe('reperee');
     expect(depositAt(w, REAL, at.x, at.y)).toBeGreaterThan(0);
     expect(extractableResource(w, REAL, def, at.x, at.y, 1)).toBeUndefined();
-    expect(query.marker(index)).toBe('🔒');
+    expect(query.marker(index)).toBe('');
     w.research.done.push('siderurgie');
     expect(extractableResource(w, REAL, def, at.x, at.y, 1)).toBe('mine-fer');
     expect(query.marker(index)).toBe('');

@@ -104,13 +104,16 @@ function withDefaults(w: Obj): void {
     for (const [i, kind] of Object.entries(w.tiles as Record<string, number>)) if (kind > 0) cleared[i] = 1;
     w.rivers = true;
   }
-  if (w.island !== undefined && (w.obstacles === undefined || w.contenus === undefined)) {
+  if (w.island !== undefined && (w.obstacles === undefined || w.contenus === undefined || w.epaves === undefined || w.reperes === undefined || w.maison === undefined)) {
     // Sauvegarde d'avant les obstacles ou le contenu des parcelles : rien ne doit
     // apparaître sous une construction.
     const cleared = (w.cleared ??= {}) as Record<string, number>;
     for (const [i, kind] of Object.entries(w.tiles as Record<string, number>)) if (kind > 0) cleared[i] = 1;
     w.obstacles = true;
     w.contenus = true;
+    w.epaves = true;
+    w.reperes ??= {};
+    w.maison = true;
   }
   if (w.gold === undefined) w.gold = 0;
   if (w.market === undefined) w.market = createMarket(w.seed as number);
@@ -172,6 +175,12 @@ function isWorld(w: unknown): w is WorldState {
   if (w.rivers !== undefined && typeof w.rivers !== 'boolean') return false;
   if (w.obstacles !== undefined && typeof w.obstacles !== 'boolean') return false;
   if (w.contenus !== undefined && typeof w.contenus !== 'boolean') return false;
+  if (w.epaves !== undefined && typeof w.epaves !== 'boolean') return false;
+  if (w.maison !== undefined && typeof w.maison !== 'boolean') return false;
+  if (w.trouvailles !== undefined && !(isObj(w.trouvailles) && Object.values(w.trouvailles).every((v) => isInt(v, 1)))) return false;
+  if (w.reperes !== undefined && !(isObj(w.reperes) && Object.values(w.reperes).every((v) => v === 1))) return false;
+  if (w.decouvertes !== undefined && !(isObj(w.decouvertes) && Object.values(w.decouvertes).every((d) => isObj(d) && isInt(d.parcelle, -1) && isInt(d.date)))) return false;
+  if (w.trouvailleRng !== undefined && !isInt(w.trouvailleRng, 0, 0xffffffff)) return false;
   if (w.ruines !== undefined && !isCells(w.ruines, n, (k) => isInt(k, 0, 1))) return false;
   if (w.fragments !== undefined && !(typeof w.fragments === 'object' && w.fragments !== null && Object.values(w.fragments).every((v) => isInt(v, 1, 99)))) return false;
   if (w.cleared !== undefined && !isCells(w.cleared, n, (k) => isInt(k, 0, 1))) return false;

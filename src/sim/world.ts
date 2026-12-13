@@ -32,10 +32,11 @@ import { generateDeposits } from './deposits';
 import { rollPiece } from './pieces';
 import type { PieceListener } from './pieces';
 import { createMarket, stepMarket } from './market';
+import { rollExtractorTrouvaille } from './trouvailles';
 import { stepNews } from './news';
 import { extractableResource } from './terrain';
 import { stepOrders } from './orders';
-import { createIslandState, islandLayout, parcelDepositAt } from './island';
+import { createIslandState, islandLayout, parcelDepositAt, parcelOfCell } from './island';
 
 export { generateDeposits };
 
@@ -72,7 +73,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     const island = layout ? createIslandState(layout, size) : undefined;
     return {
       ...admin,
-      ...(island ? { island, obstacles: true, contenus: true } : {}),
+      ...(island ? { island, obstacles: true, contenus: true, epaves: true, reperes: {}, maison: true } : {}),
       tick: 0,
       grid: { width, height },
       tiles: {},
@@ -218,6 +219,8 @@ export function step(world: WorldState, data: Readonly<GameData>, onPiece?: Piec
             pushItem(m, item);
             count(world, 'made', item, 1);
             rollPiece(world, data, m, def, bal, onPiece);
+            const at = parcelOfCell(world, data, m.x, m.y);
+            rollExtractorTrouvaille(world, data, item, at, islandLayout(data)?.parcels[at]?.multTrouvailles ?? 1);
             m.progress -= TICKS_PER_MINUTE;
           }
         } else {

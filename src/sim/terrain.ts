@@ -19,7 +19,7 @@ import {
 import type { GameData, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
-import { isDepositLocked, isParcelRiver, isSeaTile, obstacleAt, parcelDepositAt } from './island';
+import { isDepositLocked, isParcelRiver, isSeaTile, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
 
 interface Chunk {
   deposits: number[];
@@ -230,6 +230,10 @@ export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, 
   // Autour de l'île et dans ses parcelles de mer : de l'eau, permanente.
   if (isSeaTile(world, data, x, y)) return NATURE_WATER;
   if (world.cleared?.[y * width + x]) return NATURE_NONE;
+  // Une épave passe avant tout : ses cases forment un seul bloc.
+  if (wreckAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
+  // Le bloc d'un repère occupe ses cases comme un obstacle.
+  if (repereAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
   if (isParcelRiver(world, data, x, y)) return NATURE_WATER;
   if (parcelDepositAt(world, data, x, y) !== null) return NATURE_NONE;
   const clear = data.balance.worldgen.nature?.clearRadius ?? 0;

@@ -8,7 +8,7 @@
  * - La grille n'est jamais sauvegardée : seuls l'origine et les états le sont
  *   (`WorldState.island`).
  */
-import { storedCount } from '../core/types';
+import { hasTool, storedCount } from '../core/types';
 import type {
   CommandRejectReason,
   GameData,
@@ -22,12 +22,17 @@ import type {
   Parcel,
   ParcelObstacle,
   ParcelState,
+  PlacedRepere,
+  PlacedWreck,
+  RepereDef,
   RingDef,
   RuinParcelData,
+  WreckDef,
   WorldState,
 } from '../core/types';
 import { removeFromStacks } from './crafters';
 import { createRng, rngInt } from './rng';
+import { canFind, drawTrouvaille, grantTrouvaille, nextPage } from './trouvailles';
 
 /** Graine d'une parcelle : ses tirages ne dépendent pas des autres parcelles. */
 function parcelSeed(seed: number, x: number, y: number): number {
@@ -66,12 +71,94 @@ function drawObstacles(rng: () => number, ring: Readonly<RingDef>, side: number)
   return out;
 }
 
+/** Sépare le tirage des épaves des autres tirages d'une parcelle. */
+const WRECK_SALT = 0x7a3c91d5;
+
+/**
+ * Pose les épaves : celles écrites à la main, puis celles de la graine sur les
+ * parcelles ordinaires (plages et bords de rivière surtout). Les obstacles
+ * qu'une épave recouvre disparaissent.
+ */
+function placeWrecks(def: Readonly<IslandDef>, wrecks: readonly WreckDef[], parcels: Parcel[]): void {
+  if (wrecks.length === 0) return;
+  const { taille, tailleParcelle: t } = def;
+  const at = (x: number, y: number): Parcel | undefined => (x >= 0 && y >= 0 && x < taille && y < taille ? parcels[y * taille + x] : undefined);
+  for (const p of parcels) {
+    if (p.mer) continue;
+    const rng = createRng(parcelSeed(def.graine ^ WRECK_SALT, p.x, p.y));
+    let wreck: WreckDef | undefined;
+    if (p.speciale === 'epave') {
+      const id = def.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees.epave;
+      wreck = wrecks.find((w) => w.id === id);
+    } else if (p.speciale === null && def.tiragesEpaves !== undefined) {
+      const around = [at(p.x, p.y - 1), at(p.x + 1, p.y), at(p.x, p.y + 1), at(p.x - 1, p.y)];
+      const { plage, riviere, ailleurs } = def.tiragesEpaves;
+      const chance = around.some((n) => n === undefined || n.mer) ? plage : around.some((n) => n?.speciale === 'riviere') ? riviere : ailleurs;
+      const roll = rngInt(rng, SEA_SCALE);
+      const list = wrecks.filter((w) => w.ere === p.ere);
+      if (list.length > 0 && roll < Math.round(chance * SEA_SCALE)) wreck = list[rngInt(rng, list.length)];
+    }
+    if (wreck === undefined) continue;
+    const [w, h] = wreck.taille;
+    const x = rngInt(rng, t - w + 1);
+    const y = rngInt(rng, t - h + 1);
+    p.epave = { id: wreck.id, x, y };
+    p.obstacles = p.obstacles.filter((o) => o.x < x || o.x >= x + w || o.y < y || o.y >= y + h);
+  }
+}
+
+/** Vrai si la case (relative à la parcelle) est dans la rivière : paliers de 3 cases. */
+function riverCell(t: number, lx: number, ly: number): boolean {
+  const mid = Math.floor(t / 2);
+  // La case de raccord garde la rivière continue.
+  const row = (col: number): number => mid + (Math.floor(col / 3) % 2);
+  return ly === row(lx) || (lx > 0 && ly === row(lx - 1));
+}
+
+/** Vrai si la case de la parcelle est prise par son épave ou sa rivière. */
+function reserved(parcel: Readonly<Parcel>, wrecks: readonly WreckDef[], t: number, lx: number, ly: number): boolean {
+  if (parcel.speciale === 'riviere' && riverCell(t, lx, ly)) return true;
+  const e = parcel.epave;
+  if (e === undefined) return false;
+  const size = wrecks.find((w) => w.id === e.id)?.taille;
+  return size !== undefined && lx >= e.x && ly >= e.y && lx < e.x + size[0] && ly < e.y + size[1];
+}
+
+/** Premier emplacement libre pour le bloc, en partant de (x, y) ; null si aucun. */
+function freeSpot(t: number, [w, h]: readonly [number, number], x: number, y: number, blocked: (lx: number, ly: number) => boolean): { x: number; y: number } | null {
+  for (let k = 0; k < t * t; k += 1) {
+    const i = (y * t + x + k) % (t * t);
+    const px = i % t;
+    const py = Math.floor(i / t);
+    if (px + w > t || py + h > t) continue;
+    let free = true;
+    for (let dy = 0; free && dy < h; dy += 1) {
+      for (let dx = 0; free && dx < w; dx += 1) free = !blocked(px + dx, py + dy);
+    }
+    if (free) return { x: px, y: py };
+  }
+  return null;
+}
+
+/** Pose les blocs des repères ; les obstacles qu'ils recouvrent disparaissent. */
+function placeReperes(def: Readonly<IslandDef>, wrecks: readonly WreckDef[], reperes: readonly RepereDef[], parcels: Parcel[]): void {
+  const t = def.tailleParcelle;
+  for (const r of reperes) {
+    const p = parcels[r.parcelle[1] * def.taille + r.parcelle[0]]!;
+    const at = freeSpot(t, r.bloc.taille, r.case[0], r.case[1], (lx, ly) => reserved(p, wrecks, t, lx, ly));
+    if (at === null) continue;
+    const [w, h] = r.bloc.taille;
+    p.repere = { id: r.id, ...at };
+    p.obstacles = p.obstacles.filter((o) => o.x < at.x || o.x >= at.x + w || o.y < at.y || o.y >= at.y + h);
+  }
+}
+
 /**
  * Grille complète de l'île, pure et déterministe : parcelles spéciales écrites
  * à la main ; mer tirée sur l'anneau extérieur (jamais une spéciale ni une
  * voisine du départ) ; gisement et obstacles tirés dans la table de l'anneau.
  */
-export function buildIsland(def: Readonly<IslandDef>): IslandLayout {
+export function buildIsland(def: Readonly<IslandDef>, wrecks: readonly WreckDef[] = [], reperes: readonly RepereDef[] = []): IslandLayout {
   const { taille, tailleParcelle } = def;
   const center = (taille - 1) / 2;
   const special = new Map(def.speciales.map((s) => [s.y * taille + s.x, s]));
@@ -87,11 +174,14 @@ export function buildIsland(def: Readonly<IslandDef>): IslandLayout {
       const s = special.get(y * taille + x);
       const nearStart = start !== undefined && Math.max(Math.abs(x - start.x), Math.abs(y - start.y)) <= 1;
       const seaRoll = rngInt(rng, SEA_SCALE);
-      const mer = s === undefined && !nearStart && anneau === center && seaRoll < Math.round(def.mer.chance * SEA_SCALE);
+      const repere = reperes.some((r) => r.parcelle[0] === x && r.parcelle[1] === y);
+      const mer = s === undefined && !repere && !nearStart && anneau === center && seaRoll < Math.round(def.mer.chance * SEA_SCALE);
       const ring = rings.get(anneau);
       const gisement = mer || s !== undefined || ring === undefined ? null : pick(rng, ring.gisements, (g) => g.ressource);
       const obstacles = mer || s !== undefined || ring === undefined ? [] : drawObstacles(rng, ring, tailleParcelle);
+      const mult = s?.donnees.multTrouvailles;
       parcels.push({
+        ...(typeof mult === 'number' ? { multTrouvailles: mult } : {}),
         x,
         y,
         anneau,
@@ -101,10 +191,12 @@ export function buildIsland(def: Readonly<IslandDef>): IslandLayout {
         gisement,
         obstacles,
         indice: s?.indice ?? '',
-        icone: icon(s?.type ?? gisement),
+        icone: icon(s?.type ?? (repere ? 'pnj' : gisement)),
       });
     }
   }
+  placeWrecks(def, wrecks, parcels);
+  placeReperes(def, wrecks, reperes, parcels);
   return {
     taille,
     tailleParcelle,
@@ -122,7 +214,7 @@ export function islandLayout(data: Readonly<GameData>): IslandLayout | undefined
   if (def === undefined) return undefined;
   let layout = layouts.get(def);
   if (layout === undefined) {
-    layout = buildIsland(def);
+    layout = buildIsland(def, data.epaves, data.reperes);
     layouts.set(def, layout);
   }
   return layout;
@@ -177,6 +269,148 @@ export function obstacleAt(world: Readonly<WorldState>, data: Readonly<GameData>
   return null;
 }
 
+/**
+ * Épave de la parcelle `p` encore en place, ou null : la démonter met ses cases
+ * dans `cleared`, et une seule suffit à la faire disparaître (vieilles
+ * sauvegardes : rien n'apparaît sous une construction).
+ */
+function wreckOf(world: Readonly<WorldState>, data: Readonly<GameData>, layout: Readonly<IslandLayout>, p: number): PlacedWreck | null {
+  const parcel = layout.parcels[p];
+  const island = world.island;
+  if (parcel?.epave === undefined || island === undefined) return null;
+  const def = data.epaves?.find((w) => w.id === parcel.epave!.id);
+  if (def === undefined) return null;
+  const t = layout.tailleParcelle;
+  const x = island.x + parcel.x * t + parcel.epave.x;
+  const y = island.y + parcel.y * t + parcel.epave.y;
+  if (world.cleared !== undefined) {
+    for (let dy = 0; dy < def.taille[1]; dy += 1) {
+      for (let dx = 0; dx < def.taille[0]; dx += 1) if (world.cleared[(y + dy) * world.grid.width + x + dx]) return null;
+    }
+  }
+  return { def, x, y };
+}
+
+/** Épave encore en place sur la case (x, y), ou null. */
+export function wreckAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): PlacedWreck | null {
+  const island = world.island;
+  const layout = island && islandLayout(data);
+  if (island === undefined || layout === undefined) return null;
+  const p = parcelIndexAt(layout, island, x, y);
+  const e = p < 0 ? undefined : layout.parcels[p]!.epave;
+  if (e === undefined) return null;
+  const t = layout.tailleParcelle;
+  const lx = ((x - island.x) % t) - e.x;
+  const ly = ((y - island.y) % t) - e.y;
+  if (lx < 0 || ly < 0) return null;
+  const found = wreckOf(world, data, layout, p);
+  return found !== null && lx < found.def.taille[0] && ly < found.def.taille[1] ? found : null;
+}
+
+/**
+ * Repère de la parcelle `p` une fois défrichée, ou null. Une construction
+ * d'ancienne sauvegarde (marquée dans `cleared`) le déplace sur la première
+ * place libre.
+ */
+function repereOf(world: Readonly<WorldState>, data: Readonly<GameData>, layout: Readonly<IslandLayout>, p: number): PlacedRepere | null {
+  const parcel = layout.parcels[p];
+  const island = world.island;
+  if (parcel?.repere === undefined || island === undefined || island.parcels[p] !== 'defrichee') return null;
+  const def = data.reperes?.find((r) => r.id === parcel.repere!.id);
+  if (def === undefined) return null;
+  const t = layout.tailleParcelle;
+  const ox = island.x + parcel.x * t;
+  const oy = island.y + parcel.y * t;
+  const built = (lx: number, ly: number): boolean => Boolean(world.cleared?.[(oy + ly) * world.grid.width + ox + lx]);
+  let at: { x: number; y: number } | null = parcel.repere;
+  const [w, h] = def.bloc.taille;
+  let covered = false;
+  for (let dy = 0; !covered && dy < h; dy += 1) {
+    for (let dx = 0; !covered && dx < w; dx += 1) covered = built(at.x + dx, at.y + dy);
+  }
+  if (covered) {
+    at = freeSpot(t, def.bloc.taille, at.x, at.y, (lx, ly) =>
+      built(lx, ly) || reserved(parcel, data.epaves ?? [], t, lx, ly) || parcel.obstacles.some((o) => o.x === lx && o.y === ly));
+  }
+  return at === null ? null : { def, x: ox + at.x, y: oy + at.y };
+}
+
+/** Repère dont le bloc couvre la case, ou null. */
+export function repereAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): PlacedRepere | null {
+  const island = world.island;
+  const layout = island && islandLayout(data);
+  if (island === undefined || layout === undefined) return null;
+  const p = parcelIndexAt(layout, island, x, y);
+  if (p < 0 || layout.parcels[p]!.repere === undefined) return null;
+  const found = repereOf(world, data, layout, p);
+  if (found === null) return null;
+  const [w, h] = found.def.bloc.taille;
+  return x >= found.x && y >= found.y && x < found.x + w && y < found.y + h ? found : null;
+}
+
+/** Outils qui manquent pour la commande (pour le message de refus) ; [] sinon. */
+export function missingTools(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number, clearing: boolean): ItemId[] {
+  const island = world.island;
+  const layout = island && islandLayout(data);
+  if (island === undefined || layout === undefined) return [];
+  let wanted: ItemId[] = [];
+  if (clearing) {
+    const p = parcelIndexAt(layout, island, x, y);
+    const cost = data.island?.anneaux.find((r) => r.anneau === layout.parcels[p]?.anneau)?.coutDefrichage;
+    if (cost !== undefined) wanted = [cost.outil];
+  } else {
+    const obstacle = data.island?.obstacles[obstacleAt(world, data, x, y)?.type ?? ''];
+    wanted = wreckAt(world, data, x, y)?.def.outil ?? (obstacle ? [obstacle.outil] : []);
+  }
+  return wanted.filter((id) => !hasTool(world, data, id));
+}
+
+/** Index de la parcelle sous la case, ou −1 sans île. */
+export function parcelOfCell(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number {
+  const layout = islandLayout(data);
+  return world.island && layout ? parcelIndexAt(layout, world.island, x, y) : -1;
+}
+
+/** Vrai si la parcelle cache une trouvaille garantie (ruine pas vidée ou épave). */
+function hasGuaranteedFind(world: Readonly<WorldState>, data: Readonly<GameData>, layout: Readonly<IslandLayout>, p: number): boolean {
+  const parcel = layout.parcels[p];
+  if (parcel === undefined) return false;
+  if (parcel.speciale === 'ruine' && !world.ruines?.[p] && canFind(world, data, 'ruine', parcel.anneau)) return true;
+  const def = wreckOf(world, data, layout, p)?.def;
+  if (def === undefined) return false;
+  return def.butin.trouvaille === true
+    ? canFind(world, data, 'epave', parcel.anneau, def.ere)
+    : nextPage(world, data, 'epave', parcel.anneau) !== null;
+}
+
+/** Fouille d'une ruine ou d'une épave : un objet (ou rien) et la page suivante du journal. */
+function grantSearch(world: WorldState, data: Readonly<GameData>, source: 'ruine' | 'epave', parcelle: number, object: string | null): void {
+  if (object !== null) grantTrouvaille(world, object, parcelle);
+  const page = nextPage(world, data, source, islandLayout(data)!.parcels[parcelle]!.anneau);
+  if (page !== null) grantTrouvaille(world, page, parcelle);
+}
+
+/** Démonte l'épave (mutation, tout ou rien) et donne son butin ; raison du refus, ou null. */
+function dismantle(world: WorldState, data: Readonly<GameData>, wreck: Readonly<PlacedWreck>): CommandRejectReason | null {
+  const { outil, butin, taille } = wreck.def;
+  if (!outil.some((id) => hasTool(world, data, id))) return 'missingTool';
+  const inventory = (world.pieces ??= {});
+  for (const [id, n] of Object.entries(butin.pieces)) inventory[id] = (inventory[id] ?? 0) + n;
+  const roll = createRng((world.seed ^ FIND_SALT ^ Math.imul(wreck.y * world.grid.width + wreck.x + 1, 0x85ebca6b)) >>> 0)();
+  const object = butin.trouvaille === true ? drawTrouvaille(world, data, 'epave', roll, null, wreck.def.ere) : null;
+  grantSearch(world, data, 'epave', parcelOfCell(world, data, wreck.x, wreck.y), object);
+  if (butin.fragmentPlan !== undefined) {
+    const { recherche, reduction } = butin.fragmentPlan;
+    const fragments = (world.fragments ??= {});
+    fragments[recherche] = Math.max(fragments[recherche] ?? 0, reduction);
+  }
+  const cleared = (world.cleared ??= {});
+  for (let dy = 0; dy < taille[1]; dy += 1) {
+    for (let dx = 0; dx < taille[0]; dx += 1) cleared[(wreck.y + dy) * world.grid.width + wreck.x + dx] = 1;
+  }
+  return null;
+}
+
 /** Données d'une parcelle spéciale de type `type`, ou undefined. */
 function specialData(data: Readonly<GameData>, parcel: Readonly<Parcel>, type: string): Record<string, unknown> | undefined {
   if (parcel.speciale !== type) return undefined;
@@ -223,10 +457,7 @@ export function isParcelRiver(world: Readonly<WorldState>, data: Readonly<GameDa
   const t = layout.tailleParcelle;
   const lx = (x - island.x) % t;
   const ly = (y - island.y) % t;
-  const mid = Math.floor(t / 2);
-  // Paliers de 3 cases ; la case de raccord garde la rivière continue.
-  const row = (col: number): number => mid + (Math.floor(col / 3) % 2);
-  return ly === row(lx) || (lx > 0 && ly === row(lx - 1));
+  return riverCell(t, lx, ly);
 }
 
 /** Ruine défrichée et pas vidée sous la case, avec l'index de sa parcelle. */
@@ -250,16 +481,18 @@ export function searchRuin(world: WorldState, data: Readonly<GameData>, x: numbe
   const fragments = (world.fragments ??= {});
   fragments[recherche] = Math.max(fragments[recherche] ?? 0, reduction);
   (world.ruines ??= {})[found.parcel] = 1;
+  // Une trouvaille garantie par ruine, tant qu'il en reste.
+  const ere = islandLayout(data)!.parcels[found.parcel]!.ere;
+  const id = drawTrouvaille(world, data, 'ruine', createRng((world.seed ^ FIND_SALT ^ found.parcel) >>> 0)(), ere);
+  grantSearch(world, data, 'ruine', found.parcel, id);
   return null;
 }
 
-/** Repère d'une parcelle spéciale : cadenas du gisement, ruine à fouiller. */
+/** Repère d'une parcelle spéciale : ruine à fouiller. */
 function markerOf(world: Readonly<WorldState>, data: Readonly<GameData>, layout: Readonly<IslandLayout>, p: number): string {
   const parcel = layout.parcels[p]!;
   const state = world.island?.parcels[p] ?? 'cachee';
   if (state === 'cachee') return '';
-  const need = (specialData(data, parcel, 'gisement') as DepositParcelData | undefined)?.recherche;
-  if (need !== undefined && !world.research.done.includes(need)) return '🔒';
   // Repérée, l'icône d'indice suffit : la ruine ne se montre qu'une fois défrichée.
   return state === 'defrichee' && parcel.speciale === 'ruine' && !world.ruines?.[p] ? parcel.icone : '';
 }
@@ -306,18 +539,22 @@ function takeStored(world: WorldState, data: Readonly<GameData>, item: ItemId, c
 /** Sépare le tirage des pièces d'un obstacle des autres tirages du monde. */
 const DROP_SALT = 0x0b57ac1e;
 
+const FIND_SALT = 0x2f1d5a3b;
+
 /**
  * Retire l'obstacle de la case (mutation, tout ou rien ; l'appelant a vérifié
  * qu'il est là) et donne ses pièces ; raison du refus, ou null.
  */
 export function removeObstacle(world: WorldState, data: Readonly<GameData>, x: number, y: number): CommandRejectReason | null {
+  const wreck = wreckAt(world, data, x, y);
+  if (wreck !== null) return dismantle(world, data, wreck);
   const found = obstacleAt(world, data, x, y);
   const def = found ? data.island?.obstacles[found.type] : undefined;
   const layout = islandLayout(data);
   if (def === undefined || layout === undefined || world.island === undefined) return 'empty';
   const items = Object.entries(def.cout?.objets ?? {});
   const spent = Object.entries(def.cout?.pieces ?? {});
-  if (storedCount(world, data, def.outil) < 1) return 'missingTool';
+  if (!hasTool(world, data, def.outil)) return 'missingTool';
   if (items.some(([id, n]) => storedCount(world, data, id) < n)) return 'notEnoughItems';
   if (spent.some(([id, n]) => (world.pieces?.[id] ?? 0) < n)) return 'notEnoughPieces';
 
@@ -333,6 +570,14 @@ export function removeObstacle(world: WorldState, data: Readonly<GameData>, x: n
     const inventory = (world.pieces ??= {});
     inventory[piece.id] = (inventory[piece.id] ?? 0) + def.pieces.min + rngInt(rng, def.pieces.max - def.pieces.min + 1);
   }
+  const bal = data.trouvaillesBalance;
+  if (bal !== undefined) {
+    const rng = createRng((world.seed ^ FIND_SALT ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0);
+    if (rng() / 0x100000000 < bal.tauxObstacle * (parcel.multTrouvailles ?? 1)) {
+      const id = drawTrouvaille(world, data, 'obstacle', rng(), era ?? null);
+      if (id !== null) grantTrouvaille(world, id, parcelOfCell(world, data, x, y));
+    }
+  }
   return null;
 }
 
@@ -347,8 +592,9 @@ export function clearParcel(world: WorldState, data: Readonly<GameData>, x: numb
   const cost = data.island?.anneaux.find((r) => r.anneau === parcel.anneau)?.coutDefrichage;
   if (cost === undefined) return 'noClearing';
   const items = { ...cost.objets };
-  if (storedCount(world, data, cost.outil) < 1) return 'missingTool';
-  if (cost.consomme) items[cost.outil] = (items[cost.outil] ?? 0) + 1;
+  if (!hasTool(world, data, cost.outil)) return 'missingTool';
+  // Les outils donnés par le mode admin ne se consomment pas.
+  if (cost.consomme && !world.admin?.tools) items[cost.outil] = (items[cost.outil] ?? 0) + 1;
   for (const [id, n] of Object.entries(items)) if (storedCount(world, data, id) < n) return 'notEnoughItems';
   for (const [id, n] of Object.entries(cost.pieces)) if ((world.pieces?.[id] ?? 0) < n) return 'notEnoughPieces';
 
@@ -394,5 +640,9 @@ export function createIslandQuery(world: Readonly<WorldState>, data: Readonly<Ga
     obstacleAt: (x, y) => obstacleAt(world, data, x, y)?.type ?? null,
     marker: (p) => markerOf(world, data, layout, p),
     ruinAt: (x, y) => openRuin(world, data, x, y)?.ruin ?? null,
+    wreckAt: (x, y) => wreckAt(world, data, x, y),
+    wreckOf: (p) => wreckOf(world, data, layout, p),
+    repereAt: (x, y) => repereAt(world, data, x, y),
+    findAt: (p) => hasGuaranteedFind(world, data, layout, p),
   };
 }

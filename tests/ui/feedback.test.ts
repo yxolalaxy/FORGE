@@ -46,7 +46,7 @@ describe('ui/feedback — refusalMessage', () => {
   });
 
   it('textes distincts pour chaque raison', () => {
-    const msgs = REASONS.map(refusalMessage);
+    const msgs = REASONS.map((r) => refusalMessage(r));
     expect(new Set(msgs).size).toBe(msgs.length);
   });
 

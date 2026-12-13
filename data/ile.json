@@ -16,7 +16,8 @@
     "roche": "🪨",
     "glaisiere": "🧱",
     "mine-fer": "⚙️",
-    "mine-cuivre": "🟠"
+    "mine-cuivre": "🟠",
+    "epave": "🛶"
   },
   "noms": {
     "souche": "Souches",
@@ -26,8 +27,10 @@
     "ruine": "Ruine",
     "gisement": "Gisement",
     "pnj": "Un habitant",
+    "epave": "Épave",
     "riviere": "Rivière"
   },
+  "tiragesEpaves": { "plage": 0.3, "riviere": 0.3, "ailleurs": 0.02 },
   "obstacles": {
     "souche": { "outil": "hache", "image": "stump", "pieces": { "min": 2, "max": 5 } },
     "rocher": { "outil": "hache", "image": "boulder", "pieces": { "min": 2, "max": 5 } }
@@ -68,6 +71,8 @@
     { "x": 0, "y": 5, "type": "gisement", "donnees": { "ressource": "mine-fer", "riche": true, "recherche": "siderurgie", "cote": 4 }, "indice": "Des traces de rouille dans le sol" },
     { "x": 0, "y": 9, "type": "ruine", "donnees": { "pieces": { "rivet": 25, "engrenage": 8 }, "fragmentPlan": { "recherche": "siderurgie", "reduction": 50 } }, "indice": "Un vieil atelier effondré" },
     { "x": 1, "y": 9, "type": "riviere", "donnees": {}, "indice": "On entend de l'eau couler" },
+    { "x": 0, "y": 8, "type": "epave", "donnees": { "epave": "barque" }, "indice": "" },
+    { "x": 1, "y": 4, "type": "epave", "donnees": { "epave": "navire-marchand" }, "indice": "" },
     { "x": 7, "y": 7, "type": "pasDeTir", "donnees": {}, "indice": "Une grande structure au cœur de l'île" }
   ]
 }

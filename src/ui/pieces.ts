@@ -44,35 +44,67 @@ export function initPieces(hud: HTMLElement, world: Readonly<WorldState>, data: 
   };
   update();
 
+  /** Fait voler l'icône depuis le point écran `from` jusqu'au compteur. */
+  const flyIcon = (icon: string, from: Vec2, delay = 0): void => {
+    if (document.hidden || flying >= MAX_FLYING) return;
+    if (from.x < 0 || from.y < 0 || from.x > window.innerWidth || from.y > window.innerHeight) return;
+    update();
+    const to = counter.getBoundingClientRect();
+    const coin = document.createElement('div');
+    coin.textContent = icon;
+    coin.setAttribute('aria-hidden', 'true');
+    Object.assign(coin.style, {
+      position: 'fixed',
+      left: '0',
+      top: '0',
+      zIndex: Z_FEEDBACK,
+      fontSize: '24px',
+      pointerEvents: 'none',
+    } satisfies Partial<CSSStyleDeclaration>);
+    document.body.appendChild(coin);
+    flying += 1;
+    const done = (): void => {
+      coin.remove();
+      flying -= 1;
+    };
+    coin.animate(
+      [{ transform: `translate(${from.x}px, ${from.y}px)` }, { transform: `translate(${to.left}px, ${to.top}px)` }],
+      { duration: FLIGHT_MS, delay, easing: 'ease-in', fill: 'both' },
+    ).finished.then(done, done);
+  };
+
   return {
     update,
-    /** Fait voler la pièce depuis le point écran `from` jusqu'au compteur. */
+    flyIcon,
     fly(piece: PieceId, from: Vec2): void {
       const def = data.pieces?.find((p) => p.id === piece);
-      if (!def || document.hidden || flying >= MAX_FLYING) return;
-      if (from.x < 0 || from.y < 0 || from.x > window.innerWidth || from.y > window.innerHeight) return;
-      update();
-      const to = counter.getBoundingClientRect();
-      const coin = document.createElement('div');
-      coin.textContent = def.icone;
-      coin.setAttribute('aria-hidden', 'true');
-      Object.assign(coin.style, {
+      if (def) flyIcon(def.icone, from);
+    },
+    /** Démontage : l'image grossit, tremble et disparaît au point `at`. */
+    burst(icon: string, at: Vec2): void {
+      if (document.hidden) return;
+      const el = document.createElement('div');
+      el.textContent = icon;
+      el.setAttribute('aria-hidden', 'true');
+      Object.assign(el.style, {
         position: 'fixed',
         left: '0',
         top: '0',
         zIndex: Z_FEEDBACK,
-        fontSize: '24px',
+        fontSize: '64px',
         pointerEvents: 'none',
       } satisfies Partial<CSSStyleDeclaration>);
-      document.body.appendChild(coin);
-      flying += 1;
-      const done = (): void => {
-        coin.remove();
-        flying -= 1;
-      };
-      coin.animate(
-        [{ transform: `translate(${from.x}px, ${from.y}px)` }, { transform: `translate(${to.left}px, ${to.top}px)` }],
-        { duration: FLIGHT_MS, easing: 'ease-in' },
+      document.body.appendChild(el);
+      const pose = (turn: number, scale: number): string => `translate(${at.x}px, ${at.y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${scale})`;
+      const done = (): void => el.remove();
+      el.animate(
+        [
+          { transform: pose(0, 1), opacity: 1 },
+          { transform: pose(-12, 1.2), opacity: 1 },
+          { transform: pose(12, 1.2), opacity: 1 },
+          { transform: pose(0, 0.2), opacity: 0 },
+        ],
+        { duration: FLIGHT_MS, easing: 'ease-out' },
       ).finished.then(done, done);
     },
   };

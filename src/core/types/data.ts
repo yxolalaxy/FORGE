@@ -1,6 +1,6 @@
 /** Contrat partagé — schéma des données (data/*.json). Voir ./index.ts. */
 import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
-import type { IslandDef, PieceDef } from './island';
+import type { IslandDef, WreckDef, PieceDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
 
 // ---------------------------------------------------------------------------
 // Schéma des données (data/*.json)
@@ -98,6 +98,8 @@ export interface ResearchDef {
   requires: ResearchId[];
   /** F2.3 : niveau de machine (≥ 2) autorisé à la fin, pour toutes les machines. */
   unlocksLevel?: number;
+  /** Cachée dans l'arbre tant que son repère (data/reperes.json) n'est pas visité. */
+  requiertRepere?: boolean;
 }
 
 /** data/balance/research.json : objets à livrer, clé = ResearchId. */
@@ -449,6 +451,13 @@ export interface GameData {
   pieces?: PieceDef[];
   /** data/ile.json : carte de l'île (facultatif). */
   island?: IslandDef;
+  /** data/epaves.json (facultatif). */
+  epaves?: WreckDef[];
+  /** data/reperes.json (facultatif). */
+  reperes?: RepereDef[];
+  /** data/trouvailles.json et data/balance/trouvailles.json (facultatifs). */
+  trouvailles?: TrouvailleDef[];
+  trouvaillesBalance?: TrouvailleBalance;
 }
 
 /**
@@ -488,4 +497,10 @@ export interface GameDataFiles {
   pieces?: unknown;
   /** data/ile.json (facultatif). */
   island?: unknown;
+  /** data/epaves.json (facultatif). */
+  epaves?: unknown;
+  /** data/reperes.json (facultatif). */
+  reperes?: unknown;
+  trouvailles?: unknown;
+  trouvaillesBalance?: unknown;
 }

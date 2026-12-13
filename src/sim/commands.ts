@@ -26,7 +26,7 @@ import { acceptOrder, completeOrder, declineOrder, forceOrder } from './orders';
 import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch, settleResearch } from './research';
 import { extractableResource, natureAt } from './terrain';
-import { clearParcel, clearWholeIsland, islandRefusal, removeObstacle, searchRuin } from './island';
+import { clearParcel, clearWholeIsland, islandRefusal, removeObstacle, repereAt, searchRuin } from './island';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -326,6 +326,8 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
         if (nature === NATURE_OBSTACLE) {
           const reason = removeObstacle(world, data, cmd.x, cmd.y);
           if (reason !== null) return reject(reason);
+          // Un fragment de plan peut achever la recherche en cours.
+          settleResearch(world, data);
           world.revision += 1;
           return OK;
         }
@@ -535,6 +537,24 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       if (world.admin === undefined) return reject('adminDisabled');
       if (!clearWholeIsland(world, data)) return reject('empty');
       world.revision += 1;
+      return OK;
+    }
+    case 'adminSetTools': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      world.admin.tools = cmd.enabled === true;
+      world.revision += 1;
+      return OK;
+    }
+    case 'visitRepere': {
+      if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y)) return reject('invalidCoord');
+      if (cmd.x < 0 || cmd.y < 0 || cmd.x >= world.grid.width || cmd.y >= world.grid.height) return reject('outOfBounds');
+      const found = repereAt(world, data, cmd.x, cmd.y);
+      if (found === null) return reject('empty');
+      const visited = (world.reperes ??= {});
+      if (!visited[found.def.id]) {
+        visited[found.def.id] = 1;
+        world.revision += 1;
+      }
       return OK;
     }
     case 'adminSetUnlimitedPower': {

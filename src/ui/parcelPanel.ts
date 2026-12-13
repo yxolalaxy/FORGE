@@ -4,7 +4,7 @@
  * Le bouton « Défricher » émet `clearParcel`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { storedCount } from '../core/types';
+import { hasTool, storedCount } from '../core/types';
 import type { Command, DepositParcelData, GameData, IslandQuery, WorldState } from '../core/types';
 import { createSheet } from './sheet';
 
@@ -36,6 +36,9 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   const lines = [`${p.icone} Parcelle repérée`];
   if (p.indice !== '') lines.push(p.indice);
   lines.push(`Contenu probable : ${content}`);
+  const wreck = island.wreckOf(index);
+  if (wreck !== null) lines.push(`${wreck.def.icone} ${wreck.def.indice}`);
+  if (island.findAt(index)) lines.push('? Trouvaille possible');
   if (deposit?.recherche !== undefined && !world.research.done.includes(deposit.recherche)) {
     lines.push(`🔒 Recherche requise : ${data.research.find((r) => r.id === deposit.recherche)?.name ?? deposit.recherche}`);
   }
@@ -60,7 +63,7 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   const tool = name(cost.outil);
   // Un outil consommé s'ajoute au même objet s'il figure aussi dans le coût.
   const needed = 1 + (cost.consomme ? (cost.objets[cost.outil] ?? 0) : 0);
-  if (storedCount(world, data, cost.outil) < needed) missing.push(tool);
+  if (!hasTool(world, data, cost.outil) || (!world.admin?.tools && storedCount(world, data, cost.outil) < needed)) missing.push(tool);
   lines.push(`Coût : ${price.join(' · ')}`, `Outil requis : ${tool}${cost.consomme ? ' (consommé)' : ''}`, '(pris dans les entrepôts)');
   return {
     text: lines.join('\n'),

@@ -1,4 +1,4 @@
 [
   { "id": "rivet", "nom": "Rivet", "ere": "artisanat", "icone": "🔩" },
-  { "id": "engrenage", "nom": "Engrenage", "ere": "fer", "icone": "⚙️" }
+  { "id": "engrenage", "nom": "Train épicycloïdal", "ere": "fer", "icone": "⚙️" }
 ]

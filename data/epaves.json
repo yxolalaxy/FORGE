@@ -1,0 +1,25 @@
+[
+  {
+    "id": "barque",
+    "nom": "Barque échouée",
+    "ere": "artisanat",
+    "icone": "🛶",
+    "taille": [3, 2],
+    "outil": "hache",
+    "indice": "Coque visible sur la plage",
+    "butin": { "pieces": { "rivet": 14 }, "trouvaille": true }
+  },
+  {
+    "id": "navire-marchand",
+    "nom": "Navire marchand",
+    "ere": "fer",
+    "icone": "🚢",
+    "taille": [4, 3],
+    "outil": ["pioche-fer", "hache"],
+    "indice": "Coque visible sur la plage",
+    "butin": {
+      "pieces": { "rivet": 12, "engrenage": 8 },
+      "trouvaille": true
+    }
+  }
+]

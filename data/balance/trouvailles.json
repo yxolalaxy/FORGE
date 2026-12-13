@@ -1,0 +1,9 @@
+{
+  "tauxObstacle": 0.05,
+  "tauxExtracteur": 0.002,
+  "raretes": {
+    "commun": { "nom": "Commun", "couleur": "#b8bcc2", "poids": 10 },
+    "rare": { "nom": "Rare", "couleur": "#4f9dff", "poids": 3 },
+    "legendaire": { "nom": "Légendaire", "couleur": "#ffc54d", "poids": 1 }
+  }
+}

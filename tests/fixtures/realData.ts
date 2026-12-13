@@ -20,6 +20,10 @@ import orders from '../../data/balance/orders.json';
 import news from '../../data/balance/news.json';
 import pieces from '../../data/pieces.json';
 import island from '../../data/ile.json';
+import epaves from '../../data/epaves.json';
+import reperes from '../../data/reperes.json';
+import trouvailles from '../../data/trouvailles.json';
+import trouvaillesBalance from '../../data/balance/trouvailles.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -47,6 +51,10 @@ export function realFiles(keepSizes = false): GameDataFiles {
     orders,
     news,
     pieces,
+    epaves,
+    reperes,
+    trouvailles,
+    trouvaillesBalance,
     island,
   }) as GameDataFiles;
   if (!keepSizes) for (const m of files.machines as Array<{ size?: number }>) delete m.size;

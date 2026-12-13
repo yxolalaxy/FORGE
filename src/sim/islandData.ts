@@ -1,6 +1,6 @@
 /** Validation de data/pieces.json et data/ile.json, appelée par buildGameData. */
-import { SPECIAL_PARCEL_TYPES } from '../core/types';
-import type { IslandDef, ObstacleDef, PieceDef, RingDef, SpecialParcelDef, SpecialParcelType } from '../core/types';
+import { RARETES, SPECIAL_PARCEL_TYPES } from '../core/types';
+import type { IslandDef, ObstacleDef, PieceDef, RingDef, SpecialParcelDef, SpecialParcelType, WreckDef, RepereDef, ResearchDef, TrouvailleBalance, TrouvailleDef } from '../core/types';
 
 interface Sink {
   add(msg: string): void;
@@ -84,6 +84,167 @@ function obstacle(p: Sink, where: string, raw: unknown, refs: IslandRefs, pieces
   return out;
 }
 
+export function validateWrecks(p: Sink, raw: unknown, refs: IslandRefs, pieces: readonly PieceDef[]): WreckDef[] | undefined {
+  if (raw === undefined) return undefined;
+  const file = 'epaves.json';
+  if (!Array.isArray(raw)) p.add(`${file} : liste d'épaves attendue`);
+  const pieceIds = new Set(pieces.map((x) => x.id));
+  const seen = new Set<string>();
+  return list(raw).map((entry, i) => {
+    const e = rec(entry);
+    const where = `${file} : [${i}]`;
+    const size = list(e.taille);
+    const loot = rec(e.butin);
+    const out: WreckDef = {
+      id: text(e.id),
+      nom: text(e.nom),
+      ere: text(e.ere),
+      icone: text(e.icone),
+      taille: [int(size[0]), int(size[1])],
+      outil: (Array.isArray(e.outil) ? e.outil : [e.outil]).map(text),
+      indice: text(e.indice),
+      butin: {
+        pieces: amounts(p, `${where} : pieces`, loot.pieces, pieceIds),
+      },
+    };
+    if (!ID_RE.test(out.id) || seen.has(out.id)) p.add(`${where} : id absent, mal formé ou en double`);
+    seen.add(out.id);
+    if (out.nom === '' || out.icone === '') p.add(`${where} : nom et icone attendus`);
+    if (!refs.eras.has(out.ere)) p.add(`${where} : ère inconnue « ${out.ere} »`);
+    if (!(size.length === 2 && out.taille[0] >= 1 && out.taille[1] >= 1)) p.add(`${where} : taille : [largeur, hauteur] attendue`);
+    if (out.outil.length === 0 || out.outil.some((id) => !refs.items.has(id))) p.add(`${where} : outil absent ou inconnu`);
+    if (loot.ressources !== undefined) p.add(`${where} : butin : aucun objet produisible, des pièces rares ou une trouvaille`);
+    if (loot.trouvaille !== undefined) {
+      if (typeof loot.trouvaille === 'boolean') out.butin.trouvaille = loot.trouvaille;
+      else p.add(`${where} : trouvaille : true ou false attendu`);
+    }
+    if (loot.fragmentPlan !== undefined) {
+      const plan = rec(loot.fragmentPlan);
+      out.butin.fragmentPlan = { recherche: text(plan.recherche), reduction: int(plan.reduction) };
+      if (!refs.research.has(text(plan.recherche))) p.add(`${where} : fragmentPlan : recherche inconnue`);
+      if (!(int(plan.reduction) >= 1 && int(plan.reduction) < 100)) p.add(`${where} : fragmentPlan : reduction entre 1 et 99 attendue`);
+    }
+    return out;
+  });
+}
+
+export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island: IslandDef | undefined, research: readonly ResearchDef[]): RepereDef[] | undefined {
+  if (raw === undefined) return undefined;
+  const file = 'reperes.json';
+  if (!Array.isArray(raw)) p.add(`${file} : liste de repères attendue`);
+  const side = island?.tailleParcelle ?? 0;
+  const count = island?.taille ?? 0;
+  const ids = new Set<string>();
+  const places = new Set<string>();
+  const out = list(raw).map((entry, i) => {
+    const e = rec(entry);
+    const where = `${file} : [${i}]`;
+    const at = list(e.parcelle);
+    const cell = list(e.case);
+    const bloc = rec(e.bloc);
+    const size = list(bloc.taille);
+    const def: RepereDef = {
+      id: text(e.id),
+      nom: text(e.nom),
+      parcelle: [int(at[0]), int(at[1])],
+      case: [int(cell[0]), int(cell[1])],
+      bloc: { sprite: text(bloc.sprite), taille: [int(size[0]), int(size[1])], icone: text(bloc.icone), couleur: text(bloc.couleur) },
+      mecanique: text(e.mecanique),
+      texte: list(e.texte).map(text),
+    };
+    if (bloc.stades !== undefined) {
+      def.bloc.stades = list(bloc.stades).map((raw) => {
+        const s = rec(raw);
+        return { sprite: text(s.sprite), icone: text(s.icone), couleur: text(s.couleur) };
+      });
+      if (def.bloc.stades.length === 0 || def.bloc.stades.some((s) => s.icone === '' || s.couleur === '')) p.add(`${where} : bloc.stades : icone et couleur attendus`);
+    }
+    if (!ID_RE.test(def.id) || ids.has(def.id)) p.add(`${where} : id absent, mal formé ou en double`);
+    ids.add(def.id);
+    if (def.nom === '' || def.bloc.icone === '') p.add(`${where} : nom et bloc.icone attendus`);
+    const [x, y] = def.parcelle;
+    if (!(x >= 0 && y >= 0 && x < count && y < count) || places.has(`${x},${y}`)) p.add(`${where} : parcelle hors de l’île ou déjà prise`);
+    places.add(`${x},${y}`);
+    const [w, h] = def.bloc.taille;
+    if (!(w >= 1 && h >= 1 && w <= side && h <= side)) p.add(`${where} : bloc.taille invalide`);
+    if (!(def.case[0] >= 0 && def.case[1] >= 0 && def.case[0] < side && def.case[1] < side)) p.add(`${where} : case hors de la parcelle`);
+    if (def.texte.length < 1 || def.texte.length > 3 || def.texte.includes('')) p.add(`${where} : texte : 1 à 3 lignes attendues`);
+    if (e.pnj !== undefined) {
+      const n = rec(e.pnj);
+      def.pnj = { nom: text(n.nom), sprite: text(n.sprite), icone: text(n.icone) };
+    }
+    if (e.debloque !== undefined) {
+      const id = text(rec(e.debloque).recherche);
+      if (!refs.research.has(id)) p.add(`${where} : debloque : recherche inconnue « ${id} »`);
+      def.debloque = { recherche: id };
+    }
+    if (e.action !== undefined) {
+      const a = rec(e.action);
+      def.action = { libelle: text(a.libelle), type: text(a.type) };
+      if (def.action.libelle === '' || def.action.type === '') p.add(`${where} : action : libelle et type attendus`);
+    }
+    return def;
+  });
+  for (const r of research) {
+    if (r.requiertRepere && !out.some((d) => d.debloque?.recherche === r.id)) p.add(`${file} : aucun repère pour « ${r.id} » (requiertRepere)`);
+  }
+  return out;
+}
+
+export function validateTrouvailles(p: Sink, raw: unknown, refs: IslandRefs): TrouvailleDef[] | undefined {
+  if (raw === undefined) return undefined;
+  const file = 'trouvailles.json';
+  if (!Array.isArray(raw)) p.add(`${file} : liste de trouvailles attendue`);
+  const ids = new Set<string>();
+  return list(raw).map((entry, i) => {
+    const e = rec(entry);
+    const where = `${file} : [${i}]`;
+    const rarete = RARETES.find((r) => r === e.rarete);
+    const def: TrouvailleDef = {
+      id: text(e.id),
+      nom: text(e.nom),
+      ere: text(e.ere),
+      rarete: rarete ?? 'commun',
+      type: e.type === 'page' ? 'page' : 'objet',
+      sources: list(e.sources).map(text),
+      icone: text(e.icone),
+      anecdote: text(e.anecdote),
+    };
+    if (e.anneau !== undefined) def.anneau = int(e.anneau);
+    if (!/^[a-z0-9]+([-_][a-z0-9]+)*$/.test(def.id) || ids.has(def.id)) p.add(`${where} : id absent, mal formé ou en double`);
+    ids.add(def.id);
+    if (def.nom === '' || def.icone === '' || def.anecdote === '') p.add(`${where} : nom, icone et anecdote attendus`);
+    if (!refs.eras.has(def.ere)) p.add(`${where} : ère inconnue « ${def.ere} »`);
+    if (rarete === undefined) p.add(`${where} : rarete : ${RARETES.join(', ')}`);
+    if (e.type !== 'objet' && e.type !== 'page') p.add(`${where} : type : objet ou page`);
+    for (const s of def.sources) {
+      const item = s.startsWith('extracteur:') ? s.slice(11) : null;
+      if (item === null ? !['obstacle', 'ruine', 'epave'].includes(s) : !refs.items.has(item)) p.add(`${where} : source inconnue « ${s} »`);
+    }
+    return def;
+  });
+}
+
+export function validateTrouvailleBalance(p: Sink, raw: unknown): TrouvailleBalance | undefined {
+  if (raw === undefined) return undefined;
+  const e = rec(raw);
+  const rates = rec(e.raretes);
+  const chance = (v: unknown): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : NaN);
+  const rarity = (key: string) => {
+    const r = rec(rates[key]);
+    const out = { nom: text(r.nom), couleur: text(r.couleur), poids: int(r.poids) };
+    if (out.nom === '' || out.couleur === '' || !(out.poids >= 1)) p.add(`balance/trouvailles.json : raretes.${key} : nom, couleur et poids ≥ 1 attendus`);
+    return out;
+  };
+  const out: TrouvailleBalance = {
+    tauxObstacle: chance(e.tauxObstacle),
+    tauxExtracteur: chance(e.tauxExtracteur),
+    raretes: { commun: rarity('commun'), rare: rarity('rare'), legendaire: rarity('legendaire') },
+  };
+  if (Number.isNaN(out.tauxObstacle) || Number.isNaN(out.tauxExtracteur)) p.add('balance/trouvailles.json : taux entre 0 et 1 attendus');
+  return out;
+}
+
 /** Vérifie `donnees` des types de parcelle qui en ont. */
 function specialData(p: Sink, where: string, s: SpecialParcelDef, side: number, refs: IslandRefs, pieces: ReadonlySet<string>): void {
   const d = s.donnees;
@@ -124,7 +285,7 @@ function ring(p: Sink, where: string, raw: unknown, refs: IslandRefs, pieces: Re
   return out;
 }
 
-export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: readonly PieceDef[]): IslandDef | undefined {
+export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: readonly PieceDef[], wrecks: readonly WreckDef[] = []): IslandDef | undefined {
   if (raw === undefined) return undefined;
   const file = 'ile.json';
   const e = rec(raw);
@@ -162,6 +323,16 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     else out.noms[key] = name;
   }
 
+  for (const w of wrecks) {
+    if (w.taille[0] > out.tailleParcelle || w.taille[1] > out.tailleParcelle) p.add(`${file} : épave « ${w.id} » plus grande qu'une parcelle`);
+  }
+  if (e.tiragesEpaves !== undefined) {
+    const d = rec(e.tiragesEpaves);
+    const chance = (v: unknown): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : NaN);
+    out.tiragesEpaves = { plage: chance(d.plage), riviere: chance(d.riviere), ailleurs: chance(d.ailleurs) };
+    if (Object.values(out.tiragesEpaves).some(Number.isNaN)) p.add(`${file} : tiragesEpaves : plage, riviere et ailleurs entre 0 et 1 attendus`);
+  }
+
   const pieceIds = new Set(pieces.map((x) => x.id));
   for (const [key, def] of Object.entries(rec(e.obstacles))) {
     if (!ID_RE.test(key)) p.add(`${file} : obstacles : clé mal formée « ${key} »`);
@@ -191,6 +362,7 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     if (typeof s.indice !== 'string') p.add(`${where} : indice attendu`);
     const special: SpecialParcelDef = { x, y, type, donnees: structuredClone(rec(s.donnees)), indice: text(s.indice) };
     specialData(p, where, special, out.tailleParcelle, refs, pieceIds);
+    if (type === 'epave' && !wrecks.some((w) => w.id === special.donnees.epave)) p.add(`${where} : épave inconnue`);
     return special;
   });
   for (const type of ['depart', 'pasDeTir'] as const) {

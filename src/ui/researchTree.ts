@@ -6,7 +6,7 @@
  * N'écrit jamais le monde : émet `selectResearch`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { RESEARCH_BRANCHES, SPLITTER_ID, TUNNEL_ID, discountedCount } from '../core/types';
+import { RESEARCH_BRANCHES, SPLITTER_ID, TUNNEL_ID, discountedCount, isResearchHidden } from '../core/types';
 import type { Command, GameData, ResearchBranch, ResearchDef, ResearchId, ResearchState, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 
@@ -207,7 +207,7 @@ export function initResearchTree(
     layout.nodes.map((n) => [n.id, { x: n.col * CELL_W + CELL_W / 2, y: HEADER_H + n.row * CELL_H + CELL_H / 2 }]),
   );
   // Liens d'abord : les nœuds passent par-dessus.
-  const links: Array<{ from: ResearchId; line: HTMLElement }> = [];
+  const links: Array<{ from: ResearchId; to: ResearchId; line: HTMLElement }> = [];
   for (const def of data.research) {
     const to = center.get(def.id)!;
     for (const need of def.requires) {
@@ -224,7 +224,7 @@ export function initResearchTree(
       });
       line.dataset.forgeLink = `${need}>${def.id}`;
       board.appendChild(line);
-      links.push({ from: need, line });
+      links.push({ from: need, to: def.id, line });
     }
   }
 
@@ -285,11 +285,12 @@ export function initResearchTree(
   screen.appendChild(sheet);
   host.appendChild(screen);
 
-  const nameOf = (id: ResearchId): string => data.research.find((r) => r.id === id)?.name ?? id;
+  const hidden = (id: ResearchId): boolean => isResearchHidden(world, data, id);
+  const nameOf = (id: ResearchId): string => (hidden(id) ? '??? (à découvrir sur l’île)' : (data.research.find((r) => r.id === id)?.name ?? id));
 
   const describe = (def: ResearchDef, status: ResearchStatus): string => {
     const machines = def.unlocks.map((id) => data.machines.find((m) => m.id === id)?.name ?? TRANSPORT_NAMES[id] ?? id);
-    const next = data.research.filter((r) => r.requires.includes(def.id)).map((r) => r.name);
+    const next = data.research.filter((r) => r.requires.includes(def.id) && !hidden(r.id)).map((r) => r.name);
     const lines = [`${def.symbol} ${def.name} — ${BRANCH_NAMES[def.branch]} · ${STATUS_NAMES[status]}`];
     if (def.unlocksLevel !== undefined) lines.push(`Débloque : niveau ${def.unlocksLevel} des machines`);
     else lines.push(machines.length > 0 ? `Débloque : ${machines.join(', ')}` : 'Aucune machine : ouvre la suite');
@@ -309,12 +310,16 @@ export function initResearchTree(
     const state = world.research;
     for (const { def, node, name } of nodes) {
       const status = researchStatus(state, def);
+      node.style.display = hidden(def.id) ? 'none' : 'flex';
       Object.assign(node.style, STATUS_STYLES[status]);
       node.style.outline = def.id === selected ? '3px solid #ffffff' : 'none';
       node.setAttribute('aria-label', `${def.name} : ${STATUS_NAMES[status]}`);
       name.textContent = `${STATUS_MARKS[status]}${def.name}`;
     }
-    for (const { from, line } of links) line.style.background = state.done.includes(from) ? '#8fe388' : '#5a5e68';
+    for (const { from, to, line } of links) {
+      line.style.display = hidden(from) || hidden(to) ? 'none' : 'block';
+      line.style.background = state.done.includes(from) ? '#8fe388' : '#5a5e68';
+    }
     const def = data.research.find((r) => r.id === selected);
     if (def === undefined) return;
     const status = researchStatus(state, def);
@@ -327,7 +332,7 @@ export function initResearchTree(
       const state = world.research;
       selected =
         state.active ??
-        data.research.find((r) => researchStatus(state, r) === 'available')?.id ??
+        data.research.find((r) => !hidden(r.id) && researchStatus(state, r) === 'available')?.id ??
         data.research[0]?.id ??
         null;
       visible = true;

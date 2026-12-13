@@ -8,7 +8,8 @@ import type { CommandRejectReason } from '../core/types';
 import { STRIP_VAR, TOOLBAR_HEIGHT_PX, Z_FEEDBACK } from './layout';
 
 export interface FeedbackHandle {
-  showRefusal(reason: CommandRejectReason): void;
+  /** `tools` : noms des outils qui manquent ('missingTool'). */
+  showRefusal(reason: CommandRejectReason, tools?: readonly string[]): void;
   /** Message libre (F1.5 : problème de sauvegarde), affiché plus longtemps. */
   showMessage(text: string): void;
   destroy(): void;
@@ -20,7 +21,7 @@ export const FEEDBACK_DURATION_MS = 1500;
 export const MESSAGE_DURATION_MS = 6000;
 
 /** Texte affiché pour chaque raison de refus. */
-export function refusalMessage(reason: CommandRejectReason): string {
+export function refusalMessage(reason: CommandRejectReason, tools: readonly string[] = []): string {
   switch (reason) {
     case 'invalidCoord':
       return 'Case invalide';
@@ -65,7 +66,7 @@ export function refusalMessage(reason: CommandRejectReason): string {
     case 'noClearing':
       return 'Défrichage pas encore possible';
     case 'missingTool':
-      return 'Il manque l’outil en stock';
+      return tools.length > 0 ? `Il manque en stock : ${tools.join(' ou ')}` : 'Il manque l’outil en stock';
     case 'notEnoughItems':
       return 'Pas assez d’objets en stock';
     case 'water':
@@ -133,7 +134,7 @@ export function initFeedback(host: HTMLElement): FeedbackHandle {
   };
 
   return {
-    showRefusal: (reason) => show(refusalMessage(reason), FEEDBACK_DURATION_MS),
+    showRefusal: (reason, tools) => show(refusalMessage(reason, tools), FEEDBACK_DURATION_MS),
     showMessage: (text) => show(text, MESSAGE_DURATION_MS),
     destroy: () => {
       if (timer !== null) clearTimeout(timer);

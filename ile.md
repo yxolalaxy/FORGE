@@ -11,6 +11,7 @@
 - Perf : rien n'est simulé ni mis à jour à chaque image dans les zones cachées. Culling des parcelles hors écran.
 - Mobile : une interaction = un tap. Pas de nouveau menu permanent ; réutiliser les panneaux existants.
 - Graphismes : si un sprite manque, utiliser un placeholder simple (forme + couleur + emoji), je le remplacerai.
+- Récompenses (épaves, ruines, obstacles) : jamais un objet qu'on peut produire ; seulement des pièces rares, des trouvailles et plus tard des objets spéciaux.
 - Fin d'étape : répondre uniquement « fait » + liste des fichiers modifiés + ce que je dois tester. Pas de résumé, pas d'explication.
 
 ## Concept (rappel)
@@ -21,9 +22,9 @@
 
 ## Étape 9 — Épaves
 
-- `data/epaves.json` : `{id, nom, ere, taille: [l, h], outil, butin: {ressources: {id: qte}, pieces: {id: qte}, trouvailleGarantie?: id, fragmentPlan?}}`.
+- `data/epaves.json` : `{id, nom, ere, taille: [l, h], outil, butin: {pieces: {id: qte}, trouvailleGarantie?: id, fragmentPlan?}}`.
 - Épaves = gros obstacles multi-tuiles (2×2 à 4×3), placés surtout sur les plages de l'anneau 7 et au bord des rivières (parcelles `epave` dans `ile.json` + quelques-unes tirées par la graine).
-- Ère 1 : barque échouée (hache → bois + pièces). Ère 2 : navire marchand (pioche ou hache → bois, cuivre, pièces, trouvaille garantie).
+- Ère 1 : barque échouée (hache → pièces). Ère 2 : navire marchand (pioche ou hache → pièces, trouvaille garantie).
 - Un tap avec le bon outil → démontage en une courte animation, butin qui s'envole vers le HUD, tuiles libérées.
 - Indice sur la fiche de parcelle : « coque visible sur la plage ».
 

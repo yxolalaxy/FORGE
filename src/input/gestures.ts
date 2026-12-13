@@ -77,6 +77,7 @@ export function initInput(
     natureAt,
     onTap,
     onArea,
+    repereAt,
     keepsDirection,
     buildable,
     bounds,
@@ -91,6 +92,8 @@ export function initInput(
     onTap?: (tile: TileCoord, tool: BuildTool) => void;
     /** Zone encadrée avec l'outil Copier. */
     onArea?: (from: TileCoord, to: TileCoord) => void;
+    /** Vrai si la case porte un repère : un tap le visite. */
+    repereAt?: (x: number, y: number) => boolean;
     /** Constructions qu'un tap ne doit pas tourner (stockage : on l'ouvre). */
     keepsDirection?: (tile: TileCoord) => boolean;
   } = {},
@@ -205,7 +208,7 @@ export function initInput(
     : natureAt;
 
   const tapTile = (tile: TileCoord): void => {
-    const cmd = commandForTile(tool, world, tile, tapNature);
+    const cmd: Command | null = repereAt?.(tile.x, tile.y) ? { type: 'visitRepere', ...tile } : commandForTile(tool, world, tile, tapNature);
     if (cmd && !(cmd.type === 'rotate' && keepsDirection?.(tile))) onCommand(cmd);
     onTap?.(tile, tool);
   };

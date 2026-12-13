@@ -39,7 +39,7 @@ import type {
   RiverGenDef,
   WorldGenDef,
 } from '../core/types';
-import { validateIsland, validatePieces } from './islandData';
+import { validateIsland, validatePieces, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
 import { computeItemValues } from './market';
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -617,6 +617,7 @@ function validateResearch(p: Problems, raw: unknown, machines: MachineDef[]): Re
       if (!isInt(rec.unlocksLevel) || rec.unlocksLevel < 2) p.add(`${where} : unlocksLevel doit être un entier ≥ 2`);
       else def.unlocksLevel = rec.unlocksLevel;
     }
+    if (rec.requiertRepere === true) def.requiertRepere = true;
     return def;
   });
   checkResearchTree(p, list);
@@ -903,7 +904,12 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (orders !== undefined) balance.orders = orders;
   const news = validateNews(p, files.news, itemIds);
   if (news !== undefined) balance.news = news;
-  const island = validateIsland(p, files.island, { eras: eraIds, items: itemIds, resources: new Set(resourceIds), research: new Set(research.map((r) => r.id)) }, pieces ?? []);
+  const islandRefs = { eras: eraIds, items: itemIds, resources: new Set(resourceIds), research: new Set(research.map((r) => r.id)) };
+  const wrecks = validateWrecks(p, files.epaves, islandRefs, pieces ?? []);
+  const island = validateIsland(p, files.island, islandRefs, pieces ?? [], wrecks ?? []);
+  const reperes = validateReperes(p, files.reperes, islandRefs, island, research);
+  const trouvailles = validateTrouvailles(p, files.trouvailles, islandRefs);
+  const trouvaillesBalance = validateTrouvailleBalance(p, files.trouvaillesBalance);
   checkCrafterCapacities(p, recipes, balance.machines);
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);
 
@@ -913,6 +919,10 @@ export function buildGameData(files: GameDataFiles): GameData {
   const data: GameData = { eras, items, resources, machines, recipes, research, balance, itemValues };
   if (pieces !== undefined) data.pieces = pieces;
   if (island !== undefined) data.island = island;
+  if (wrecks !== undefined) data.epaves = wrecks;
+  if (reperes !== undefined) data.reperes = reperes;
+  if (trouvailles !== undefined) data.trouvailles = trouvailles;
+  if (trouvaillesBalance !== undefined) data.trouvaillesBalance = trouvaillesBalance;
   return data;
 }
 

@@ -7,7 +7,7 @@
  * Île : rien n'est créé en mer ni sous une parcelle cachée (brouillard opaque,
  * ./island.ts) ; les blocs sont refaits quand l'état d'une parcelle change.
  */
-import { Container, Graphics, type Sprite } from 'pixi.js';
+import { Container, Graphics, Text, type Sprite } from 'pixi.js';
 import {
   DEPOSIT_NONE,
   NATURE_BOULDER,
@@ -24,8 +24,11 @@ import {
   type GameData,
   type IslandQuery,
   type ParcelState,
+  type PlacedRepere,
+  type PlacedWreck,
   type TerrainQuery,
   type WorldState,
+  reachedEra,
 } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
@@ -42,6 +45,9 @@ const OBSTACLE_SCALE = 1.25;
 const OBSTACLE_MARK_COLOR = 0x3a2a1a;
 const OBSTACLE_MARK_ALPHA = 0.35;
 
+const WRECK_SIDE_COLOR = 0x4a3020;
+const WRECK_DECK_COLOR = 0x8a5a36;
+
 const NATURE_SPRITES: Readonly<Record<number, SpriteName>> = {
   [NATURE_BUSH]: 'bush',
   [NATURE_FLOWERS]: 'flowers',
@@ -50,6 +56,85 @@ const NATURE_SPRITES: Readonly<Record<number, SpriteName>> = {
   [NATURE_TREE]: 'tree_leafy',
   [NATURE_BOULDER]: 'boulder',
 };
+
+/** Épave sans image : coque en volume sur son emprise, mât et symbole. */
+function wreckShape(wreck: Readonly<PlacedWreck>): Container {
+  const s = TILE_SIZE;
+  const [w, h] = wreck.def.taille;
+  const inset = 0.25;
+  const x0 = (wreck.x + inset) * s;
+  const y0 = (wreck.y + inset) * s;
+  const x1 = (wreck.x + w - inset) * s;
+  const y1 = (wreck.y + h - inset) * s;
+  const xm = (x0 + x1) / 2;
+  const ym = (y0 + y1) / 2;
+  const rise = s / 2;
+  // Proue et poupe en pointe sur le grand axe.
+  const outline: Array<[number, number]> = [[x0, ym], [x0 + s / 2, y0], [x1 - s / 2, y0], [x1, ym], [x1 - s / 2, y1], [x0 + s / 2, y1]];
+  const at = (lift: number): number[] => outline.flatMap(([x, y]) => [isoX(x, y), isoY(x, y) - lift]);
+  const cx = isoX(xm, ym);
+  const cy = isoY(xm, ym) - rise;
+  const hull = new Graphics()
+    .poly(at(0))
+    .fill(WRECK_SIDE_COLOR)
+    .poly(at(rise))
+    .fill(WRECK_DECK_COLOR)
+    .stroke({ width: 2, color: WRECK_SIDE_COLOR })
+    .rect(cx - 2, cy - 2 * s, 4, 2 * s)
+    .fill(WRECK_SIDE_COLOR);
+  const icon = new Text({ text: wreck.def.icone, style: { fontSize: s, fontFamily: 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif' } });
+  icon.anchor.set(0.5);
+  icon.position.set(cx, cy - 2 * s);
+  const out = new Container();
+  out.addChild(hull, icon);
+  out.zIndex = wreck.x + wreck.y + (w + h) / 2 - 1;
+  return out;
+}
+
+const EMOJI_FONT = 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+
+const emoji = (text: string, size: number, x: number, y: number): Text => {
+  const t = new Text({ text, style: { fontSize: size, fontFamily: EMOJI_FONT } });
+  t.anchor.set(0.5);
+  t.position.set(x, y);
+  return t;
+};
+
+/** Repère sans image : bloc de couleur sur son emprise, symbole, PNJ et « ! » avant la visite. */
+function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: number): Container {
+  const s = TILE_SIZE;
+  const { bloc: base, pnj } = repere.def;
+  const bloc = base.stades?.[Math.min(era, base.stades.length - 1)] ?? base;
+  const [w, h] = base.taille;
+  const inset = 0.15;
+  const x0 = (repere.x + inset) * s;
+  const y0 = (repere.y + inset) * s;
+  const x1 = (repere.x + w - inset) * s;
+  const y1 = (repere.y + h - inset) * s;
+  const rise = s * 0.8;
+  const corners: Array<[number, number]> = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const at = (lift: number): number[] => corners.flatMap(([x, y]) => [isoX(x, y), isoY(x, y) - lift]);
+  const color = parseColor(bloc.couleur, WRECK_DECK_COLOR);
+  const cx = isoX((x0 + x1) / 2, (y0 + y1) / 2);
+  const cy = isoY((x0 + x1) / 2, (y0 + y1) / 2) - rise;
+  const walls = new Graphics()
+    .poly([isoX(x0, y1), isoY(x0, y1), isoX(x1, y1), isoY(x1, y1), isoX(x1, y0), isoY(x1, y0), isoX(x1, y0), isoY(x1, y0) - rise, isoX(x1, y1), isoY(x1, y1) - rise, isoX(x0, y1), isoY(x0, y1) - rise])
+    .fill(WRECK_SIDE_COLOR)
+    .poly(at(rise))
+    .fill(color)
+    .stroke({ width: 2, color: WRECK_SIDE_COLOR });
+  const out = new Container();
+  out.addChild(walls, emoji(bloc.icone, s, cx, cy - s / 2));
+  if (pnj) out.addChild(emoji(pnj.icone, s * 0.7, isoX(x1, y1), isoY(x1, y1) - s / 3));
+  if (!visited) {
+    const badge = new Graphics().circle(cx, cy - 2 * s, s * 0.45).fill(0xffd54a).stroke({ width: 2, color: WRECK_SIDE_COLOR });
+    const mark = emoji('!', s * 0.7, cx, cy - 2 * s);
+    mark.style.fontWeight = '900';
+    out.addChild(badge, mark);
+  }
+  out.zIndex = repere.x + repere.y + (w + h) / 2 - 1;
+  return out;
+}
 
 interface Decor {
   sprite: Container;
@@ -93,6 +178,8 @@ export function createSceneryView(
   const chunks = new Map<number, Chunk>();
   const chunkCols = Math.ceil(width / CHUNK);
   let lastRevision = world.revision;
+  let visits = Object.keys(world.reperes ?? {}).length;
+  let era = island ? reachedEra(world, data) : 0;
 
   /** Images de chaque indice de gisement ; sans entrée : terre teintée. */
   const deposits = world.depositResources.map((id) => {
@@ -139,7 +226,24 @@ export function createSceneryView(
           continue;
         }
         if (nature === NATURE_OBSTACLE) {
-          const image = data.island?.obstacles[island?.obstacleAt(x, y) ?? '']?.image;
+          const wreck = island?.wreckAt(x, y) ?? null;
+          const repere = island?.repereAt(x, y) ?? null;
+          if (wreck !== null || repere !== null) name = undefined;
+          if (repere !== null && x === repere.x && y === repere.y) {
+            const shape = repereShape(repere, Boolean(world.reperes?.[repere.def.id]), era);
+            const decor: Decor = { sprite: shape, x, y, nature: true };
+            shape.visible = !hidden(decor);
+            objects.addChild(shape);
+            chunk.decor.push(decor);
+          }
+          if (wreck !== null && x === wreck.x && y === wreck.y) {
+            const hull = wreckShape(wreck);
+            const decor: Decor = { sprite: hull, x, y, nature: true };
+            hull.visible = !hidden(decor);
+            objects.addChild(hull);
+            chunk.decor.push(decor);
+          }
+          const image = wreck === null && repere === null ? data.island?.obstacles[island?.obstacleAt(x, y) ?? '']?.image : undefined;
           if (isSpriteName(image)) name = image;
           const s = TILE_SIZE;
           const mark = new Graphics()
@@ -189,7 +293,7 @@ export function createSceneryView(
   };
 
   const drop = (chunk: Chunk): void => {
-    for (const d of chunk.decor) d.sprite.destroy();
+    for (const d of chunk.decor) d.sprite.destroy({ children: true });
     chunk.ground.destroy({ children: true });
   };
 
@@ -231,7 +335,12 @@ export function createSceneryView(
     if (world.revision === lastRevision) return;
     lastRevision = world.revision;
     // Une parcelle sort du brouillard (ou y entre) : blocs refaits.
-    let changed = false;
+    const seen = Object.keys(world.reperes ?? {}).length;
+    let changed = seen !== visits;
+    visits = seen;
+    const reached = island ? reachedEra(world, data) : 0;
+    changed ||= reached !== era;
+    era = reached;
     for (let i = 0; i < parcelStates.length; i += 1) {
       const state = island!.stateOf(i);
       if (state === parcelStates[i]) continue;

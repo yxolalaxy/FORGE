@@ -15,7 +15,7 @@ import type {
   ResearchId,
   WorldState,
 } from '../core/types';
-import { discountedCount } from '../core/types';
+import { discountedCount, isResearchHidden } from '../core/types';
 import { addToStacks, stackCount } from './crafters';
 
 export function findResearch(data: Readonly<GameData>, id: ResearchId): ResearchDef | undefined {
@@ -84,7 +84,7 @@ export function selectResearch(
   if (def === undefined) return 'unknownResearch';
   const state = world.research;
   if (state.done.includes(id)) return 'researchDone';
-  if (!def.requires.every((need) => state.done.includes(need))) return 'researchLocked';
+  if (isResearchHidden(world, data, id) || !def.requires.every((need) => state.done.includes(need))) return 'researchLocked';
   if (isPaid(world, data, id)) {
     complete(world, id);
     world.revision += 1;

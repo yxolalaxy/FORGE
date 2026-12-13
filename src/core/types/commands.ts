@@ -261,6 +261,19 @@ export interface ClearParcelCommand {
   y: number;
 }
 
+/** Admin : donne ou retire tous les outils. Refus : 'adminDisabled'. */
+export interface AdminSetToolsCommand {
+  type: 'adminSetTools';
+  enabled: boolean;
+}
+
+/** Visite le repère sous la case (x, y). Refus : 'empty' (aucun repère). */
+export interface VisitRepereCommand {
+  type: 'visitRepere';
+  x: number;
+  y: number;
+}
+
 /**
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
@@ -341,7 +354,9 @@ export type Command =
   | AdminUnlockResearchCommand
   | AdminSetPowerCommand
   | AdminOrderCommand
-  | AdminClearIslandCommand;
+  | AdminClearIslandCommand
+  | AdminSetToolsCommand
+  | VisitRepereCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =

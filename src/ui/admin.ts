@@ -1,6 +1,6 @@
 /**
  * Panneau du mode admin (`?admin`) : or, recherches, île défrichée, commandes
- * clients, énergie illimitée, vitesse.
+ * clients, outils, énergie illimitée, vitesse.
  * Replié derrière un bouton, à droite, entre le bandeau du haut et le bouton
  * « Nouvelle partie » : il ne recouvre ni la barre d'outils ni le bloc
  * or / marché / énergie. N'écrit jamais le monde : émet des commandes.
@@ -104,6 +104,8 @@ export function initAdminPanel(
   panel.appendChild(button('Défricher toute l’île', () => emit({ type: 'adminClearIsland' })));
   panel.appendChild(button('Nouvelle commande', () => emit({ type: 'adminOrder', action: 'offer' })));
   panel.appendChild(button('Honorer la commande', () => emit({ type: 'adminOrder', action: 'complete' })));
+  const tools = button('', () => emit({ type: 'adminSetTools', enabled: !world.admin?.tools }));
+  panel.appendChild(tools);
   const power = button('', () => emit({ type: 'adminSetUnlimitedPower', enabled: !world.admin?.unlimitedPower }));
   panel.appendChild(power);
 
@@ -135,7 +137,14 @@ export function initAdminPanel(
   host.appendChild(root);
 
   let shown: boolean | null = null;
+  let shownTools: boolean | null = null;
   const update = (): void => {
+    const given = world.admin?.tools === true;
+    if (given !== shownTools) {
+      shownTools = given;
+      tools.textContent = `Tous les outils : ${given ? 'oui' : 'non'}`;
+      tools.setAttribute('aria-pressed', String(given));
+    }
     const on = world.admin?.unlimitedPower === true;
     if (on === shown) return;
     shown = on;

@@ -1,4 +1,5 @@
 /** Contrat partagé — état du monde. Voir ./index.ts. */
+import type { Decouverte } from './island';
 import type { EntityId, ItemId, MachineId, ResearchId, ResourceId } from './base';
 import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
@@ -99,6 +100,8 @@ export interface PowerState {
  * mode admin : sans lui, les commandes `admin…` sont refusées ('adminDisabled').
  */
 export interface AdminState {
+  /** Tous les outils sont considérés en stock. Absent : non. */
+  tools?: boolean;
   /** Les machines électriques sont toujours alimentées, sans combustible. */
   unlimitedPower: boolean;
 }
@@ -274,6 +277,18 @@ export interface WorldState {
   obstacles?: boolean;
   /** Île : vrai quand `cleared` protège les constructions du contenu des parcelles spéciales. */
   contenus?: boolean;
+  /** Île : vrai quand `cleared` protège les constructions des épaves (démontée = une case dans `cleared`). */
+  epaves?: boolean;
+  /** Trouvailles de collection obtenues (id → nombre). Absent : aucune. */
+  trouvailles?: Record<string, number>;
+  /** Première découverte de chaque trouvaille. */
+  decouvertes?: Record<string, Decouverte>;
+  /** Générateur des trouvailles d'extraction (absent : pas encore tiré). */
+  trouvailleRng?: number;
+  /** Île : repères visités (id → 1). Absent : sauvegarde d'avant les repères. */
+  reperes?: Record<string, 1>;
+  /** Île : vrai quand `cleared` protège les constructions de la cabane du naufragé. */
+  maison?: boolean;
   /** Ruines vidées (index de parcelle → 1). Absent : aucune. */
   ruines?: CellMap;
   /** Fragments de plan trouvés : réduction en % par recherche. Absent : aucun. */
