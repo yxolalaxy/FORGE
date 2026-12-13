@@ -8,5 +8,9 @@
   "usine": [
     { "item": "planche", "count": 60 },
     { "item": "brique", "count": 30 }
+  ],
+  "commerce": [
+    { "item": "cagette", "count": 10 },
+    { "item": "brique", "count": 20 }
   ]
 }

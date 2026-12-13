@@ -17,8 +17,9 @@ import { DEFAULT_WORLD_SEED, DEPOSIT_NONE, TILE_EMPTY } from '../../src/core/typ
 import type { GameData, GameDataFiles, DenseWorld } from '../../src/core/types';
 import { buildGameData, createRng, createWorld } from '../../src/sim/index';
 import { clone, DATA } from '../fixtures/gameData';
+import { realFiles } from '../fixtures/realData';
 
-const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles);
+const REAL: GameData = buildGameData(realFiles());
 
 function cheb(x: number, y: number, cx: number, cy: number): number {
   return Math.max(Math.abs(x - cx), Math.abs(y - cy));

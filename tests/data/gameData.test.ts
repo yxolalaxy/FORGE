@@ -17,9 +17,8 @@ import { BELT_UNITS_PER_TILE, DEFAULT_GRID_SIZE, TICKS_PER_MINUTE } from '../../
 import type { GameDataFiles } from '../../src/core/types';
 import { buildGameData, findMachineDef, findResourceDef } from '../../src/sim/index';
 import { clone, fixtureFiles, MACHINE } from '../fixtures/gameData';
+import { realFiles } from '../fixtures/realData';
 
-const realFiles = (): GameDataFiles =>
-  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles;
 
 type Raw = Record<string, unknown> & { [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -67,7 +66,7 @@ describe('data — les vrais fichiers de data/', () => {
     for (const m of d.machines) {
       const b = d.balance.machines[m.id];
       expect(b).toBeDefined();
-      if (m.kind === 'lab') {
+      if (m.kind === 'lab' || m.kind === 'seller') {
         expect(b?.bufferCapacity).toBe(0);
         continue;
       }

@@ -19,6 +19,7 @@ import { stepBelts } from './belts';
 import { stepCrafter } from './crafters';
 import { findMachineDef, findResourceDef } from './data';
 import { generateDeposits } from './deposits';
+import { createMarket, stepMarket } from './market';
 import { depositAt } from './terrain';
 
 export { generateDeposits };
@@ -54,6 +55,8 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
       beltDirs: {},
       belts: [],
       research: { done: 0, delivered: [] },
+      gold: 0,
+      market: createMarket(seed),
       natural: true,
       cleared: {},
     };
@@ -72,6 +75,8 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     beltDirs: new Array<number>(width * height).fill(0),
     belts: [],
     research: { done: 0, delivered: [] },
+    gold: 0,
+    market: createMarket(seed),
   };
 }
 
@@ -99,6 +104,7 @@ function pushItem(m: MachineState, item: ItemId): void {
 
 /**
  * Avance la simulation d'un tick (mutation en place), ordre figé :
+ * 0) cotation du marché si `tick` est un multiple de la période (F2.1) ;
  * 1) production des machines dans l'ordre de `machines` (extraction, cycles
  * des machines à recette) ; 2) tapis (`stepBelts` : mouvement, transferts de
  * tête et entrées des machines à recette, sorties des machines) ;
@@ -107,6 +113,7 @@ function pushItem(m: MachineState, item: ItemId): void {
  * définition ou l'équilibrage a disparu des données est ignorée.
  */
 export function step(world: WorldState, data: Readonly<GameData>): void {
+  stepMarket(world, data);
   const machines = world.machines;
   for (let i = 0; i < machines.length; i += 1) {
     const m = machines[i];
@@ -138,7 +145,8 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
         stepCrafter(m, bal, data);
         break;
       case 'lab':
-        break; // nourri par les tapis (stepBelts)
+      case 'seller':
+        break; // nourris par les tapis (stepBelts)
       default: {
         const unreachable: never = def.kind;
         void unreachable;

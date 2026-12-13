@@ -7,7 +7,8 @@
  * - Les autres dossiers importent ce fichier, jamais les fichiers de domaine.
  * - Toute modification passe par l'agent `architecte`.
  *
- * Version du contrat : F1.5 (sauvegarde : SaveFile, SAVE_VERSION). Voir
+ * Version du contrat : F2.1 (argent et vente : MarketBalance, MarketState,
+ * WorldState.gold/market, GameData.itemValues, kind 'seller'). Voir
  * docs/handoff/f1.4-labo.md (et f1.3-machines.md, f1.2-tapis.md, f1.1-gisements-extracteurs.md).
  */
 

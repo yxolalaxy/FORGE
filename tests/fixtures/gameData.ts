@@ -12,6 +12,7 @@ import type {
   GameDataFiles,
   GridSize,
   MachineBalance,
+  MarketBalance,
   DenseWorld,
 } from '../../src/core/types';
 
@@ -46,8 +47,27 @@ export function fixtureFiles(): GameDataFiles {
     beltBalance: { ...BELTS },
     research: [],
     researchBalance: {},
+    marketBalance: clone(MARKET),
   };
 }
+
+/**
+ * Marché de la fixture (F2.1) : fer 100 or, verre 50 or ; cotation toutes les
+ * secondes ; saturation +100 ‰ par vente, −50 % par cotation.
+ */
+export const MARKET: Readonly<MarketBalance> = {
+  rawValues: { fer: 100, verre: 50 },
+  transformBonusPct: 150,
+  quoteIntervalS: 1,
+  volatilityPermille: 50,
+  reversionPct: 20,
+  minPermille: 300,
+  maxPermille: 3000,
+  saturationPerSalePermille: 100,
+  maxSaturationPermille: 700,
+  saturationRecoveryPct: 50,
+  historyLength: 5,
+};
 
 /** Réglages de tapis de la fixture (F1.2) : 10 u/tick, 30 u d'écart → saturé 1 objet / 3 ticks. */
 export const BELTS: Readonly<BeltBalance> = { speed: 10, spacing: 30 };
@@ -83,7 +103,9 @@ export function fixtureData(
       },
       belts: { ...BELTS, ...belts },
       research: {},
+      market: clone(MARKET),
     },
+    itemValues: { fer: 100, verre: 50 },
   };
 }
 
@@ -114,6 +136,8 @@ export function handWorld(
     beltDirs: new Array<number>(n).fill(0),
     belts: [],
     research: { done: 0, delivered: [] },
+    gold: 0,
+    market: { rng: 1, quotes: {} },
   };
 }
 

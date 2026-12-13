@@ -18,6 +18,7 @@ import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from 
 //   data/balance/belts.json      BeltBalance            (economie, F1.2)
 //   data/research.json           ResearchDef[]        (contenu, F1.4)
 //   data/balance/research.json   ResearchBalanceTable (economie, F1.4)
+//   data/balance/market.json     MarketBalance        (economie, F2.1)
 // La simulation n'importe jamais ces fichiers : src/main.ts les importe et
 // les passe à `buildGameData` (src/sim), qui valide et renvoie un GameData.
 
@@ -85,10 +86,12 @@ export interface ResearchDef {
 export type ResearchBalanceTable = Record<ResearchId, ItemStack[]>;
 
 /**
- * Famille de machine : extracteur (F1.1), machine à recette (F1.3) ou labo
- * (F1.4 : sans sortie ni tampon, `dir` sans effet).
+ * Famille de machine : extracteur (F1.1), machine à recette (F1.3), labo
+ * (F1.4 : sans sortie ni tampon, `dir` sans effet) ou comptoir de vente
+ * (F2.1 : comme le labo, sans sortie ni tampon ; nourri par tapis, il accepte
+ * tout objet ayant une valeur et le vend aussitôt au cours du moment).
  */
-export type MachineKind = 'extractor' | 'crafter' | 'lab';
+export type MachineKind = 'extractor' | 'crafter' | 'lab' | 'seller';
 
 export interface MachineDef {
   id: MachineId;
@@ -125,8 +128,8 @@ export interface MachineBalance {
   ratePerMin?: number;
   /**
    * Capacité du tampon de sortie (somme des objets), entier ≥ 1. Machine à
-   * recette : ≥ somme des extrants de chacune de ses recettes. Labo : entrée
-   * `{}` dans le JSON, 0 une fois validée.
+   * recette : ≥ somme des extrants de chacune de ses recettes. Labo et
+   * comptoir (F2.1) : entrée `{}` dans le JSON, 0 une fois validée.
    */
   bufferCapacity: number;
   /**
@@ -197,6 +200,45 @@ export interface BeltBalance {
   spacing: number;
 }
 
+/**
+ * data/balance/market.json (F2.1) : valeur des objets et cours boursier fictif.
+ * Pourcentages et pour-mille entiers ; l'or est toujours un entier.
+ *
+ * Valeur de base (`GameData.itemValues`, calculée par `buildGameData`) :
+ * - objet brut (clé de `rawValues`) : sa valeur ;
+ * - objet fabriqué : 1re recette (ordre de data/recipes.json) qui le produit,
+ *   V = Σ (valeur × quantité des intrants) × transformBonusPct / 100, répartie
+ *   sur les extrants : chaque objet produit vaut max(1, arrondi(V / Σ quantités
+ *   des extrants)) (arrondi au plus proche, demi vers le haut, en entiers).
+ * Tout objet doit avoir une valeur ; un cycle de recettes est refusé.
+ *
+ * Cours d'un objet découvert (`ItemQuote`, src/core/types/world.ts) : voir
+ * src/sim/market.ts.
+ */
+export interface MarketBalance {
+  /** Valeur des objets bruts (or, entier ≥ 1), clé = ItemId. */
+  rawValues: Record<ItemId, number>;
+  /** Bonus de transformation, en % (entier ≥ 100 : transformer n'appauvrit pas). */
+  transformBonusPct: number;
+  /** Période de cotation en secondes (entier ≥ 1). */
+  quoteIntervalS: number;
+  /** Pas maximal de la marche aléatoire par cotation, en ‰ (entier ≥ 0). */
+  volatilityPermille: number;
+  /** Rappel vers 1000 ‰ par cotation, en % de l'écart (entier 0..100). */
+  reversionPct: number;
+  /** Bornes du cours effectif, en ‰ de la valeur de base (1 ≤ min ≤ 1000 ≤ max). */
+  minPermille: number;
+  maxPermille: number;
+  /** Saturation ajoutée par objet vendu, en ‰ (entier ≥ 0). */
+  saturationPerSalePermille: number;
+  /** Saturation maximale, en ‰ (entier 0..999). */
+  maxSaturationPermille: number;
+  /** Part de la saturation résorbée à chaque cotation, en % (entier 1..100, arrondi au-dessus). */
+  saturationRecoveryPct: number;
+  /** Nombre de cours gardés pour les courbes (entier ≥ 2). */
+  historyLength: number;
+}
+
 /** Équilibrage regroupé. */
 export interface BalanceDef {
   machines: MachineBalanceTable;
@@ -205,6 +247,8 @@ export interface BalanceDef {
   belts: BeltBalance;
   /** F1.4 */
   research: ResearchBalanceTable;
+  /** F2.1 */
+  market: MarketBalance;
 }
 
 /**
@@ -221,6 +265,12 @@ export interface GameData {
   /** F1.4, dans l'ordre de progression. */
   research: ResearchDef[];
   balance: BalanceDef;
+  /**
+   * F2.1 : valeur de base de chaque objet (or, entier ≥ 1), clé = ItemId.
+   * Calculée par `buildGameData` depuis `balance.market` et les recettes,
+   * jamais écrite dans les fichiers.
+   */
+  itemValues: Record<ItemId, number>;
 }
 
 /**
@@ -244,4 +294,6 @@ export interface GameDataFiles {
   research: unknown;
   /** data/balance/research.json (F1.4) */
   researchBalance: unknown;
+  /** data/balance/market.json (F2.1) */
+  marketBalance: unknown;
 }

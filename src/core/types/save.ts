@@ -6,7 +6,11 @@ import type { WorldState } from './world';
 // Sauvegarde (F1.5)
 // ---------------------------------------------------------------------------
 
-/** Version du format de sauvegarde. +1 à tout changement de `WorldState` qui rend les anciennes illisibles. */
+/**
+ * Version du format de sauvegarde. +1 à tout changement de `WorldState` qui rend les anciennes illisibles.
+ * Champs ajoutés depuis F1.5 sans changer la version (valeur par défaut au
+ * chargement s'ils manquent) : `gold`, `market` (F2.1).
+ */
 export const SAVE_VERSION = 1;
 
 /** Partie sauvegardée (JSON pur). `GameData` n'en fait pas partie : les données viennent du build. */

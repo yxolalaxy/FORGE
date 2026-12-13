@@ -2,5 +2,6 @@
   { "id": "scierie", "name": "Scierie", "unlocks": ["scierie"] },
   { "id": "four", "name": "Four", "unlocks": ["four"] },
   { "id": "terre-cuite", "name": "Terre et feu", "unlocks": [] },
-  { "id": "usine", "name": "Usine", "unlocks": ["usine"] }
+  { "id": "usine", "name": "Usine", "unlocks": ["usine"] },
+  { "id": "commerce", "name": "Commerce", "unlocks": ["comptoir"] }
 ]

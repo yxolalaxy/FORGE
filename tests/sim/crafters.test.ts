@@ -18,6 +18,7 @@ import type { GameData, GameDataFiles, MachineBalance, MachineState, WorldState 
 import { applyCommand, buildGameData, checkBelts, step } from '../../src/sim/index';
 import { beltItemCount, injectItems, placeLine, segmentOf } from '../fixtures/belts';
 import { clone, fixtureData, fixtureFiles, handWorld, lineCells, MACHINE } from '../fixtures/gameData';
+import { realFiles } from '../fixtures/realData';
 
 const U = BELT_UNITS_PER_TILE;
 const ATELIER = 'atelier';
@@ -44,6 +45,7 @@ function crafterFiles(): Record<string, any> { // eslint-disable-line @typescrip
     { id: 'clous', machine: ATELIER, inputs: [{ item: 'fer', count: 1 }], outputs: [{ item: 'clou', count: 2 }], durationS: 1 },
   ];
   f.machineBalance[ATELIER] = { bufferCapacity: 4, inputCapacity: 3 };
+  f.marketBalance.rawValues.vitre = 40; // F2.1 : tout objet a une valeur
   return f;
 }
 
@@ -54,7 +56,7 @@ function expectRejected(mutate: (f: Record<string, any>) => void, msg: RegExp): 
 }
 
 const REAL_FILES = (): GameDataFiles =>
-  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles;
+  realFiles();
 
 function placeCrafter(w: WorldState, data: GameData, x: number, y: number, dir: 0 | 1 | 2 | 3, machine = ATELIER): MachineState {
   expect(applyCommand(w, { type: 'placeMachine', machine, x, y, dir }, data)).toEqual({ ok: true });

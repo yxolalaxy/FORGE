@@ -10,3 +10,4 @@ export { benchPlaceCommands, benchExtractorCommands, benchBeltCommands, BENCH_BE
 export { createRng } from './rng';
 export { createTerrain, depositAt, natureAt } from './terrain';
 export { isMachineLocked, offerToLab } from './research';
+export { createMarket, computeItemValues, quotePrice, quoteTicks, sellItem, discoverItem, stepMarket } from './market';

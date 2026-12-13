@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameData, WorldState } from '../../src/core/types';
 import { BACKUP_PREFIX, createAutosave, decodeSave, encodeSave, loadGame, SAVE_KEY } from '../../src/save/index';
 import type { SaveStore } from '../../src/save/index';
-import { applyCommand, createWorld, step } from '../../src/sim/index';
+import { applyCommand, createMarket, createWorld, step } from '../../src/sim/index';
 import { clone, fixtureData, lineCells, MACHINE } from '../fixtures/gameData';
 
 const CAMERA = { x: 100, y: 200, zoom: 1.5 };
@@ -80,6 +80,43 @@ describe('save — format (F1.5)', () => {
     ];
     for (const text of cases) expect(decodeSave(text)).toBeNull();
     expect(decodeSave(broken((s) => (s.camera = { x: 'a' })))?.camera).toBeNull();
+  });
+});
+
+describe('save — compatibilité des anciennes parties (F2)', () => {
+  it('une sauvegarde F1.5 (sans or ni marché) se charge avec les valeurs par défaut', () => {
+    const d = fixtureData();
+    const w = busyWorld(d);
+    const old = JSON.parse(encodeSave(w, CAMERA));
+    delete old.world.gold;
+    delete old.world.market;
+    const save = decodeSave(JSON.stringify(old));
+    expect(save).not.toBeNull();
+    expect(save!.world.gold).toBe(0);
+    expect(save!.world.market).toEqual(createMarket(w.seed));
+    // Puis elle évolue comme une partie neuve aux mêmes valeurs.
+    w.gold = 0;
+    w.market = createMarket(w.seed);
+    run(w, d, 300);
+    run(save!.world, d, 300);
+    expect(save!.world).toEqual(w);
+  });
+
+  it('refuse un marché ou un solde mal formés', () => {
+    const good = JSON.parse(encodeSave(busyWorld(fixtureData()), CAMERA));
+    const broken = (change: (s: typeof good) => void): string => {
+      const s = clone(good);
+      change(s);
+      return JSON.stringify(s);
+    };
+    for (const text of [
+      broken((s) => (s.world.gold = -1)),
+      broken((s) => (s.world.gold = 1.5)),
+      broken((s) => (s.world.market = { rng: 1 })),
+      broken((s) => (s.world.market.quotes.fer = { trend: 1000, saturation: 0, price: 0, history: [] })),
+    ]) {
+      expect(decodeSave(text)).toBeNull();
+    }
   });
 });
 

@@ -38,5 +38,12 @@
     "era": "artisanat",
     "kind": "crafter",
     "color": "#6b5b95"
+  },
+  {
+    "id": "comptoir",
+    "name": "Comptoir de vente",
+    "era": "artisanat",
+    "kind": "seller",
+    "color": "#d4af37"
   }
 ]

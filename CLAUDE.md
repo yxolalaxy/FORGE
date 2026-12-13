@@ -33,7 +33,7 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 - Les tests se lancent avec `npm run check`.
 - ne jamais ouvrir les images sauf demande explicite, ajouter les sprites via sprites.js
 ## État actuel
-Phase 0 terminée (grille, caméra, pose de tuiles, déploiement). En cours : phase 1, prototype jouable de l'ère 1.
+Phases 0 et 1 terminées (prototype jouable de l'ère 1). En cours : phase 2 (économie, énergie) — F2.1 argent, marché et comptoir de vente.
 Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le recopier ici).
 
 ## Carte du code
@@ -48,6 +48,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/belts.ts — stepBelts, rebuildBelts, checkBelts, machineOutputTile
 - src/sim/crafters.ts — stepCrafter, offerToCrafter, stackCount, addToStacks
 - src/sim/research.ts — isMachineLocked, offerToLab
+- src/sim/market.ts — valeurs des objets (computeItemValues), cours (stepMarket, quotePrice), vente (sellItem)
 - src/sim/data.ts — buildGameData (validation), findMachineDef, findRecipeDef, recipeTicks
 - src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
 - src/sim/rng.ts — createRng, rngInt
@@ -69,12 +70,13 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/render/color.ts — parseColor
 - src/ui/toolbar.ts — initToolbar, rotateDirection, sameTool
 - src/ui/research.ts — initResearchPanel, lockedMachines, researchText
+- src/ui/market.ts — initMarket (solde, bouton et panneau Marché), marketRows, sparkline
 - src/ui/feedback.ts — initFeedback (showRefusal, showMessage), refusalMessage
 - src/ui/newGame.ts — initNewGame (bouton et confirmation)
 - src/ui/layout.ts — TOUCH_TARGET_PX, TOOLBAR_HEIGHT_PX, Z_TOOLBAR, Z_FEEDBACK
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
-- tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone), belts.ts (aides tapis)
-- tests/sim/ — {belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,production,research,runner,terrain,world,worldgen}.test
+- tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone, MARKET), belts.ts (aides tapis), realData.ts (realFiles : vrais data/)
+- tests/sim/ — {belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,market,production,research,runner,terrain,world,worldgen}.test
 - tests/{input,render}/ — {beltPath,camera,controller}.test ; belts.test
-- tests/{ui,save}/ — {feedback,research,toolbar}.test, fakeDom.ts ; save.test
+- tests/{ui,save}/ — {feedback,market,research,toolbar}.test, fakeDom.ts ; save.test

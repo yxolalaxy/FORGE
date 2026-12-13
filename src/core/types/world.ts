@@ -1,5 +1,5 @@
 /** Contrat partagé — état du monde. Voir ./index.ts. */
-import type { EntityId, ResourceId } from './base';
+import type { EntityId, ItemId, ResourceId } from './base';
 import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
 import type { CellMap, GridSize } from './grid';
@@ -22,6 +22,40 @@ export interface ResearchState {
    * canonique que les tampons. Vidé quand elle se termine.
    */
   delivered: ItemStack[];
+}
+
+/**
+ * Cours d'un objet découvert (F2.1). Règles : src/sim/market.ts et
+ * `MarketBalance` (src/core/types/data.ts).
+ */
+export interface ItemQuote {
+  /** Cours de fond, en ‰ de la valeur de base : marche aléatoire rappelée vers 1000, bornée. */
+  trend: number;
+  /** Saturation en ‰ (0..maxSaturationPermille) : monte à chaque vente, se résorbe à chaque cotation. */
+  saturation: number;
+  /**
+   * Prix de vente actuel d'un objet, en or (entier ≥ 1) :
+   * max(1, ⌊valeur × clamp(⌊trend × (1000 − saturation) / 1000⌋, min, max) / 1000⌋).
+   * Recalculé à chaque cotation et à chaque vente.
+   */
+  price: number;
+  /** Prix aux dernières cotations, du plus ancien au plus récent (≤ historyLength). */
+  history: number[];
+}
+
+/** Marché (F2.1), partagé par tous les comptoirs. */
+export interface MarketState {
+  /**
+   * État du générateur pseudo-aléatoire des cours (entier 32 bits non signé),
+   * dérivé de `seed` à la création ; avance d'un cran par objet coté.
+   */
+  rng: number;
+  /**
+   * Cours des objets découverts, clé = ItemId. Un objet est découvert la
+   * première fois qu'une machine le pose sur un tapis ou qu'il est vendu.
+   * Parcouru dans l'ordre de `GameData.items` (déterminisme).
+   */
+  quotes: Record<ItemId, ItemQuote>;
 }
 
 export interface WorldState {
@@ -77,6 +111,13 @@ export interface WorldState {
   belts: BeltSegment[];
   /** Avancement de la recherche (F1.4), partagé entre tous les labos. Modifié par `step`. */
   research: ResearchState;
+  /**
+   * Solde du joueur en or (F2.1), entier ≥ 0, unique monnaie. Crédité par les
+   * ventes des comptoirs (`step`). Absent d'une sauvegarde F1.5 : 0.
+   */
+  gold: number;
+  /** Marché (F2.1). Absent d'une sauvegarde F1.5 : marché neuf dérivé de `seed`. */
+  market: MarketState;
   /**
    * Terrain généré à la demande depuis `seed` (gisements + décor naturel).
    * Absent : `deposits` fait foi et il n'y a pas de décor.

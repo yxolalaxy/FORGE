@@ -1,0 +1,13 @@
+{
+  "rawValues": { "bois": 20, "pierre": 15, "argile": 12 },
+  "transformBonusPct": 125,
+  "quoteIntervalS": 5,
+  "volatilityPermille": 40,
+  "reversionPct": 10,
+  "minPermille": 400,
+  "maxPermille": 2500,
+  "saturationPerSalePermille": 8,
+  "maxSaturationPermille": 600,
+  "saturationRecoveryPct": 15,
+  "historyLength": 24
+}

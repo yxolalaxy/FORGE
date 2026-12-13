@@ -19,6 +19,7 @@ import {
 import type { BeltSegment, GameData, ItemId, MachineState, WorldState } from '../core/types';
 import { offerToCrafter } from './crafters';
 import { offerToLab } from './research';
+import { discoverItem, sellItem } from './market';
 import { findMachineDef } from './data';
 
 const U = BELT_UNITS_PER_TILE;
@@ -280,6 +281,7 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   const def = findMachineDef(data, m.machine);
   if (def === undefined) return false;
   if (def.kind === 'lab') return offerToLab(world, data, item); // aucun côté de sortie
+  if (def.kind === 'seller') return sellItem(world, data, item); // F2.1 : vendu aussitôt
   if (def.kind !== 'crafter') return false;
   if (machineOutputTile(world, m) === head) return false; // tapis de sortie de la machine
   const bal = data.balance.machines[m.machine];
@@ -385,6 +387,7 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
     const seg = belts[s] as BeltSegment;
     if (seg.tailGap < spacing) continue;
     pushTail(seg, top.item);
+    if (world.market.quotes[top.item] === undefined) discoverItem(world, data, top.item); // F2.1
     top.count -= 1;
     if (top.count <= 0) buf.shift();
   }

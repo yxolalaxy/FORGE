@@ -71,6 +71,7 @@ export function validatePlaceMachine(
     }
     case 'crafter':
     case 'lab':
+    case 'seller':
       return i;
     default: {
       const unreachable: never = def.kind;

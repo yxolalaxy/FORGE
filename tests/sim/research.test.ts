@@ -16,9 +16,8 @@ import researchBalance from '../../data/balance/research.json';
 import type { GameData, GameDataFiles, WorldState } from '../../src/core/types';
 import { applyCommand, buildGameData, isMachineLocked, offerToLab, step } from '../../src/sim/index';
 import { clone, fixtureFiles, handWorld, lineCells } from '../fixtures/gameData';
+import { realFiles } from '../fixtures/realData';
 
-const realFiles = (): GameDataFiles =>
-  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles;
 
 const REAL: GameData = buildGameData(realFiles());
 
@@ -85,6 +84,7 @@ describe('sim — recherche (F1.4)', () => {
     deliver(w, 'planche', 60);
     deliver(w, 'brique', 30);
     expect(w.research.done).toBe(4);
+    w.research.done = REAL.research.length;
     expect(offerToLab(w, REAL, 'brique')).toBe(false); // tout est terminé
   });
 

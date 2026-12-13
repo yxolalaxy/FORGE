@@ -23,6 +23,7 @@ import type {
   MachineDef,
   MachineId,
   MachineKind,
+  MarketBalance,
   RecipeDef,
   RecipeId,
   ResearchBalanceTable,
@@ -31,12 +32,13 @@ import type {
   ResourceId,
   WorldGenDef,
 } from '../core/types';
+import { computeItemValues } from './market';
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Familles de machine connues (doit couvrir MachineKind). */
-const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true };
+const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true, seller: true };
 
 /** Durée maximale d'une recette, en secondes. */
 const MAX_RECIPE_S = 10;
@@ -223,6 +225,7 @@ function validateMachines(
         case 'extractor':
         case 'crafter':
         case 'lab':
+        case 'seller':
           break;
         default: {
           const unreachable: never = kind;
@@ -345,9 +348,9 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       } else b.inputCapacity = e.inputCapacity;
       if (e.ratePerMin !== undefined) p.add(`${where} : ratePerMin réservé aux extracteurs`);
     }
-    if (kind === 'lab') {
+    if (kind === 'lab' || kind === 'seller') {
       // Ni tampon ni débit : l'entrée doit être vide.
-      if (Object.keys(e).length > 0) p.add(`${where} : un labo n'a aucun réglage (attendu {})`);
+      if (Object.keys(e).length > 0) p.add(`${where} : un labo ou un comptoir n'a aucun réglage (attendu {})`);
     } else if (!isInt(e.bufferCapacity) || e.bufferCapacity < 1) {
       p.add(`${where} : bufferCapacity doit être un entier ≥ 1`);
     } else b.bufferCapacity = e.bufferCapacity;
@@ -478,6 +481,54 @@ function validateResearchBalance(
   return out;
 }
 
+function validateMarketBalance(p: Problems, raw: unknown, itemIds: Set<string>): MarketBalance {
+  const file = 'balance/market.json';
+  const out: MarketBalance = {
+    rawValues: {},
+    transformBonusPct: 100,
+    quoteIntervalS: 1,
+    volatilityPermille: 0,
+    reversionPct: 0,
+    minPermille: 1000,
+    maxPermille: 1000,
+    saturationPerSalePermille: 0,
+    maxSaturationPermille: 0,
+    saturationRecoveryPct: 100,
+    historyLength: 2,
+  };
+  if (!isRecord(raw)) {
+    p.add(`${file} : doit être un objet`);
+    return out;
+  }
+  const rv = raw.rawValues;
+  if (!isRecord(rv)) p.add(`${file} : rawValues doit être un objet { itemId: valeur }`);
+  else {
+    for (const [item, v] of Object.entries(rv)) {
+      if (!itemIds.has(item)) p.add(`${file} : rawValues « ${item} » ne désigne aucun objet connu`);
+      if (!isInt(v) || v < 1) p.add(`${file} : rawValues « ${item} » doit être un entier ≥ 1`);
+      else out.rawValues[item] = v;
+    }
+  }
+  const bounds: Record<Exclude<keyof MarketBalance, 'rawValues'>, [number, number]> = {
+    transformBonusPct: [100, 10_000],
+    quoteIntervalS: [1, 3600],
+    volatilityPermille: [0, 1000],
+    reversionPct: [0, 100],
+    minPermille: [1, 1000],
+    maxPermille: [1000, 100_000],
+    saturationPerSalePermille: [0, 999],
+    maxSaturationPermille: [0, 999],
+    saturationRecoveryPct: [1, 100],
+    historyLength: [2, 240],
+  };
+  for (const [key, [min, max]] of Object.entries(bounds) as Array<[keyof typeof bounds, [number, number]]>) {
+    const v = raw[key];
+    if (!isInt(v) || v < min || v > max) p.add(`${file} : ${key} doit être un entier dans [${min}, ${max}]`);
+    else out[key] = v;
+  }
+  return out;
+}
+
 /** Valide le contenu brut des fichiers et renvoie un GameData indépendant (copies). */
 export function buildGameData(files: GameDataFiles): GameData {
   const p = new Problems();
@@ -497,13 +548,15 @@ export function buildGameData(files: GameDataFiles): GameData {
     worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== '')),
     belts: validateBeltBalance(p, files.beltBalance),
     research: validateResearchBalance(p, files.researchBalance, research, itemIds),
+    market: validateMarketBalance(p, files.marketBalance, itemIds),
   };
   checkCrafterCapacities(p, recipes, balance.machines);
+  const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);
 
   if (p.list.length > 0) {
     throw new Error(`Données de jeu invalides (${p.list.length}) :\n- ${p.list.join('\n- ')}`);
   }
-  return { eras, items, resources, machines, recipes, research, balance };
+  return { eras, items, resources, machines, recipes, research, balance, itemValues };
 }
 
 export function findRecipeDef(data: Readonly<GameData>, id: RecipeId): RecipeDef | undefined {

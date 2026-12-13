@@ -3,10 +3,12 @@
  * Un contenu illisible donne null, jamais une exception ni un monde bancal.
  * Les identifiants inconnus des données actuelles (machine, objet, recette)
  * sont acceptés : la simulation les ignore.
+ * Champs ajoutés après F1.5 (même SAVE_VERSION) : absents, ils prennent leur
+ * valeur de partie neuve (`withDefaults`) ; présents, ils sont vérifiés.
  */
 import { SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
 import type { Camera, SaveFile, WorldState } from '../core/types';
-import { checkBelts } from '../sim/index';
+import { checkBelts, createMarket } from '../sim/index';
 
 /** Côté de grille au-delà duquel une sauvegarde est jugée corrompue. */
 const MAX_GRID_SIDE = 8192;
@@ -47,6 +49,23 @@ function isMachines(v: unknown, tiles: Record<number, number>, width: number, he
   return used.size === Object.values(tiles).filter((k) => k === TILE_MACHINE).length;
 }
 
+const isQuote = (q: unknown): boolean =>
+  isObj(q) &&
+  isInt(q.trend) &&
+  isInt(q.saturation, 0, 999) &&
+  isInt(q.price, 1) &&
+  isArrayOf(q.history, (p) => isInt(p, 1));
+
+/** F2.1 : marché présent et bien formé, ou absent. */
+const isMarketOrAbsent = (m: unknown): boolean =>
+  m === undefined || (isObj(m) && isInt(m.rng, 0, 0xffffffff) && isObj(m.quotes) && Object.values(m.quotes).every(isQuote));
+
+/** Complète en place les champs absents d'une sauvegarde plus ancienne (formes déjà vérifiées). */
+function withDefaults(w: Obj): void {
+  if (w.gold === undefined) w.gold = 0;
+  if (w.market === undefined) w.market = createMarket(w.seed as number);
+}
+
 function isWorld(w: unknown): w is WorldState {
   if (!isObj(w) || !isObj(w.grid)) return false;
   const { width, height } = w.grid;
@@ -70,6 +89,9 @@ function isWorld(w: unknown): w is WorldState {
     isInt(s.tailGap);
   if (!isArrayOf(w.belts, isSegment)) return false;
   if (!isObj(w.research) || !isInt(w.research.done) || !isStacks(w.research.delivered)) return false;
+  if (w.gold !== undefined && !isInt(w.gold)) return false;
+  if (!isMarketOrAbsent(w.market)) return false;
+  withDefaults(w);
   // Formes vérifiées : la simulation peut contrôler la cohérence des tapis.
   return checkBelts(w as unknown as WorldState).length === 0;
 }

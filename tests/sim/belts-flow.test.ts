@@ -23,10 +23,11 @@ import {
 import { applyCommand, buildGameData, checkBelts, step } from '../../src/sim/index';
 import { beltItemCount, bufferCount, injectItems, placeLine, segmentOf } from '../fixtures/belts';
 import { clone, fixtureData, handWorld, lineCells, MACHINE } from '../fixtures/gameData';
+import { realFiles } from '../fixtures/realData';
 
 const U = BELT_UNITS_PER_TILE;
 const REAL: GameData = buildGameData(
-  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles,
+  realFiles(),
 );
 
 /**

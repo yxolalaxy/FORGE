@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GRID_SIZE, TILE_BLOCK, TILE_EMPTY } from '../../src/core/types';
 import type { WorldState } from '../../src/core/types';
-import { applyCommand as apply, createWorld as create, step as stepRaw } from '../../src/sim/index';
+import { applyCommand as apply, createMarket, createWorld as create, step as stepRaw } from '../../src/sim/index';
 import { DATA } from '../fixtures/gameData';
 
 const createWorld = (size?: { width: number; height: number }) => create(DATA, size ? { size } : {});
@@ -28,6 +28,8 @@ describe('sim/world — monde minimal', () => {
       beltDirs: new Array(64 * 64).fill(0),
       belts: [],
       research: { done: 0, delivered: [] },
+      gold: 0,
+      market: createMarket(1),
     });
   });
 
@@ -46,6 +48,8 @@ describe('sim/world — monde minimal', () => {
       beltDirs: new Array(32).fill(0),
       belts: [],
       research: { done: 0, delivered: [] },
+      gold: 0,
+      market: createMarket(1),
     });
     expect(w.deposits).toHaveLength(32);
   });

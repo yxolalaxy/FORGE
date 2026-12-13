@@ -161,8 +161,8 @@ export function initToolbar(
       if (locked.has(id)) onLockedPress();
       else select({ kind: 'machine', machine: id, dir });
     }, id);
-    // Le labo n'a pas de côté de sortie : ni flèche, ni rotation.
-    machineButtons.push({ id, name: def.name, oriented: def.kind !== 'lab', button });
+    // Labo et comptoir n'ont pas de côté de sortie : ni flèche, ni rotation.
+    machineButtons.push({ id, name: def.name, oriented: def.kind === 'extractor' || def.kind === 'crafter', button });
   }
 
   const rotateButton = makeButton('', () => {

@@ -24,10 +24,11 @@ import {
   step,
 } from '../../src/sim/index';
 import { clone, DATA, fixtureData, handWorld, MACHINE } from '../fixtures/gameData';
+import { realFiles } from '../fixtures/realData';
 
 const createWorld = () => create(DATA);
 const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
-const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles);
+const REAL: GameData = buildGameData(realFiles());
 
 const G = { width: 64, height: 64 };
 
