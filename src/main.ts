@@ -10,6 +10,8 @@ import recipes from '../data/recipes.json';
 import machineBalance from '../data/balance/machines.json';
 import worldgen from '../data/balance/worldgen.json';
 import beltBalance from '../data/balance/belts.json';
+import research from '../data/research.json';
+import researchBalance from '../data/balance/research.json';
 import { DEFAULT_WORLD_SEED, TICK_MS } from './core/types';
 import type { Command, CommandResult } from './core/types';
 import { initInput } from './input/index';
@@ -25,6 +27,7 @@ import {
 } from './sim/index';
 import { initDebugOverlay } from './ui/debug';
 import { initFeedback } from './ui/feedback';
+import { initResearchPanel, lockedMachines } from './ui/research';
 import { initToolbar } from './ui/toolbar';
 
 /** Journal des commandes refusées (dev uniquement). */
@@ -49,7 +52,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance });
+  const data = buildGameData({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const world = createWorld(data, { seed });
 
@@ -67,7 +70,13 @@ async function main(): Promise<void> {
     (cmd) => runner.enqueue(cmd),
     (preview) => renderer.setBeltPreview(preview),
   );
-  initToolbar(host, data, (tool) => input.setTool(tool));
+  const toolbar = initToolbar(
+    host,
+    data,
+    (tool) => input.setTool(tool),
+    () => feedback.showRefusal('locked'),
+  );
+  const researchPanel = initResearchPanel(host, world, data, (done) => toolbar.setLocked(lockedMachines(data, done)));
 
   const bench = readIntParam(params, 'bench', 1, 0);
   if (bench > 0) {
@@ -92,6 +101,7 @@ async function main(): Promise<void> {
     runner.advance(Math.max(0, now - last));
     last = now;
     renderer.setAlpha(runner.alpha());
+    researchPanel.update();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

@@ -6,8 +6,8 @@
  * - Il n'importe rien (ni src/sim, ni src/render, ni src/ui, ni PixiJS).
  * - Toute modification passe par l'agent `architecte`.
  *
- * Version du contrat : F1.3 (machines à recette). Voir
- * docs/handoff/f1.3-machines.md (et f1.2-tapis.md, f1.1-gisements-extracteurs.md).
+ * Version du contrat : F1.4 (labo de recherche). Voir
+ * docs/handoff/f1.4-labo.md (et f1.3-machines.md, f1.2-tapis.md, f1.1-gisements-extracteurs.md).
  */
 
 // ---------------------------------------------------------------------------
@@ -38,6 +38,8 @@ export type MachineId = string;
 export type EraId = string;
 /** Sorte de gisement (forêt, roche, argile…), issue de data/resources.json. */
 export type ResourceId = string;
+/** Recherche (F1.4), issue de data/research.json. */
+export type ResearchId = string;
 
 /**
  * Identifiant d'une entité posée (machine) dans un monde. Entier ≥ 1, attribué
@@ -325,6 +327,16 @@ export type BuildTool =
  * (pas de classes, pas de Map/Set, pas de TypedArray, pas de références au
  * rendu) : `JSON.parse(JSON.stringify(world))` doit redonner un monde égal.
  */
+export interface ResearchState {
+  /** Recherches terminées, dans l'ordre de `GameData.research` (0 = aucune). */
+  done: number;
+  /**
+   * Objets déjà livrés pour la recherche en cours (`research[done]`), même forme
+   * canonique que les tampons. Vidé quand elle se termine.
+   */
+  delivered: ItemStack[];
+}
+
 export interface WorldState {
   /** Nombre de ticks écoulés depuis la création de la partie. */
   tick: number;
@@ -376,6 +388,8 @@ export interface WorldState {
    * déplacer les objets (items, gaps, tailGap).
    */
   belts: BeltSegment[];
+  /** Avancement de la recherche (F1.4), partagé entre tous les labos. Modifié par `step`. */
+  research: ResearchState;
 }
 
 // ---------------------------------------------------------------------------
@@ -480,6 +494,7 @@ export interface RemoveTileCommand {
  * Pose une machine `machine` en (x, y), sortie vers `dir` (F1.1).
  * Ordre de validation et refus :
  *   1. 'unknownMachine'   : `machine` absent des données ;
+ *   1 bis. 'locked'       : (F1.4) machine débloquée par une recherche non terminée ;
  *   2. 'invalidDirection' : `dir` ∉ {0, 1, 2, 3} ;
  *   3. 'invalidCoord'     : x ou y non entier ;
  *   4. 'outOfBounds'      : hors grille ;
@@ -547,7 +562,9 @@ export type CommandRejectReason =
   | 'wrongDeposit'
   // F1.2
   | 'emptyPath'
-  | 'duplicateCell';
+  | 'duplicateCell'
+  // F1.4
+  | 'locked';
 
 /** Résultat explicite de `applyCommand`. */
 export type CommandResult =
@@ -569,6 +586,8 @@ export type CommandResult =
 //   data/balance/machines.json   MachineBalanceTable    (economie)
 //   data/balance/worldgen.json   WorldGenDef            (economie)
 //   data/balance/belts.json      BeltBalance            (economie, F1.2)
+//   data/research.json           ResearchDef[]        (contenu, F1.4)
+//   data/balance/research.json   ResearchBalanceTable (economie, F1.4)
 // La simulation n'importe jamais ces fichiers : src/main.ts les importe et
 // les passe à `buildGameData` (src/sim), qui valide et renvoie un GameData.
 
@@ -619,8 +638,27 @@ export interface RecipeDef {
   durationS: number;
 }
 
-/** Famille de machine : extracteur (F1.1) ou machine à recette (F1.3). */
-export type MachineKind = 'extractor' | 'crafter';
+/**
+ * data/research.json (F1.4). Les recherches se font une à une, dans l'ordre du
+ * fichier. Un labo (kind 'lab') nourri par tapis n'accepte que les objets encore
+ * demandés par la recherche en cours et les consomme aussitôt.
+ */
+export interface ResearchDef {
+  id: ResearchId;
+  /** Nom affiché (français). */
+  name: string;
+  /** Machines débloquées à la fin (peut être vide). Jamais un labo. */
+  unlocks: MachineId[];
+}
+
+/** data/balance/research.json : objets à livrer, clé = ResearchId. */
+export type ResearchBalanceTable = Record<ResearchId, ItemStack[]>;
+
+/**
+ * Famille de machine : extracteur (F1.1), machine à recette (F1.3) ou labo
+ * (F1.4 : sans sortie ni tampon, `dir` sans effet).
+ */
+export type MachineKind = 'extractor' | 'crafter' | 'lab';
 
 export interface MachineDef {
   id: MachineId;
@@ -657,7 +695,8 @@ export interface MachineBalance {
   ratePerMin?: number;
   /**
    * Capacité du tampon de sortie (somme des objets), entier ≥ 1. Machine à
-   * recette : ≥ somme des extrants de chacune de ses recettes.
+   * recette : ≥ somme des extrants de chacune de ses recettes. Labo : entrée
+   * `{}` dans le JSON, 0 une fois validée.
    */
   bufferCapacity: number;
   /**
@@ -715,6 +754,8 @@ export interface BalanceDef {
   worldgen: WorldGenDef;
   /** F1.2 */
   belts: BeltBalance;
+  /** F1.4 */
+  research: ResearchBalanceTable;
 }
 
 /**
@@ -728,6 +769,8 @@ export interface GameData {
   machines: MachineDef[];
   /** F1.3 */
   recipes: RecipeDef[];
+  /** F1.4, dans l'ordre de progression. */
+  research: ResearchDef[];
   balance: BalanceDef;
 }
 
@@ -748,4 +791,8 @@ export interface GameDataFiles {
   worldgen: unknown;
   /** data/balance/belts.json (F1.2) */
   beltBalance: unknown;
+  /** data/research.json (F1.4) */
+  research: unknown;
+  /** data/balance/research.json (F1.4) */
+  researchBalance: unknown;
 }

@@ -29,7 +29,8 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 - Tâche floue ou qui touche plus de 3 fichiers → propose d'abord un plan court.
 - Ne touche pas aux dossiers hors du périmètre demandé.
 - Réponses courtes : ce qui a changé, résultat de `npm run check`, ce qui reste à faire.
-
+- Pas de sous-agents sauf demande explicite. 
+- Les tests se lancent avec `npm run check`.
 ## État actuel
 Phase 0 terminée (grille, caméra, pose de tuiles, déploiement). En cours : phase 1, prototype jouable de l'ère 1.
 Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le recopier ici).

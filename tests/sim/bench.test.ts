@@ -7,6 +7,8 @@ import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
+import research from '../../data/research.json';
+import researchBalance from '../../data/balance/research.json';
 import { DEPOSIT_NONE, TICK_MS, TILE_BELT, TILE_EMPTY, TILE_MACHINE } from '../../src/core/types';
 import type { Command, GameData, GameDataFiles, WorldState } from '../../src/core/types';
 import {
@@ -25,7 +27,7 @@ import { clone, DATA, fixtureData, handWorld, MACHINE } from '../fixtures/gameDa
 
 const createWorld = () => create(DATA);
 const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
-const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles);
+const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles);
 
 const G = { width: 64, height: 64 };
 

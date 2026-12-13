@@ -1,0 +1,8 @@
+{
+  "scierie": [{ "item": "bois", "count": 20 }],
+  "four": [{ "item": "planche", "count": 40 }],
+  "terre-cuite": [
+    { "item": "brique", "count": 20 },
+    { "item": "charbon-de-bois", "count": 20 }
+  ]
+}

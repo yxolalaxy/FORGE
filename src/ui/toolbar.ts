@@ -11,6 +11,8 @@ import { TOOLBAR_PADDING_PX, TOUCH_TARGET_PX, Z_TOOLBAR } from './layout';
 
 export interface ToolbarHandle {
   getTool(): BuildTool;
+  /** Machines verrouillées (F1.4) : bouton grisé, un appui ne les choisit pas. */
+  setLocked(ids: readonly MachineId[]): void;
   destroy(): void;
 }
 
@@ -60,6 +62,7 @@ export function initToolbar(
   host: HTMLElement,
   data: Readonly<GameData>,
   onToolChange: (tool: BuildTool) => void,
+  onLockedPress: () => void = () => {},
 ): ToolbarHandle {
   let tool: BuildTool = { kind: 'block' };
   /** Orientation mémorisée, conservée quand on change de machine. */
@@ -136,11 +139,16 @@ export function initToolbar(
   const blockButton = makeButton('Bloc', () => select({ kind: 'block' }));
   const beltButton = makeButton('Tapis', () => select({ kind: 'belt', dir }));
 
-  const machineButtons: Array<{ id: MachineId; name: string; button: HTMLButtonElement }> = [];
+  let locked: ReadonlySet<MachineId> = new Set();
+  const machineButtons: Array<{ id: MachineId; name: string; oriented: boolean; button: HTMLButtonElement }> = [];
   for (const def of data.machines) {
     const id = def.id;
-    const button = makeButton(def.name, () => select({ kind: 'machine', machine: id, dir }));
-    machineButtons.push({ id, name: def.name, button });
+    const button = makeButton(def.name, () => {
+      if (locked.has(id)) onLockedPress();
+      else select({ kind: 'machine', machine: id, dir });
+    });
+    // Le labo n'a pas de côté de sortie : ni flèche, ni rotation.
+    machineButtons.push({ id, name: def.name, oriented: def.kind !== 'lab', button });
   }
 
   const rotateButton = makeButton('', () => {
@@ -171,14 +179,20 @@ export function initToolbar(
     for (const m of machineButtons) {
       const active = tool.kind === 'machine' && tool.machine === m.id;
       setPressed(m.button, active);
-      m.button.textContent = active ? `${m.name} ${DIRECTION_ARROWS[dir]}` : m.name;
+      const isLocked = locked.has(m.id);
+      const name = isLocked ? `${m.name} 🔒` : m.name;
+      m.button.textContent = active && m.oriented ? `${name} ${DIRECTION_ARROWS[dir]}` : name;
+      m.button.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+      m.button.style.opacity = isLocked ? '0.55' : '1';
     }
     const arrow = DIRECTION_ARROWS[dir];
     rotateButton.textContent = `Tourner ${arrow}`;
     rotateButton.setAttribute('aria-label', `Tourner (sens vers ${DIRECTION_NAMES[dir]})`);
     // Tourner ne s'applique qu'aux outils machine et Tapis : atténué ailleurs,
     // mais reste pressable pour régler l'orientation à l'avance.
-    rotateButton.style.opacity = tool.kind === 'machine' || tool.kind === 'belt' ? '1' : '0.55';
+    const rotates =
+      tool.kind === 'belt' || machineButtons.some((m) => tool.kind === 'machine' && m.id === tool.machine && m.oriented);
+    rotateButton.style.opacity = rotates ? '1' : '0.55';
   }
 
   refresh();
@@ -186,6 +200,10 @@ export function initToolbar(
 
   return {
     getTool: () => ({ ...tool }),
+    setLocked: (ids) => {
+      locked = new Set(ids);
+      refresh();
+    },
     destroy: () => {
       for (const { el, fn } of listeners) el.removeEventListener('click', fn);
       listeners.length = 0;

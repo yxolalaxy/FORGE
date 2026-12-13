@@ -27,6 +27,7 @@ describe('sim/world — monde minimal', () => {
       nextEntityId: 1,
       beltDirs: new Array(64 * 64).fill(0),
       belts: [],
+      research: { done: 0, delivered: [] },
     });
   });
 
@@ -44,6 +45,7 @@ describe('sim/world — monde minimal', () => {
       nextEntityId: 1,
       beltDirs: new Array(32).fill(0),
       belts: [],
+      research: { done: 0, delivered: [] },
     });
     expect(w.deposits).toHaveLength(32);
   });

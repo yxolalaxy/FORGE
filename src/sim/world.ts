@@ -164,6 +164,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     nextEntityId: 1,
     beltDirs: new Array<number>(width * height).fill(0),
     belts: [],
+    research: { done: 0, delivered: [] },
   };
 }
 
@@ -229,6 +230,8 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
       case 'crafter':
         stepCrafter(m, bal, data);
         break;
+      case 'lab':
+        break; // nourri par les tapis (stepBelts)
       default: {
         const unreachable: never = def.kind;
         void unreachable;

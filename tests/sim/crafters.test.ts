@@ -11,6 +11,8 @@ import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
+import research from '../../data/research.json';
+import researchBalance from '../../data/balance/research.json';
 import { BELT_UNITS_PER_TILE, TILE_MACHINE, TICKS_PER_MINUTE } from '../../src/core/types';
 import type { GameData, GameDataFiles, MachineBalance, MachineState, WorldState } from '../../src/core/types';
 import { applyCommand, buildGameData, checkBelts, step } from '../../src/sim/index';
@@ -52,7 +54,7 @@ function expectRejected(mutate: (f: Record<string, any>) => void, msg: RegExp): 
 }
 
 const REAL_FILES = (): GameDataFiles =>
-  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles;
+  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles;
 
 function placeCrafter(w: WorldState, data: GameData, x: number, y: number, dir: 0 | 1 | 2 | 3, machine = ATELIER): MachineState {
   expect(applyCommand(w, { type: 'placeMachine', machine, x, y, dir }, data)).toEqual({ ok: true });
@@ -267,6 +269,7 @@ describe('sim — chaîne extracteur → tapis → machine → tapis', () => {
     const d = buildGameData(REAL_FILES());
     const w = handWorld({ width: 12, height: 3 }, [{ x: 0, y: 1, k: 1 }]);
     w.depositResources = ['foret'];
+    w.research.done = d.research.length; // scierie débloquée
     expect(applyCommand(w, { type: 'placeMachine', machine: 'extracteur', x: 0, y: 1, dir: 1 }, d)).toEqual({ ok: true });
     placeLine(w, lineCells(1, 1, 1, 3), d);
     placeCrafter(w, d, 4, 1, 1, 'scierie');

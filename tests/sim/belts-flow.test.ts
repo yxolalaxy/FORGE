@@ -11,6 +11,8 @@ import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
+import research from '../../data/research.json';
+import researchBalance from '../../data/balance/research.json';
 import {
   BELT_UNITS_PER_TILE,
   TICKS_PER_MINUTE,
@@ -24,7 +26,7 @@ import { clone, fixtureData, handWorld, lineCells, MACHINE } from '../fixtures/g
 
 const U = BELT_UNITS_PER_TILE;
 const REAL: GameData = buildGameData(
-  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles,
+  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles,
 );
 
 /**

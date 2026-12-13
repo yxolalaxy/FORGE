@@ -25,6 +25,8 @@ import type {
   MachineKind,
   RecipeDef,
   RecipeId,
+  ResearchBalanceTable,
+  ResearchDef,
   ResourceDef,
   ResourceId,
   WorldGenDef,
@@ -34,7 +36,7 @@ const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Familles de machine connues (doit couvrir MachineKind). */
-const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true };
+const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true };
 
 /** Durée maximale d'une recette, en secondes. */
 const MAX_RECIPE_S = 10;
@@ -220,6 +222,7 @@ function validateMachines(
       switch (kind) {
         case 'extractor':
         case 'crafter':
+        case 'lab':
           break;
         default: {
           const unreachable: never = kind;
@@ -342,7 +345,10 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       } else b.inputCapacity = e.inputCapacity;
       if (e.ratePerMin !== undefined) p.add(`${where} : ratePerMin réservé aux extracteurs`);
     }
-    if (!isInt(e.bufferCapacity) || e.bufferCapacity < 1) {
+    if (kind === 'lab') {
+      // Ni tampon ni débit : l'entrée doit être vide.
+      if (Object.keys(e).length > 0) p.add(`${where} : un labo n'a aucun réglage (attendu {})`);
+    } else if (!isInt(e.bufferCapacity) || e.bufferCapacity < 1) {
       p.add(`${where} : bufferCapacity doit être un entier ≥ 1`);
     } else b.bufferCapacity = e.bufferCapacity;
     out[id] = b;
@@ -406,6 +412,54 @@ function validateBeltBalance(p: Problems, raw: unknown): BeltBalance {
   return out;
 }
 
+function validateResearch(p: Problems, raw: unknown, machines: MachineDef[]): ResearchDef[] {
+  const file = 'research.json';
+  const seen = new Set<string>();
+  const known = new Set(machines.map((m) => m.id));
+  const labs = new Set(machines.filter((m) => m.kind === 'lab').map((m) => m.id));
+  const unlocked = new Set<MachineId>();
+  return readArray(p, file, raw).map((rec, i) => {
+    const id = readId(p, `${file}[${i}]`, rec, seen);
+    const where = label(file, i, id);
+    const name = readName(p, where, rec);
+    const unlocks: MachineId[] = [];
+    if (!Array.isArray(rec.unlocks)) {
+      p.add(`${where} : unlocks doit être un tableau de machines`);
+    } else {
+      rec.unlocks.forEach((u: unknown, j) => {
+        const ref = readRef(p, where, `unlocks[${j}]`, u, known, 'machine');
+        if (unlocked.has(ref)) p.add(`${where} : « ${ref} » déjà débloquée`);
+        if (labs.has(ref)) p.add(`${where} : un labo ne peut pas être verrouillé`);
+        unlocked.add(ref);
+        unlocks.push(ref);
+      });
+    }
+    return { id: id ?? '', name, unlocks };
+  });
+}
+
+function validateResearchBalance(
+  p: Problems,
+  raw: unknown,
+  research: ResearchDef[],
+  itemIds: Set<string>,
+): ResearchBalanceTable {
+  const file = 'balance/research.json';
+  const out: ResearchBalanceTable = {};
+  if (!isRecord(raw)) {
+    p.add(`${file} : doit être un objet { researchId: [{ item, count }] }`);
+    return out;
+  }
+  const ids = research.map((r) => r.id).filter((id) => id !== '');
+  for (const key of Object.keys(raw)) {
+    if (!ids.includes(key)) p.add(`${file} : entrée « ${key} » sans recherche correspondante`);
+  }
+  for (const id of ids) {
+    out[id] = readStacks(p, `${file} « ${id} »`, 'coût', raw[id], itemIds);
+  }
+  return out;
+}
+
 /** Valide le contenu brut des fichiers et renvoie un GameData indépendant (copies). */
 export function buildGameData(files: GameDataFiles): GameData {
   const p = new Problems();
@@ -419,17 +473,19 @@ export function buildGameData(files: GameDataFiles): GameData {
   const resourceIds = resources.map((r) => r.id);
   const machines = validateMachines(p, files.machines, eraIds, new Set(resourceIds));
   const recipes = validateRecipes(p, files.recipes, machines, itemIds);
+  const research = validateResearch(p, files.research, machines);
   const balance: BalanceDef = {
     machines: validateMachineBalance(p, files.machineBalance, machines),
     worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== '')),
     belts: validateBeltBalance(p, files.beltBalance),
+    research: validateResearchBalance(p, files.researchBalance, research, itemIds),
   };
   checkCrafterCapacities(p, recipes, balance.machines);
 
   if (p.list.length > 0) {
     throw new Error(`Données de jeu invalides (${p.list.length}) :\n- ${p.list.join('\n- ')}`);
   }
-  return { eras, items, resources, machines, recipes, balance };
+  return { eras, items, resources, machines, recipes, research, balance };
 }
 
 export function findRecipeDef(data: Readonly<GameData>, id: RecipeId): RecipeDef | undefined {

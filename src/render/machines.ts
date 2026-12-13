@@ -58,6 +58,7 @@ interface MachineView {
   readonly root: Container;
   readonly body: Sprite;
   readonly arrow: Graphics;
+  readonly gaugeBack: Sprite;
   readonly gaugeFill: Sprite;
   readonly inputBack: Sprite;
   readonly inputFill: Sprite;
@@ -91,6 +92,8 @@ interface MachineLook {
   color: number;
   capacity: number;
   inputCapacity: number;
+  /** Faux pour le labo : ni flèche de sortie, ni jauge de tampon. */
+  hasOutput: boolean;
 }
 
 export function createMachinesView(
@@ -108,6 +111,7 @@ export function createMachinesView(
       color: parseColor(def.color, MACHINE_FALLBACK_COLOR),
       capacity: data.balance.machines[def.id]?.bufferCapacity ?? 0,
       inputCapacity: def.kind === 'crafter' ? (data.balance.machines[def.id]?.inputCapacity ?? 0) : 0,
+      hasOutput: def.kind !== 'lab',
     });
   }
 
@@ -159,7 +163,7 @@ export function createMachinesView(
     root.addChild(body, arrow, gaugeBack, gaugeFill, inputBack, inputFill);
     layer.addChild(root);
     return {
-      root, body, arrow, gaugeFill, inputBack, inputFill,
+      root, body, arrow, gaugeBack, gaugeFill, inputBack, inputFill,
       id: 0, x: 0, y: 0, capacity: 0, inputCapacity: 0, shownTotal: -1, shownInput: -1, stamp: 0,
     };
   };
@@ -176,6 +180,10 @@ export function createMachinesView(
     v.inputCapacity = look?.inputCapacity ?? 0;
     v.shownTotal = -1;
     v.shownInput = -1;
+    const hasOutput = look?.hasOutput ?? true;
+    v.arrow.visible = hasOutput;
+    v.gaugeBack.visible = hasOutput;
+    v.gaugeFill.visible = hasOutput;
     v.inputBack.visible = v.inputCapacity > 0;
     v.inputFill.visible = v.inputCapacity > 0;
     v.root.position.set(m.x * TILE_SIZE, m.y * TILE_SIZE);

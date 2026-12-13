@@ -38,6 +38,8 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Tracé vide';
     case 'duplicateCell':
       return 'Le tracé repasse sur une case';
+    case 'locked':
+      return 'Verrouillé : termine d’abord la recherche';
     default: {
       const never: never = reason;
       return never;

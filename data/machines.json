@@ -24,5 +24,12 @@
     "era": "artisanat",
     "kind": "crafter",
     "color": "#8c3b2a"
+  },
+  {
+    "id": "labo",
+    "name": "Labo",
+    "era": "artisanat",
+    "kind": "lab",
+    "color": "#3f7cac"
   }
 ]

@@ -44,6 +44,8 @@ export function fixtureFiles(): GameDataFiles {
       ],
     },
     beltBalance: { ...BELTS },
+    research: [],
+    researchBalance: {},
   };
 }
 
@@ -69,6 +71,7 @@ export function fixtureData(
       { id: MACHINE, name: 'Foreuse', era: 'test', kind: 'extractor', extracts: [RES_MINERAI], color: '#cccccc' },
     ],
     recipes: [],
+    research: [],
     balance: {
       machines: { [MACHINE]: { ratePerMin: 60, bufferCapacity: 3, ...balance } },
       worldgen: {
@@ -79,6 +82,7 @@ export function fixtureData(
         ],
       },
       belts: { ...BELTS, ...belts },
+      research: {},
     },
   };
 }
@@ -109,6 +113,7 @@ export function handWorld(
     nextEntityId: 1,
     beltDirs: new Array<number>(n).fill(0),
     belts: [],
+    research: { done: 0, delivered: [] },
   };
 }
 

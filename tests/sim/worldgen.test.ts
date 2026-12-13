@@ -11,12 +11,14 @@ import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
+import research from '../../data/research.json';
+import researchBalance from '../../data/balance/research.json';
 import { DEFAULT_WORLD_SEED, DEPOSIT_NONE, TILE_EMPTY } from '../../src/core/types';
 import type { GameData, GameDataFiles, WorldState } from '../../src/core/types';
 import { buildGameData, createRng, createWorld } from '../../src/sim/index';
 import { clone, DATA } from '../fixtures/gameData';
 
-const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles);
+const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles);
 
 function cheb(x: number, y: number, cx: number, cy: number): number {
   return Math.max(Math.abs(x - cx), Math.abs(y - cy));

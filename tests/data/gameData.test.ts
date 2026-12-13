@@ -11,13 +11,15 @@ import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
+import research from '../../data/research.json';
+import researchBalance from '../../data/balance/research.json';
 import { BELT_UNITS_PER_TILE, DEFAULT_GRID_SIZE, TICKS_PER_MINUTE } from '../../src/core/types';
 import type { GameDataFiles } from '../../src/core/types';
 import { buildGameData, findMachineDef, findResourceDef } from '../../src/sim/index';
 import { clone, fixtureFiles, MACHINE } from '../fixtures/gameData';
 
 const realFiles = (): GameDataFiles =>
-  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles;
+  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance }) as GameDataFiles;
 
 type Raw = Record<string, unknown> & { [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -65,6 +67,10 @@ describe('data — les vrais fichiers de data/', () => {
     for (const m of d.machines) {
       const b = d.balance.machines[m.id];
       expect(b).toBeDefined();
+      if (m.kind === 'lab') {
+        expect(b?.bufferCapacity).toBe(0);
+        continue;
+      }
       expect(b?.bufferCapacity).toBeGreaterThanOrEqual(1);
       if (m.kind === 'crafter') {
         expect(Number.isInteger(b?.inputCapacity)).toBe(true);

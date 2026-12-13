@@ -18,6 +18,7 @@ import {
 } from '../core/types';
 import type { BeltSegment, GameData, ItemId, MachineState, WorldState } from '../core/types';
 import { offerToCrafter } from './crafters';
+import { offerToLab } from './research';
 import { findMachineDef } from './data';
 
 const U = BELT_UNITS_PER_TILE;
@@ -273,9 +274,11 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   const j = (machineIndexOf(world)[o] ?? 0) - 1;
   const m = world.machines[j];
   if (m === undefined) return false;
-  if (machineOutputTile(world, m) === head) return false; // tapis de sortie de la machine
   const def = findMachineDef(data, m.machine);
-  if (def === undefined || def.kind !== 'crafter') return false;
+  if (def === undefined) return false;
+  if (def.kind === 'lab') return offerToLab(world, data, item); // aucun côté de sortie
+  if (def.kind !== 'crafter') return false;
+  if (machineOutputTile(world, m) === head) return false; // tapis de sortie de la machine
   const bal = data.balance.machines[m.machine];
   if (bal === undefined) return false;
   return offerToCrafter(m, item, bal, data);

@@ -17,6 +17,7 @@ import type {
 } from '../core/types';
 import { rebuildBelts } from './belts';
 import { findMachineDef } from './data';
+import { isMachineLocked } from './research';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -53,6 +54,7 @@ export function validatePlaceMachine(
 ): number | CommandRejectReason {
   const def = typeof cmd.machine === 'string' ? findMachineDef(data, cmd.machine) : undefined;
   if (def === undefined) return 'unknownMachine';
+  if (isMachineLocked(world, data, def.id)) return 'locked';
   if (!isDirection(cmd.dir)) return 'invalidDirection';
   const i = tileIndex(world, cmd.x, cmd.y);
   if (typeof i === 'string') return i;
@@ -66,6 +68,7 @@ export function validatePlaceMachine(
       return i;
     }
     case 'crafter':
+    case 'lab':
       return i;
     default: {
       const unreachable: never = def.kind;
