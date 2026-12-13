@@ -3,8 +3,8 @@
  * modifie jamais.
  *
  * Ordre des couches : herbe (motif répété) → sol (eau, terre, minerai, grille)
- * → tapis → objets sur tapis → décor, blocs et machines (triés en profondeur)
- * → aperçu → vue énergie (grisé, câbles, réseaux ; masquée en temps normal). La caméra est en pixels de grille ; la projection est appliquée
+ * → mer de l'île → tapis → objets sur tapis → décor, blocs et machines (triés
+ * en profondeur) → brouillard et pas de tir → aperçu → vue énergie (grisé, câbles, réseaux ; masquée en temps normal). La caméra est en pixels de grille ; la projection est appliquée
  * ici (./iso.ts).
  *
  * N'importe que des types/constantes de ../core/types (ni src/input, ni src/sim).
@@ -15,6 +15,7 @@ import {
   type BeltPreview,
   type Camera,
   type GameData,
+  type IslandQuery,
   type PowerQuery,
   type TerrainQuery,
   type WorldState,
@@ -26,6 +27,7 @@ import { createBeltsView } from './belts';
 import { createBeltTextures } from './beltTextures';
 import { createEnergyView, type EnergyMode } from './energy';
 import { gridX, gridY, isoX, isoY } from './iso';
+import { createIslandView } from './island';
 import { createMachinesView } from './machines';
 import { createSceneryView } from './scenery';
 import { loadSprites, SPRITE_SCALE, type SpriteLooks } from './sprites';
@@ -58,6 +60,8 @@ export async function initRenderer(
   terrain: TerrainQuery,
   looks: Readonly<SpriteLooks>,
   power: PowerQuery,
+  /** Île en parcelles (mer, brouillard) ; null : carte sans île. */
+  island: IslandQuery | null = null,
 ): Promise<RendererHandle> {
   const app = new Application();
   await app.init({
@@ -94,7 +98,8 @@ export async function initRenderer(
   const worldLayer = new Container({ isRenderGroup: true });
   const objects = new Container({ sortableChildren: true });
   const beltTextures = createBeltTextures(app.renderer);
-  const scenery = createSceneryView(world, data, terrain, sprites, looks, objects);
+  const scenery = createSceneryView(world, data, terrain, sprites, looks, objects, island);
+  const islandView = island ? createIslandView(world, island, app.renderer) : null;
   const tiles = createTilesView(world, objects);
   const machines = createMachinesView(world, data, sprites, looks, objects);
   const belts = createBeltsView(world, sprites);
@@ -102,7 +107,11 @@ export async function initRenderer(
   const beltItems = createBeltItemsView(world, data, belts, beltTextures, sprites);
   const beltPreview = createBeltPreviewView(world.grid, sprites);
   const energy = createEnergyView(world, data, power);
-  worldLayer.addChild(scenery.ground, belts.layer, beltItems.layer, objects, beltPreview.layer, energy.layer);
+  worldLayer.addChild(scenery.ground);
+  if (islandView) worldLayer.addChild(islandView.sea);
+  worldLayer.addChild(belts.layer, beltItems.layer, objects);
+  if (islandView) worldLayer.addChild(islandView.fog);
+  worldLayer.addChild(beltPreview.layer, energy.layer);
   app.stage.addChild(grass, worldLayer);
 
   let camera: Camera | null = null;
@@ -125,6 +134,7 @@ export async function initRenderer(
     const halfW = width / 2 / zoom;
     const halfH = height / 2 / zoom;
     scenery.setView(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
+    islandView?.setView(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
     energy.setView(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
     // Objets sur tapis : rectangle de grille englobant l'écran.
     const corners = [
@@ -143,6 +153,7 @@ export async function initRenderer(
   // belts.sync() précède beltItems.update() : segments et côtés d'entrée concordent.
   const syncView = (): void => {
     scenery.sync();
+    islandView?.sync();
     tiles.sync();
     belts.sync();
     beltMarks.sync();
@@ -182,6 +193,7 @@ export async function initRenderer(
       machines.destroy();
       tiles.destroy();
       scenery.destroy();
+      islandView?.destroy();
       beltItems.destroy();
       beltMarks.destroy();
       belts.destroy();

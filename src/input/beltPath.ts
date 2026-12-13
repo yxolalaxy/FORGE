@@ -9,16 +9,19 @@
 import { NATURE_NONE, TILE_BELT, TILE_EMPTY } from '../core/types';
 import type { BeltCell, Direction, TileCoord, WorldState } from '../core/types';
 
-/** Vrai si la case est dans la grille et vide ou déjà tapis. */
+/** Vrai si la case est dans la grille, constructible, et vide ou déjà tapis. */
 export function isBeltPlaceable(
   world: Readonly<WorldState>,
   x: number,
   y: number,
   natureAt?: NatureAt,
+  /** Cases constructibles (île : parcelles défrichées) ; défaut : toutes. */
+  buildable?: (x: number, y: number) => boolean,
 ): boolean {
   const { width, height } = world.grid;
   if (!Number.isInteger(x) || !Number.isInteger(y)) return false;
   if (x < 0 || y < 0 || x >= width || y >= height) return false;
+  if (buildable && !buildable(x, y)) return false;
   const kind = world.tiles[y * width + x] ?? TILE_EMPTY;
   if (kind === TILE_EMPTY) return !natureAt || natureAt(x, y) === NATURE_NONE;
   return kind === TILE_BELT;

@@ -47,6 +47,9 @@ export class FakeElement {
   click(): void {
     for (const fn of [...(this.listeners.get('click') ?? [])]) fn();
   }
+  dispatch(type: string): void {
+    for (const fn of [...(this.listeners.get(type) ?? [])]) fn();
+  }
   listenerCount(): number {
     let n = 0;
     for (const s of this.listeners.values()) n += s.size;

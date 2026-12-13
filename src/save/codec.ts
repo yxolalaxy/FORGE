@@ -6,7 +6,7 @@
  * Champs ajoutés après F1.5 (même SAVE_VERSION) : absents, ils prennent leur
  * valeur de partie neuve (`withDefaults`) ; présents, ils sont vérifiés.
  */
-import { BELT_SPLITTER, LEGACY_RESEARCH_ORDER, MAX_MACHINE_SIZE, POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
+import { BELT_SPLITTER, LEGACY_RESEARCH_ORDER, MAX_MACHINE_SIZE, PARCEL_STATES, POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
 import type { Camera, ResearchState, SaveFile, WorldState } from '../core/types';
 import { checkBelts, createMarket, rebuildBelts } from '../sim/index';
 
@@ -141,6 +141,17 @@ function migrateOrders(o: unknown): void {
   delete o.offer;
 }
 
+/** Île : origine dans la grille et un état connu par parcelle. */
+function isIsland(v: unknown, width: number, height: number): boolean {
+  return (
+    isObj(v) &&
+    isInt(v.x, 0, width - 1) &&
+    isInt(v.y, 0, height - 1) &&
+    isArrayOf(v.parcels, (s) => (PARCEL_STATES as readonly unknown[]).includes(s)) &&
+    v.parcels.length > 0
+  );
+}
+
 function isWorld(w: unknown): w is WorldState {
   if (!isObj(w) || !isObj(w.grid)) return false;
   const { width, height } = w.grid;
@@ -182,6 +193,7 @@ function isWorld(w: unknown): w is WorldState {
   if (w.pieces !== undefined && !(isObj(w.pieces) && Object.values(w.pieces).every((n) => isInt(n)))) return false;
   if (w.pieceRng !== undefined && !isInt(w.pieceRng, 0, 0xffffffff)) return false;
   if (w.admin !== undefined && !(isObj(w.admin) && typeof w.admin.unlimitedPower === 'boolean')) return false;
+  if (w.island !== undefined && !isIsland(w.island, width, height)) return false;
   // Simple compteur d'affichage : illisible, il repart de zéro sans perdre la partie.
   const isCounts = (v: unknown): boolean => isObj(v) && Object.values(v).every((n) => isInt(n));
   if (w.stats !== undefined && !(isObj(w.stats) && isCounts(w.stats.made) && isCounts(w.stats.used))) delete w.stats;

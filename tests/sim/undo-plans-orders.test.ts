@@ -74,6 +74,10 @@ describe('stockage', () => {
     expect(world.gold).toBe(gold - 300);
     expect(capacityOf(data.balance.machines.entrepot!, world.machines[0]!.level)).toBe(180);
     expect(world.pieces?.rivet).toBe(94); // 2 puis 4 rivets
+    run({ type: 'removeTile', x: 2, y: 2 });
+    expect(world.pieces?.rivet).toBe(97); // la moitié revient
+    expect(run({ type: 'undo' })).toBe(true);
+    expect(world.pieces?.rivet).toBe(94);
   });
 
   it('refuse sans assez de pièces, et l’annulation les rend', () => {

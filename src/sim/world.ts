@@ -35,6 +35,7 @@ import { createMarket, stepMarket } from './market';
 import { stepNews } from './news';
 import { extractableResource } from './terrain';
 import { stepOrders } from './orders';
+import { createIslandState, islandLayout } from './island';
 
 export { generateDeposits };
 
@@ -47,6 +48,11 @@ export interface CreateWorldOptions {
   admin?: boolean;
   /** Solde initial à la place du capital des données (bancs d'essai). */
   gold?: number;
+  /**
+   * Île en parcelles (data/ile.json) sur une carte naturelle : mer, brouillard,
+   * construction limitée aux parcelles défrichées. Ignoré sans île dans les données.
+   */
+  island?: boolean;
 }
 
 /**
@@ -62,8 +68,11 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
   const admin = options.admin ? { admin: { unlimitedPower: false } } : {};
   const gold = options.gold ?? data.balance.economy.startingGold;
   if (options.natural) {
+    const layout = options.island ? islandLayout(data) : undefined;
+    const island = layout ? createIslandState(layout, size) : undefined;
     return {
       ...admin,
+      ...(island ? { island } : {}),
       tick: 0,
       grid: { width, height },
       tiles: {},

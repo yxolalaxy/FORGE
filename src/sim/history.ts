@@ -77,6 +77,8 @@ export function changeSince(before: Readonly<Snapshot>, world: Readonly<WorldSta
 /** Défait un changement (mutation) ; renvoie la raison du refus, ou null. */
 export function revert(world: WorldState, change: Readonly<Change>): CommandRejectReason | null {
   if (world.gold + change.gold < 0) return 'notEnoughGold';
+  // Pièces rendues par une démolition puis dépensées : impossible de les reprendre.
+  if (Object.entries(change.pieces).some(([id, n]) => (world.pieces?.[id] ?? 0) + n < 0)) return 'notEnoughPieces';
   world.gold += change.gold;
   for (const [id, n] of Object.entries(change.pieces)) {
     const inventory = (world.pieces ??= {});

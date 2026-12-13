@@ -7,6 +7,17 @@ import type { Direction, TileCoord } from './grid';
 // Commandes
 // ---------------------------------------------------------------------------
 
+// Île (ile.md, étape 4) : dans un monde qui a `island`, toute commande qui pose
+// ou détruit quelque chose (tuile, machine sur toute son emprise, tapis,
+// splitter, souterrain sur toute sa longueur, câble, démolition, plan) est
+// refusée hors des parcelles défrichées : 'sea' (mer, hors de l'île) ou
+// 'notCleared' (parcelle cachée ou seulement repérée). Ce contrôle suit
+// immédiatement 'invalidCoord' / 'outOfBounds' de la case fautive (pour les
+// cases cachées entre les bouts d'un souterrain : après ses autres contrôles).
+// Une zone de démolition et un retrait de câbles ignorent les cases hors des
+// parcelles défrichées ; s'il n'y reste rien à retirer et qu'une case était
+// dehors, le refus est 'sea' ou 'notCleared' plutôt que 'empty'.
+
 //
 // Une commande est du JSON pur (rejouable, sauvegardable dans un replay).
 // Elle est appliquée par `applyCommand(world, cmd)` (src/sim/), qui renvoie
@@ -229,6 +240,14 @@ export interface AdminSetPowerCommand {
 }
 
 /**
+ * Admin : défriche toutes les parcelles de terre de l'île.
+ * Refus : 'adminDisabled', 'empty' (monde sans île ou déjà tout défriché).
+ */
+export interface AdminClearIslandCommand {
+  type: 'adminClearIsland';
+}
+
+/**
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
  */
@@ -295,7 +314,8 @@ export type Command =
   | AdminAddGoldCommand
   | AdminUnlockResearchCommand
   | AdminSetPowerCommand
-  | AdminOrderCommand;
+  | AdminOrderCommand
+  | AdminClearIslandCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =
@@ -335,7 +355,10 @@ export type CommandRejectReason =
   | 'invalidAmount'
   // Annulation et commandes clients
   | 'nothingToUndo'
-  | 'noOrder';
+  | 'noOrder'
+  // Île : hors des parcelles défrichées
+  | 'sea'
+  | 'notCleared';
 
 /** Résultat explicite de `applyCommand`. */
 export type CommandResult =

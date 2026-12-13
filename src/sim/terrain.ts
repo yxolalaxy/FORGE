@@ -18,6 +18,7 @@ import {
 import type { GameData, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
+import { isSeaTile } from './island';
 
 interface Chunk {
   deposits: number[];
@@ -221,6 +222,8 @@ export function extractableResource(
 export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number {
   const { width, height } = world.grid;
   if (!world.natural || x < 0 || y < 0 || x >= width || y >= height) return NATURE_NONE;
+  // Autour de l'île et dans ses parcelles de mer : de l'eau, permanente.
+  if (isSeaTile(world, data, x, y)) return NATURE_WATER;
   if (world.cleared?.[y * width + x]) return NATURE_NONE;
   const clear = data.balance.worldgen.nature?.clearRadius ?? 0;
   if (Math.max(Math.abs(x - Math.floor(width / 2)), Math.abs(y - Math.floor(height / 2))) <= clear) return NATURE_NONE;

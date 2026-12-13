@@ -91,6 +91,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/{news,progress}.ts — nouvelles du marché (stepNews) ; palier d'avancement (tierFor)
 - src/ui/orders.ts — initOrders ; src/ui/undo.ts — initUndoButton
 - src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
+- src/sim/island.ts — parcelles de l'île : buildIsland, zone constructible (défrichée)
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
 - src/save/codec.ts — encodeSave, decodeSave
@@ -99,6 +100,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/input/camera.ts — caméra pure : pan, zoom, bornage, conversions écran/monde/tuile
 - src/input/beltPath.ts — tracé : extendBeltPath, beltCellsFromPath, isBeltPlaceable
 - src/render/index.ts — initRenderer (ordre des couches, caméra, alpha)
+- src/render/island.ts — mer, brouillard, indices, silhouette du pas de tir
 - src/render/tiles.ts — createTilesView
 - src/render/scenery.ts — sol et décor par blocs visibles ; src/render/iso.ts — projection 2:1
 - src/render/sprites.ts — chargement des images (public/assets, correspondances dans data/sprites.json)
@@ -125,6 +127,6 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
 - tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone, MARKET), belts.ts (aides tapis), realData.ts (realFiles : vrais data/)
-- tests/sim/ — {admin,iron,storage-area,belts-commands,belts-flow,belts-segments,bench,cables,commands,crafters,determinism,economy,energy,footprint,levels,market,news-orders,production,research,runner,sources,splitter-tunnel,terrain,undo-plans-orders,world,worldgen}.test
+- tests/sim/ — {admin,iron,storage-area,belts-commands,belts-flow,belts-segments,bench,cables,commands,crafters,determinism,economy,energy,footprint,island,levels,market,news-orders,production,research,runner,sources,splitter-tunnel,terrain,undo-plans-orders,world,worldgen}.test
 - tests/{input,render}/ — {beltPath,cables,camera,controller}.test ; belts.test
 - tests/{ui,save}/ — {energy,energyView,feedback,market,research,researchTree,toolbar}.test, fakeDom.ts ; save.test

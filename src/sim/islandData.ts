@@ -86,11 +86,28 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
   const file = 'ile.json';
   const e = rec(raw);
   const taille = int(e.taille);
-  const out: IslandDef = { graine: int(e.graine), taille, tailleParcelle: int(e.tailleParcelle), anneaux: [], speciales: [] };
+  const sea = rec(e.mer);
+  const out: IslandDef = {
+    graine: int(e.graine),
+    taille,
+    tailleParcelle: int(e.tailleParcelle),
+    mer: { chance: typeof sea.chance === 'number' ? sea.chance : NaN },
+    icones: {},
+    anneaux: [],
+    speciales: [],
+  };
   if (Number.isNaN(out.graine)) p.add(`${file} : graine entière attendue`);
   if (!(taille >= 3 && taille % 2 === 1)) p.add(`${file} : taille : entier impair ≥ 3 attendu`);
   if (!(out.tailleParcelle >= 1)) p.add(`${file} : tailleParcelle : entier ≥ 1 attendu`);
   if (!Array.isArray(e.anneaux) || !Array.isArray(e.speciales)) p.add(`${file} : listes anneaux et speciales attendues`);
+  if (!(out.mer.chance >= 0 && out.mer.chance < 1)) p.add(`${file} : mer.chance : nombre entre 0 (inclus) et 1 (exclu) attendu`);
+  for (const [key, icon] of Object.entries(rec(e.icones))) {
+    const known = key === 'defaut' || (SPECIAL_PARCEL_TYPES as readonly string[]).includes(key) || refs.resources.has(key);
+    if (!known) p.add(`${file} : icones : clé inconnue « ${key} »`);
+    else if (typeof icon !== 'string' || icon === '') p.add(`${file} : icones : « ${key} » : texte attendu`);
+    else out.icones[key] = icon;
+  }
+  if (out.icones.defaut === undefined) p.add(`${file} : icones : « defaut » attendu`);
 
   const pieceIds = new Set(pieces.map((x) => x.id));
   const rings = new Set<number>();

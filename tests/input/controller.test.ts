@@ -958,3 +958,24 @@ describe('input/index — caméra restaurée (F1.5)', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('input/index — vue bornée à l’île', () => {
+  it('le centre de la vue reste dans `bounds`, même pour une caméra restaurée', () => {
+    vi.stubGlobal('document', new FakeTarget());
+    vi.stubGlobal('window', new FakeTarget());
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => (cb(), 0));
+    const target = new FakeCanvas();
+    const h = initInput(
+      target as unknown as HTMLCanvasElement,
+      handWorld({ width: 64, height: 64 }),
+      () => {},
+      () => {},
+      undefined,
+      { x: 0, y: 63 * TILE_SIZE, zoom: 1 },
+      { bounds: { x: 10, y: 20, width: 12, height: 12 } },
+    );
+    expect(h.getCamera()).toEqual({ x: 10 * TILE_SIZE, y: 32 * TILE_SIZE, zoom: 1 });
+    h.destroy();
+    vi.unstubAllGlobals();
+  });
+});

@@ -171,11 +171,15 @@ describe('ui/toolbar — prix', () => {
     const bar = initToolbar(host as unknown as HTMLElement, DATA, () => {});
     const button = host.all().find((e) => /^Foreuse/.test(e.textContent))!;
     bar.setPrices({ [MACHINE]: 1500 }, 2000);
+    expect(button.textContent).toBe('Foreuse');
+    button.dispatch('pointerenter');
     expect(button.textContent).toBe('Foreuse\n' + formatGold(1500));
     const color = button.style.color;
     bar.setPrices({ [MACHINE]: 1500 }, 10);
     expect(button.style.color).not.toBe(color);
     bar.setPrices({ [MACHINE]: 0 }, 0);
     expect(button.textContent).toBe('Foreuse\ngratuit');
+    button.dispatch('pointerleave');
+    expect(button.textContent).toBe('Foreuse');
   });
 });

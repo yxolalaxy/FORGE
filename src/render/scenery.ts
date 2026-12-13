@@ -4,6 +4,8 @@
  * - sol particulier (eau, terre, minerai) dans `ground` ;
  * - décor et arbres des forêts dans `objects` (couche triée en profondeur).
  * Une case occupée ou nettoyée masque son décor (relu quand `revision` change).
+ * Île : rien n'est créé en mer ni sous une parcelle cachée (brouillard opaque,
+ * ./island.ts) ; les blocs sont refaits quand l'état d'une parcelle change.
  */
 import { Container, Graphics, type Sprite } from 'pixi.js';
 import {
@@ -19,6 +21,8 @@ import {
   TILE_EMPTY,
   TILE_SIZE,
   type GameData,
+  type IslandQuery,
+  type ParcelState,
   type TerrainQuery,
   type WorldState,
 } from '../core/types';
@@ -68,8 +72,17 @@ export function createSceneryView(
   sprites: SpriteSet,
   looks: Readonly<SpriteLooks>,
   objects: Container,
+  island: IslandQuery | null = null,
 ): SceneryView {
   const { width, height } = world.grid;
+  /** États des parcelles lus à la dernière construction des blocs. */
+  const parcelStates: ParcelState[] = island ? island.layout.parcels.map((_, i) => island.stateOf(i)) : [];
+  /** Case sans rien à dessiner : mer, ou parcelle cachée sous le brouillard opaque. */
+  const skipped = (x: number, y: number): boolean => {
+    if (!island) return false;
+    const p = island.parcelAt(x, y);
+    return p < 0 || island.layout.parcels[p]!.mer || parcelStates[p] === 'cachee';
+  };
   const ground = new Container();
   const chunks = new Map<number, Chunk>();
   const chunkCols = Math.ceil(width / CHUNK);
@@ -102,8 +115,11 @@ export function createSceneryView(
     const y0 = cy * CHUNK;
     const x1 = Math.min(width, x0 + CHUNK);
     const y1 = Math.min(height, y0 + CHUNK);
+    let drawn = false;
     for (let y = y0; y < y1; y += 1) {
       for (let x = x0; x < x1; x += 1) {
+        if (skipped(x, y)) continue;
+        drawn = true;
         const deposit = terrain.depositAt(x, y);
         const nature = terrain.natureAt(x, y);
         let name: SpriteName | undefined;
@@ -129,6 +145,10 @@ export function createSceneryView(
         chunk.decor.push(decor);
       }
     }
+    if (!drawn) {
+      ground.addChild(chunk.ground);
+      return chunk;
+    }
     // Lignes de la grille du bloc.
     const lines = new Graphics();
     for (let x = x0; x <= x1; x += 1) {
@@ -152,7 +172,9 @@ export function createSceneryView(
     chunk.ground.destroy({ children: true });
   };
 
+  let view: readonly [number, number, number, number] | null = null;
   const setView = (minX: number, minY: number, maxX: number, maxY: number): void => {
+    view = [minX, minY, maxX, maxY];
     // Cases couvertes par les quatre coins de l'écran (grille = losange).
     const gx = (px: number, py: number): number => Math.floor((py + px / 2) / TILE_SIZE);
     const gy = (px: number, py: number): number => Math.floor((py - px / 2) / TILE_SIZE);
@@ -187,6 +209,20 @@ export function createSceneryView(
   const sync = (): void => {
     if (world.revision === lastRevision) return;
     lastRevision = world.revision;
+    // Une parcelle sort du brouillard (ou y entre) : blocs refaits.
+    let changed = false;
+    for (let i = 0; i < parcelStates.length; i += 1) {
+      const state = island!.stateOf(i);
+      if (state === parcelStates[i]) continue;
+      parcelStates[i] = state;
+      changed = true;
+    }
+    if (changed) {
+      for (const chunk of chunks.values()) drop(chunk);
+      chunks.clear();
+      if (view) setView(...view);
+      return;
+    }
     for (const chunk of chunks.values()) {
       for (const d of chunk.decor) {
         // L'eau reste sous un objet posé : seule sa disparition compte.

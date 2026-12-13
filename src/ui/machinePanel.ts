@@ -3,7 +3,7 @@
  * d'amélioration. Lit le monde sans l'écrire : émet `upgradeMachine`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { capacityOf, expandCost, expandPieces, machineCovers } from '../core/types';
+import { capacityOf, expandCost, expandPieces, refundPieces, machineCovers } from '../core/types';
 import type { Command, GameData, MachineState, PieceCost, WorldState } from '../core/types';
 import { TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK } from './layout';
 import { formatGold } from './market';
@@ -94,7 +94,10 @@ export function machineSheet(
     lines.push(def.renewable ? 'En continu, sans combustible' : `Combustible : ${fuels ?? 'bois ou charbon de bois'}`);
   }
   const refund = Math.floor((m.paid ?? 0) / 2);
-  lines.push(`Démolir rend ${formatGold(refund)}`);
+  const back = Object.entries(bal ? refundPieces(bal, level) : {})
+    .map(([id, n]) => ` · ${n} ${data.pieces?.find((p) => p.id === id)?.icone ?? id}`)
+    .join('');
+  lines.push(`Démolir rend ${formatGold(refund)}${back}`);
   const rotatable = def?.kind === 'extractor' || def?.kind === 'crafter' || def?.kind === 'storage';
   if (bal?.expand) {
     const cost = expandCost(bal.expand, level);

@@ -1,0 +1,241 @@
+/**
+ * Domaine rendu : île en parcelles (ile.md, étape 4).
+ * - `sea` : la mer, dessinée une fois en aplats (autour de l'île et parcelles
+ *   de mer), au-dessus du sol et sous les constructions ;
+ * - `fog` : un sprite de brouillard par parcelle de terre non défrichée
+ *   (opaque si cachée, voilé avec l'icône d'indice si repérée), puis la
+ *   silhouette du pas de tir, au-dessus de tout le décor.
+ * Les sprites hors écran sont masqués (`setView`) ; les états ne sont relus
+ * que quand `revision` change. Lit le monde, ne le modifie jamais.
+ */
+import { Container, Graphics, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
+import { TILE_SIZE, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
+import { isoX, isoY } from './iso';
+
+const SEA_COLOR = 0x2d6f9c;
+const SHORE_COLOR = 0xbfe3f2;
+const SHORE_ALPHA = 0.55;
+const FOG_COLOR = 0xcfd5dc;
+/** Voile d'une parcelle repérée : on devine le terrain dessous. */
+const SPOTTED_ALPHA = 0.6;
+/** Léger débord des sprites : pas de jour entre deux parcelles cachées. */
+const FOG_OVERLAP = 1.02;
+/** Opaque : des formes qui se chevauchent ne doivent pas foncer. */
+const SILHOUETTE_COLOR = 0x1d2330;
+/** Côté de l'icône d'indice, en cases. */
+const ICON_TILES = 3;
+/** Texture de brouillard (losange 2:1) avant mise à l'échelle. */
+const FOG_TEXTURE_W = 256;
+
+export interface IslandView {
+  /** Mer : entre le sol et les tapis. */
+  readonly sea: Container;
+  /** Brouillard et pas de tir : au-dessus des constructions et du décor. */
+  readonly fog: Container;
+  /** Rectangle visible en pixels écran monde (projetés). */
+  setView(minX: number, minY: number, maxX: number, maxY: number): void;
+  sync(): void;
+  destroy(): void;
+}
+
+/** Losange iso d'un rectangle de cases [x0, x1[ × [y0, y1[ (pixels écran monde). */
+function diamond(x0: number, y0: number, x1: number, y1: number): number[] {
+  const t = TILE_SIZE;
+  return [
+    isoX(x0 * t, y0 * t), isoY(x0 * t, y0 * t),
+    isoX(x1 * t, y0 * t), isoY(x1 * t, y0 * t),
+    isoX(x1 * t, y1 * t), isoY(x1 * t, y1 * t),
+    isoX(x0 * t, y1 * t), isoY(x0 * t, y1 * t),
+  ];
+}
+
+function fogTexture(renderer: Renderer): Texture {
+  const w = FOG_TEXTURE_W;
+  const h = w / 2;
+  const g = new Graphics();
+  g.poly([w / 2, 0, w, h / 2, w / 2, h, 0, h / 2]).fill(0xffffff);
+  // Quelques nappes plus sombres, à l'intérieur du losange : un brouillard, pas un aplat.
+  for (const [x, y, r] of [[0.38, 0.45, 0.13], [0.6, 0.55, 0.16], [0.5, 0.35, 0.1], [0.45, 0.65, 0.09]] as const) {
+    g.ellipse(x * w, y * h, r * w, r * h).fill({ color: 0xe6e9ed, alpha: 0.8 });
+  }
+  const texture = renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, w, h), antialias: true });
+  g.destroy();
+  return texture;
+}
+
+function iconTexture(renderer: Renderer, icon: string): Texture {
+  const text = new Text({ text: icon, style: { fontSize: 96, fontFamily: 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif' } });
+  const texture = renderer.generateTexture({ target: text, antialias: true });
+  text.destroy();
+  return texture;
+}
+
+/** Silhouette d'un pas de tir (tour et fusée), base au point (0, 0), en cases. */
+function launchSilhouette(): Graphics {
+  const u = TILE_SIZE;
+  const g = new Graphics();
+  const fill = SILHOUETTE_COLOR;
+  // Socle : losange de 6 × 6 cases centré sur la base.
+  g.poly(diamond(-3, -3, 3, 3)).fill(fill);
+  // Tour de lancement et ses deux bras.
+  g.rect(-6 * u, -24 * u, 2 * u, 24 * u);
+  g.rect(-4 * u, -18 * u, 2.8 * u, 0.7 * u);
+  g.rect(-4 * u, -10 * u, 2.8 * u, 0.7 * u);
+  // Fusée : corps, coiffe, ailerons.
+  g.rect(-1.2 * u, -20 * u, 2.4 * u, 18 * u);
+  g.poly([-1.2 * u, -20 * u, 1.2 * u, -20 * u, 0, -25 * u]);
+  g.poly([-1.2 * u, -6 * u, -1.2 * u, -2 * u, -3 * u, -1 * u]);
+  g.poly([1.2 * u, -6 * u, 1.2 * u, -2 * u, 3 * u, -1 * u]);
+  g.fill(fill);
+  return g;
+}
+
+export function createIslandView(world: Readonly<WorldState>, island: IslandQuery, renderer: Renderer): IslandView {
+  const { layout, originX: ox, originY: oy } = island;
+  const n = layout.taille;
+  const t = layout.tailleParcelle;
+  const side = n * t;
+  const sea = new Container();
+  const fog = new Container();
+
+  // --- Mer : quatre bandes autour de l'île, les parcelles de mer, l'écume. ---
+  const margin = Math.max(world.grid.width, world.grid.height);
+  const water = new Graphics();
+  for (const [x0, y0, x1, y1] of [
+    [ox - margin, oy - margin, ox + side + margin, oy],
+    [ox - margin, oy + side, ox + side + margin, oy + side + margin],
+    [ox - margin, oy, ox, oy + side],
+    [ox + side, oy, ox + side + margin, oy + side],
+  ] as const) {
+    water.poly(diamond(x0, y0, x1, y1));
+  }
+  const isSea = (px: number, py: number): boolean =>
+    px < 0 || py < 0 || px >= n || py >= n || layout.parcels[py * n + px]!.mer;
+  for (const p of layout.parcels) {
+    if (p.mer) water.poly(diamond(ox + p.x * t, oy + p.y * t, ox + (p.x + 1) * t, oy + (p.y + 1) * t));
+  }
+  water.fill(SEA_COLOR);
+  // Écume : chaque bord entre une parcelle de terre et la mer.
+  const shore = new Graphics();
+  const edge = (ax: number, ay: number, bx: number, by: number): void => {
+    shore.moveTo(isoX(ax * TILE_SIZE, ay * TILE_SIZE), isoY(ax * TILE_SIZE, ay * TILE_SIZE));
+    shore.lineTo(isoX(bx * TILE_SIZE, by * TILE_SIZE), isoY(bx * TILE_SIZE, by * TILE_SIZE));
+  };
+  for (const p of layout.parcels) {
+    if (p.mer) continue;
+    const x0 = ox + p.x * t;
+    const y0 = oy + p.y * t;
+    if (isSea(p.x, p.y - 1)) edge(x0, y0, x0 + t, y0);
+    if (isSea(p.x + 1, p.y)) edge(x0 + t, y0, x0 + t, y0 + t);
+    if (isSea(p.x, p.y + 1)) edge(x0, y0 + t, x0 + t, y0 + t);
+    if (isSea(p.x - 1, p.y)) edge(x0, y0, x0, y0 + t);
+  }
+  shore.stroke({ width: TILE_SIZE / 4, color: SHORE_COLOR, alpha: SHORE_ALPHA });
+  sea.addChild(water, shore);
+
+  // --- Brouillard : un sprite par parcelle de terre (masqué une fois défrichée). ---
+  const fogTex = fogTexture(renderer);
+  const icons = new Map<string, Texture>();
+  interface FogParcel {
+    index: number;
+    veil: Sprite;
+    icon: Sprite | null;
+    /** Boîte englobante (pixels écran monde). */
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+  }
+  const parcels: FogParcel[] = [];
+  const iconSize = ICON_TILES * TILE_SIZE;
+  for (const p of layout.parcels) {
+    if (p.mer) continue;
+    const x0 = ox + p.x * t;
+    const y0 = oy + p.y * t;
+    const cx = isoX((x0 + t / 2) * TILE_SIZE, (y0 + t / 2) * TILE_SIZE);
+    const cy = isoY((x0 + t / 2) * TILE_SIZE, (y0 + t / 2) * TILE_SIZE);
+    const w = 2 * t * TILE_SIZE;
+    const h = t * TILE_SIZE;
+    const veil = new Sprite(fogTex);
+    veil.anchor.set(0.5);
+    veil.position.set(cx, cy);
+    veil.width = w * FOG_OVERLAP;
+    veil.height = h * FOG_OVERLAP;
+    veil.tint = FOG_COLOR;
+    fog.addChild(veil);
+    parcels.push({ index: p.y * n + p.x, veil, icon: null, minX: cx - w / 2, minY: cy - h / 2, maxX: cx + w / 2, maxY: cy + h / 2 });
+  }
+  // Icônes après tous les voiles : jamais recouvertes par une parcelle voisine.
+  for (const f of parcels) {
+    const p = layout.parcels[f.index]!;
+    if (p.icone === '') continue;
+    let tex = icons.get(p.icone);
+    if (tex === undefined) {
+      tex = iconTexture(renderer, p.icone);
+      icons.set(p.icone, tex);
+    }
+    const icon = new Sprite(tex);
+    icon.anchor.set(0.5);
+    icon.position.copyFrom(f.veil.position);
+    icon.scale.set(iconSize / Math.max(tex.width, tex.height));
+    fog.addChild(icon);
+    f.icon = icon;
+  }
+
+  // --- Pas de tir : silhouette au centre de sa parcelle, au-dessus du brouillard. ---
+  const launch = layout.parcels[layout.pasDeTir];
+  const silhouette = launchSilhouette();
+  if (launch) {
+    const x = ox + launch.x * t + t / 2;
+    const y = oy + launch.y * t + t / 2;
+    silhouette.position.set(isoX(x * TILE_SIZE, y * TILE_SIZE), isoY(x * TILE_SIZE, y * TILE_SIZE));
+    fog.addChild(silhouette);
+  } else silhouette.visible = false;
+
+  // --- États et culling. ---
+  const states: ParcelState[] = parcels.map((f) => island.stateOf(f.index));
+  const onScreen: boolean[] = parcels.map(() => true);
+  const show = (k: number): void => {
+    const f = parcels[k]!;
+    const state = states[k];
+    f.veil.visible = onScreen[k]! && state !== 'defrichee';
+    f.veil.alpha = state === 'reperee' ? SPOTTED_ALPHA : 1;
+    if (f.icon) f.icon.visible = onScreen[k]! && state === 'reperee';
+  };
+  const readStates = (): void => {
+    for (let k = 0; k < parcels.length; k += 1) {
+      const s = island.stateOf(parcels[k]!.index);
+      if (s === states[k]) continue;
+      states[k] = s;
+      show(k);
+    }
+  };
+  for (let k = 0; k < parcels.length; k += 1) show(k);
+  let lastRevision = world.revision;
+
+  return {
+    sea,
+    fog,
+    setView(minX, minY, maxX, maxY): void {
+      for (let k = 0; k < parcels.length; k += 1) {
+        const f = parcels[k]!;
+        const visible = f.maxX >= minX && f.minX <= maxX && f.maxY >= minY && f.minY <= maxY;
+        if (visible === onScreen[k]) continue;
+        onScreen[k] = visible;
+        show(k);
+      }
+    },
+    sync(): void {
+      if (world.revision === lastRevision) return;
+      lastRevision = world.revision;
+      readStates();
+    },
+    destroy(): void {
+      sea.destroy({ children: true });
+      fog.destroy({ children: true });
+      fogTex.destroy(true);
+      for (const tex of icons.values()) tex.destroy(true);
+      icons.clear();
+    },
+  };
+}

@@ -74,6 +74,10 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Rien à annuler';
     case 'noOrder':
       return 'Cette commande n’est plus là';
+    case 'sea':
+      return 'On ne construit pas en mer';
+    case 'notCleared':
+      return 'Parcelle pas encore défrichée';
     default: {
       const never: never = reason;
       return never;

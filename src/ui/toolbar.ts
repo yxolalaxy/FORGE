@@ -35,7 +35,10 @@ export interface ToolbarHandle {
   setVisible(visible: boolean): void;
   /** Machines verrouillées (F1.4) : bouton grisé, un appui ne les choisit pas. */
   setLocked(ids: readonly MachineId[]): void;
-  /** Prix affiché sous chaque machine (0 : gratuit) ; en rouge si le solde `gold` ne suffit pas. */
+  /**
+   * Prix de chaque machine (0 : gratuit), affiché au survol et sur l'outil
+   * choisi ; bouton en rouge si le solde `gold` ne suffit pas.
+   */
   setPrices(prices: Readonly<Record<MachineId, number>>, gold: number): void;
   destroy(): void;
 }
@@ -177,7 +180,13 @@ export function initToolbar(
     usage.push(key);
   };
 
-  const listeners: Array<{ el: HTMLElement; fn: () => void }> = [];
+  const listeners: Array<{ el: HTMLElement; type: string; fn: () => void }> = [];
+  const listen = (el: HTMLElement, type: string, fn: () => void): void => {
+    el.addEventListener(type, fn);
+    listeners.push({ el, type, fn });
+  };
+  /** Bouton sous le pointeur (souris, ou doigt posé) : il montre son prix. */
+  let hovered: HTMLElement | null = null;
   const makeButton = (parent: HTMLElement, onPress: () => void): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -200,8 +209,16 @@ export function initToolbar(
       textAlign: 'center',
       cursor: 'pointer',
     } satisfies Partial<CSSStyleDeclaration>);
-    b.addEventListener('click', onPress);
-    listeners.push({ el: b, fn: onPress });
+    listen(b, 'click', onPress);
+    listen(b, 'pointerenter', () => {
+      hovered = b;
+      refresh();
+    });
+    listen(b, 'pointerleave', () => {
+      if (hovered !== b) return;
+      hovered = null;
+      refresh();
+    });
     parent.appendChild(b);
     return b;
   };
@@ -222,7 +239,7 @@ export function initToolbar(
     const isLocked = e.lock !== null && locked.has(e.lock);
     const price = e.machine === null ? undefined : prices[e.machine];
     const arrow = active && e.oriented ? ` ${DIRECTION_ARROWS[dir]}` : '';
-    const tag = price === undefined ? '' : `\n${price === 0 ? 'gratuit' : formatGold(price)}`;
+    const tag = price === undefined || !(active || b === hovered) ? '' : `\n${price === 0 ? 'gratuit' : formatGold(price)}`;
     b.textContent = `${e.name}${isLocked ? ' 🔒' : ''}${arrow}${tag}`;
     setIcon(b, e.key);
     if (price !== undefined && price > balance) b.style.color = COLOR_TOO_EXPENSIVE;
@@ -415,7 +432,7 @@ export function initToolbar(
       refresh();
     },
     destroy: () => {
-      for (const { el, fn } of listeners) el.removeEventListener('click', fn);
+      for (const { el, type, fn } of listeners) el.removeEventListener(type, fn);
       listeners.length = 0;
       menu.remove();
       variants.remove();

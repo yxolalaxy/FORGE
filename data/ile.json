@@ -2,6 +2,21 @@
   "graine": 1969,
   "taille": 15,
   "tailleParcelle": 12,
+  "mer": { "chance": 0.35 },
+  "icones": {
+    "defaut": "❔",
+    "depart": "⚓",
+    "pasDeTir": "🚀",
+    "ruine": "🏚️",
+    "gisement": "⛏️",
+    "pnj": "🧑",
+    "riviere": "💧",
+    "foret": "🌲",
+    "roche": "🪨",
+    "glaisiere": "🧱",
+    "mine-fer": "⚙️",
+    "mine-cuivre": "🟠"
+  },
   "anneaux": [
     {
       "anneau": 7,

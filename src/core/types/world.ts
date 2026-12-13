@@ -3,6 +3,7 @@ import type { EntityId, ItemId, MachineId, ResearchId, ResourceId } from './base
 import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
 import type { CellMap, GridSize } from './grid';
+import type { IslandState } from './island';
 import type { MachineState } from './machines';
 
 // ---------------------------------------------------------------------------
@@ -261,6 +262,11 @@ export interface WorldState {
   grantedStartingGold?: boolean;
   /** Mode admin ; absent d'une partie normale. */
   admin?: AdminState;
+  /**
+   * Île en parcelles (ile.md, étape 4). Absent (bancs d'essai, petits mondes) :
+   * toute la grille est constructible et il n'y a ni mer ni brouillard.
+   */
+  island?: IslandState;
 }
 
 /** Petit monde non naturel : ses trois grilles sont des tableaux de longueur width · height. */

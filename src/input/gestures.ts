@@ -18,7 +18,7 @@
  * Caméra, outil et aperçu de tracé sont des états de vue locaux, jamais des
  * commandes.
  */
-import { TILE_SIZE } from '../core/types';
+import { NATURE_NONE, TILE_SIZE } from '../core/types';
 import type {
   BeltPreview,
   BuildTool,
@@ -78,9 +78,15 @@ export function initInput(
     onTap,
     onArea,
     keepsDirection,
+    buildable,
+    bounds,
   }: {
     projection?: Projection;
     natureAt?: NatureAt;
+    /** Cases où l'on peut construire (île : parcelles défrichées) ; défaut : partout. */
+    buildable?: (x: number, y: number) => boolean;
+    /** Rectangle (en cases) où reste le centre de la vue (île) ; défaut : la grille. */
+    bounds?: { x: number; y: number; width: number; height: number };
     /** Chaque tap sur une case, après la commande éventuelle (fiches de l'interface). */
     onTap?: (tile: TileCoord, tool: BuildTool) => void;
     /** Zone encadrée avec l'outil Copier. */
@@ -97,7 +103,15 @@ export function initInput(
   });
 
   let viewport = readViewport();
-  let camera = initialCamera ? clampCamera(initialCamera, grid) : centerCamera(grid, viewport, projection);
+  /** Centre de la vue ramené dans `bounds`. */
+  const bound = (c: Camera): Camera => {
+    if (!bounds) return c;
+    const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
+    const x = clamp(c.x, bounds.x * TILE_SIZE, (bounds.x + bounds.width) * TILE_SIZE);
+    const y = clamp(c.y, bounds.y * TILE_SIZE, (bounds.y + bounds.height) * TILE_SIZE);
+    return x === c.x && y === c.y ? c : { x, y, zoom: c.zoom };
+  };
+  let camera = bound(initialCamera ? clampCamera(initialCamera, grid) : centerCamera(grid, viewport, projection));
   /** Tant que le joueur n'a pas bougé la caméra, un redimensionnement recentre. */
   let userMoved = initialCamera !== null;
 
@@ -121,7 +135,7 @@ export function initInput(
     if (rafId === 0) rafId = requestAnimationFrame(flush);
   };
   const setCamera = (next: Camera): void => {
-    camera = next;
+    camera = bound(next);
     scheduleNotify();
   };
 
@@ -181,8 +195,17 @@ export function initInput(
     pinchDist = Math.hypot(b.x - a.x, b.y - a.y);
   };
 
+  /**
+   * Décor vu par un tap : hors des parcelles défrichées (brouillard, mer), un
+   * tap ne cherche pas à retirer le décor ; l'outil s'applique et la
+   * simulation refuse avec un message clair.
+   */
+  const tapNature: NatureAt | undefined = natureAt && buildable
+    ? (x, y) => (buildable(x, y) ? natureAt(x, y) : NATURE_NONE)
+    : natureAt;
+
   const tapTile = (tile: TileCoord): void => {
-    const cmd = commandForTile(tool, world, tile, natureAt);
+    const cmd = commandForTile(tool, world, tile, tapNature);
     if (cmd && !(cmd.type === 'rotate' && keepsDirection?.(tile))) onCommand(cmd);
     onTap?.(tile, tool);
   };
@@ -205,7 +228,7 @@ export function initInput(
   const isCableTool = (): boolean => tool.kind === 'cable' || tool.kind === 'cableErase';
   /** Cases où un tracé peut passer : partout pour un câble, sinon la règle des tapis. */
   const traceable = (x: number, y: number): boolean =>
-    isCableTool() || isBeltPlaceable(world, x, y, natureAt);
+    tool.kind === 'cableErase' || (tool.kind === 'cable' ? (buildable?.(x, y) ?? true) : isBeltPlaceable(world, x, y, natureAt, buildable));
 
   /** Sens du souterrain en cours de tracé, de l'entrée vers la sortie. */
   const tunnelDir = (): 0 | 1 | 2 | 3 => {
@@ -221,7 +244,7 @@ export function initInput(
       onPreview({ cells: [], blocked: null, area: { from: tracePath[0]!, to: tracePath[tracePath.length - 1]! }, ...(tool.kind === 'copy' ? { copy: true } : {}) });
       return;
     }
-    const cmd = commandForTrace(tool, world, tracePath, natureAt);
+    const cmd = commandForTrace(tool, world, tracePath, tapNature);
     const cells = isCableTool() || tool.kind === 'tunnel'
       ? tracePath.map((p) => ({ x: p.x, y: p.y, dir: tool.kind === 'tunnel' ? tunnelDir() : (0 as const) }))
       : cmd && cmd.type === 'placeBelts'
@@ -258,7 +281,9 @@ export function initInput(
     const from = tracePath[0]!;
     const flat = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y);
     const end = flat ? { x: to.x, y: from.y } : { x: from.x, y: to.y };
-    return { path: end.x === from.x && end.y === from.y ? [from] : [from, end], blocked: null };
+    if (end.x === from.x && end.y === from.y) return { path: [from], blocked: null };
+    // Sortie hors des parcelles défrichées : montrée en rouge (la pose sera refusée).
+    return { path: [from, end], blocked: buildable && !buildable(end.x, end.y) ? end : null };
   };
 
   /** Démolition : les deux coins de la zone. */
@@ -285,7 +310,7 @@ export function initInput(
       onArea?.(from, to);
       return;
     }
-    const cmd = commandForTrace(tool, world, tracePath, natureAt);
+    const cmd = commandForTrace(tool, world, tracePath, tapNature);
     if (cmd) onCommand(cmd);
     cancelTrace();
   };

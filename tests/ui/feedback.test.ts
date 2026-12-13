@@ -29,6 +29,7 @@ const ALL: Record<CommandRejectReason, true> = {
   mixedSources: true,
   adminDisabled: true,
   invalidAmount: true, noRotation: true, tunnelShape: true, tunnelTooLong: true, nothingToUndo: true, noOrder: true,
+  sea: true, notCleared: true,
 };
 const REASONS = Object.keys(ALL) as CommandRejectReason[];
 

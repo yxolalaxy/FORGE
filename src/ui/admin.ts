@@ -1,5 +1,5 @@
 /**
- * Panneau du mode admin (`?admin`) : or, recherches, commandes
+ * Panneau du mode admin (`?admin`) : or, recherches, île défrichée, commandes
  * clients, énergie illimitée, vitesse.
  * Replié derrière un bouton, à droite, entre le bandeau du haut et le bouton
  * « Nouvelle partie » : il ne recouvre ni la barre d'outils ni le bloc
@@ -101,6 +101,7 @@ export function initAdminPanel(
     panel.appendChild(button(`+${amount.toLocaleString('fr-FR')} or`, () => emit({ type: 'adminAddGold', amount })));
   }
   panel.appendChild(button('Toutes les recherches', () => emit({ type: 'adminUnlockResearch' })));
+  panel.appendChild(button('Défricher toute l’île', () => emit({ type: 'adminClearIsland' })));
   panel.appendChild(button('Nouvelle commande', () => emit({ type: 'adminOrder', action: 'offer' })));
   panel.appendChild(button('Honorer la commande', () => emit({ type: 'adminOrder', action: 'complete' })));
   const power = button('', () => emit({ type: 'adminSetUnlimitedPower', enabled: !world.admin?.unlimitedPower }));

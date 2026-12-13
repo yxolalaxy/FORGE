@@ -6,6 +6,7 @@
  */
 import type { CommandRejectReason, GameData, MachineId, TileCoord, WorldState } from '../core/types';
 import { findMachineDef } from './data';
+import { islandRefusal } from './island';
 
 /** Appelle `visit` sur les voisines (côtés) de la case `i`. */
 export function forEachNeighbor(i: number, width: number, height: number, visit: (n: number) => void): void {
@@ -59,8 +60,17 @@ export function mixesSources(
   return false;
 }
 
-/** Index des cases d'un tracé, sans doublon, ou la raison du refus. */
-function cableCells(world: Readonly<WorldState>, cells: readonly TileCoord[]): Set<number> | CommandRejectReason {
+/**
+ * Index des cases d'un tracé, sans doublon, ou la raison du refus. `outside`
+ * reçoit la 1re raison « hors des parcelles défrichées » : sans lui, une telle
+ * case refuse le tracé ; avec lui, elle est ignorée (retrait).
+ */
+function cableCells(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  cells: readonly TileCoord[],
+  outside?: { reason: 'sea' | 'notCleared' | null },
+): Set<number> | CommandRejectReason {
   if (!Array.isArray(cells) || cells.length === 0) return 'emptyPath';
   const { width, height } = world.grid;
   const out = new Set<number>();
@@ -69,6 +79,12 @@ function cableCells(world: Readonly<WorldState>, cells: readonly TileCoord[]): S
     const y = c?.y;
     if (!Number.isInteger(x) || !Number.isInteger(y)) return 'invalidCoord';
     if (x < 0 || y < 0 || x >= width || y >= height) return 'outOfBounds';
+    const reason = islandRefusal(world, data, x, y);
+    if (reason !== null) {
+      if (outside === undefined) return reason;
+      outside.reason ??= reason;
+      continue;
+    }
     out.add(y * width + x);
   }
   return out;
@@ -76,7 +92,7 @@ function cableCells(world: Readonly<WorldState>, cells: readonly TileCoord[]): S
 
 /** Pose les câbles (mutation) ; renvoie la raison du refus, ou null. */
 export function placeCables(world: WorldState, data: Readonly<GameData>, cells: readonly TileCoord[]): CommandRejectReason | null {
-  const set = cableCells(world, cells);
+  const set = cableCells(world, data, cells);
   if (typeof set === 'string') return set;
   const added = new Set<number>();
   for (const i of set) if (!world.cables[i]) added.add(i);
@@ -92,7 +108,8 @@ export function placeCables(world: WorldState, data: Readonly<GameData>, cells: 
 
 /** Retire les câbles (mutation) ; renvoie la raison du refus, ou null. */
 export function removeCables(world: WorldState, data: Readonly<GameData>, cells: readonly TileCoord[]): CommandRejectReason | null {
-  const set = cableCells(world, cells);
+  const outside: { reason: 'sea' | 'notCleared' | null } = { reason: null };
+  const set = cableCells(world, data, cells, outside);
   if (typeof set === 'string') return set;
   let removed = 0;
   for (const i of set) {
@@ -100,7 +117,7 @@ export function removeCables(world: WorldState, data: Readonly<GameData>, cells:
     delete world.cables[i];
     removed += 1;
   }
-  if (removed === 0) return 'empty';
+  if (removed === 0) return outside.reason ?? 'empty';
   world.gold += Math.floor((removed * data.balance.economy.cableCost) / 2);
   world.revision += 1;
   return null;

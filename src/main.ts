@@ -41,6 +41,7 @@ import {
   createSimRunner,
   createTerrain,
   createWorld,
+  createIslandQuery,
 } from './sim/index';
 import { ADMIN_SAVE_KEY, createAutosave, encodeSave, loadGame, SAVE_KEY } from './save/index';
 import { openIndexedDbStore } from './save/storage';
@@ -112,12 +113,15 @@ async function main(): Promise<void> {
   const store = benching ? null : openIndexedDbStore();
   const loaded = store ? await loadGame(store, saveKey) : null;
   const saved = loaded?.status === 'loaded' ? loaded.save : null;
-  const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin, ...(benching ? { gold: Number.MAX_SAFE_INTEGER } : {}) });
+  // Les bancs d'essai gardent toute la carte constructible : pas d'île.
+  const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin, island: !benching, ...(benching ? { gold: Number.MAX_SAFE_INTEGER } : {}) });
   if (saved) addMissingResources(world, data);
   const terrain = createTerrain(world, data);
+  const parcels = createIslandQuery(world, data);
+  const islandSide = parcels ? parcels.layout.taille * parcels.layout.tailleParcelle : 0;
 
   const power = createPowerQuery(world, data);
-  const renderer = await initRenderer(host, world, data, terrain, spriteLooks, power);
+  const renderer = await initRenderer(host, world, data, terrain, spriteLooks, power, parcels);
   const feedback = initFeedback(host);
   const runner = createSimRunner(world, data, (cmd, result, tick) => {
     if (result.ok) {
@@ -145,6 +149,9 @@ async function main(): Promise<void> {
     {
       projection: ISO_PROJECTION,
       natureAt: terrain.natureAt,
+      ...(parcels
+        ? { buildable: parcels.buildable, bounds: { x: parcels.originX, y: parcels.originY, width: islandSide, height: islandSide } }
+        : {}),
       keepsDirection: (tile) => isStorage(tile.x, tile.y),
       onArea: (from, to) => {
         const plan = captureBlueprint(world, from, to);

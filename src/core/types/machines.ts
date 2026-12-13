@@ -89,6 +89,21 @@ export function expandPieces(expand: Readonly<StorageExpansion>, level = 1): Pie
   return out;
 }
 
+/**
+ * Pièces rendues à la démolition d'une machine au niveau `level` : la moitié
+ * (arrondie en dessous) de celles payées en améliorations ou agrandissements.
+ */
+export function refundPieces(bal: Readonly<MachineBalance>, level = 1): PieceCost {
+  const paid: PieceCost = {};
+  for (let from = 1; from < level; from += 1) {
+    const cost = bal.expand !== undefined ? expandPieces(bal.expand, from) : (bal.levels?.[from - 1]?.pieces ?? {});
+    for (const [id, n] of Object.entries(cost)) paid[id] = (paid[id] ?? 0) + n;
+  }
+  const out: PieceCost = {};
+  for (const [id, n] of Object.entries(paid)) if (n >= 2) out[id] = Math.floor(n / 2);
+  return out;
+}
+
 export interface MachineState {
   /** Identifiant unique dans le monde (≥ 1, jamais réutilisé). */
   id: EntityId;

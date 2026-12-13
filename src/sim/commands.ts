@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE, refundPieces } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -26,6 +26,7 @@ import { acceptOrder, completeOrder, declineOrder, forceOrder } from './orders';
 import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch } from './research';
 import { extractableResource, natureAt } from './terrain';
+import { clearWholeIsland, islandRefusal } from './island';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -78,6 +79,11 @@ export function validatePlaceMachine(
   const cells = footprint(world, cmd.x, cmd.y, size);
   if (cells === null) return 'outOfBounds';
   const { width } = world.grid;
+  // Toute l'emprise doit être sur des parcelles défrichées.
+  for (const c of cells) {
+    const outside = islandRefusal(world, data, c % width, Math.floor(c / width));
+    if (outside !== null) return outside;
+  }
   for (const c of cells) {
     if ((world.tiles[c] ?? TILE_EMPTY) !== TILE_EMPTY) return 'occupied';
     if (natureAt(world, data, c % width, Math.floor(c / width)) !== NATURE_NONE) return 'occupied';
@@ -143,6 +149,8 @@ export function validatePlaceBelts(
     if (!isDirection(rec.dir)) return 'invalidDirection';
     const i = tileIndex(world, rec.x as number, rec.y as number);
     if (typeof i === 'string') return i;
+    const outside = data ? islandRefusal(world, data, rec.x as number, rec.y as number) : null;
+    if (outside !== null) return outside;
     if (seen.has(i)) return 'duplicateCell';
     seen.add(i);
     const t = world.tiles[i] ?? TILE_EMPTY;
@@ -157,6 +165,8 @@ export function validatePlaceBelts(
 function beltEnd(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number | CommandRejectReason {
   const i = tileIndex(world, x, y);
   if (typeof i === 'string') return i;
+  const outside = islandRefusal(world, data, x, y);
+  if (outside !== null) return outside;
   const t = world.tiles[i] ?? TILE_EMPTY;
   if (t !== TILE_EMPTY && t !== TILE_BELT) return 'occupied';
   return natureAt(world, data, x, y) === NATURE_NONE ? i : 'occupied';
@@ -198,6 +208,11 @@ function demolish(world: WorldState, data: Readonly<GameData>, x: number, y: num
     const m = machineAt(world, x, y);
     if (m !== undefined) {
       world.gold += refundOf(m);
+      const bal = data.balance.machines[m.machine];
+      for (const [id, n] of Object.entries(bal ? refundPieces(bal, m.level) : {})) {
+        const inventory = (world.pieces ??= {});
+        inventory[id] = (inventory[id] ?? 0) + n;
+      }
       for (const c of footprint(world, m.x, m.y, m.size ?? 1) ?? []) world.tiles[c] = TILE_EMPTY;
       world.machines.splice(world.machines.indexOf(m), 1);
     }
@@ -213,6 +228,12 @@ const UNDOABLE: ReadonlySet<Command['type']> = new Set([
   'placeTile', 'removeTile', 'removeArea', 'placeMachine', 'placeBelts', 'placeSplitter', 'placeTunnel',
   'rotate', 'upgradeMachine', 'placeCables', 'removeCables', 'pasteBlueprint',
 ]);
+
+/** Raison du refus si la case (déjà dans la grille) est hors des parcelles défrichées. */
+function outsideReason(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): CommandResult | null {
+  const reason = islandRefusal(world, data, x, y);
+  return reason === null ? null : reject(reason);
+}
 
 /** Applique une commande au monde (mutation en place) et renvoie un résultat explicite. */
 export function applyCommand(world: WorldState, cmd: Command, data: Readonly<GameData>): CommandResult {
@@ -232,6 +253,8 @@ function paste(world: WorldState, data: Readonly<GameData>, cmd: Readonly<PasteB
   for (const p of [...plan.belts, ...plan.splitters, ...plan.tunnels.flatMap((t) => [t.from, t.to])].map(at)) {
     const i = tileIndex(world, p.x, p.y);
     if (typeof i === 'string') return reject(i);
+    const outside = outsideReason(world, data, p.x, p.y);
+    if (outside !== null) return outside;
     if ((world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) return reject('occupied');
   }
   const belts = plan.belts.map(at);
@@ -277,6 +300,8 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
     case 'placeTile': {
       const i = tileIndex(world, cmd.x, cmd.y);
       if (typeof i === 'string') return reject(i);
+      const outside = outsideReason(world, data, cmd.x, cmd.y);
+      if (outside !== null) return outside;
       if ((world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) return reject('occupied');
       if (natureAt(world, data, cmd.x, cmd.y) !== NATURE_NONE) return reject('occupied');
       world.tiles[i] = TILE_BLOCK;
@@ -286,6 +311,8 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
     case 'removeTile': {
       const i = tileIndex(world, cmd.x, cmd.y);
       if (typeof i === 'string') return reject(i);
+      const outside = outsideReason(world, data, cmd.x, cmd.y);
+      if (outside !== null) return outside;
       const t = world.tiles[i] ?? TILE_EMPTY;
       if (t === TILE_EMPTY) {
         const nature = natureAt(world, data, cmd.x, cmd.y);
@@ -304,12 +331,19 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
         if (typeof i === 'string') return reject(i);
       }
       let removed = false;
+      let outside: 'sea' | 'notCleared' | null = null;
       for (let y = Math.min(cmd.from.y, cmd.to.y); y <= Math.max(cmd.from.y, cmd.to.y); y += 1) {
         for (let x = Math.min(cmd.from.x, cmd.to.x); x <= Math.max(cmd.from.x, cmd.to.x); x += 1) {
+          // Hors des parcelles défrichées, la zone ne touche à rien.
+          const reason = islandRefusal(world, data, x, y);
+          if (reason !== null) {
+            outside ??= reason;
+            continue;
+          }
           if (demolish(world, data, x, y)) removed = true;
         }
       }
-      if (!removed) return reject('empty');
+      if (!removed) return reject(outside ?? 'empty');
       world.revision += 1;
       rebuildBelts(world);
       return OK;
@@ -393,6 +427,11 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       if (typeof to === 'string') return reject(to);
       if (world.beltKinds?.[from] || world.beltKinds?.[to]) return reject('occupied');
       const dir = dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0;
+      // Cases cachées comprises : un souterrain ne passe pas sous le brouillard.
+      for (let k = 1; k < length; k += 1) {
+        const outside = outsideReason(world, data, cmd.from.x + Math.sign(dx) * k, cmd.from.y + Math.sign(dy) * k);
+        if (outside !== null) return outside;
+      }
       const kinds = (world.beltKinds ??= {});
       for (const i of [from, to]) {
         world.tiles[i] = TILE_BELT;
@@ -463,6 +502,12 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       if (world.admin === undefined) return reject('adminDisabled');
       const reason = cmd.action === 'complete' ? completeOrder(world, data) : forceOrder(world, data);
       return reason === null ? OK : reject(reason);
+    }
+    case 'adminClearIsland': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      if (!clearWholeIsland(world, data)) return reject('empty');
+      world.revision += 1;
+      return OK;
     }
     case 'adminSetUnlimitedPower': {
       if (world.admin === undefined) return reject('adminDisabled');
