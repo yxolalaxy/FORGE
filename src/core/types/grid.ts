@@ -1,0 +1,98 @@
+/** Contrat partagé — grille, tuiles, gisements, orientation. Voir ./index.ts. */
+
+// ---------------------------------------------------------------------------
+// Grille
+// ---------------------------------------------------------------------------
+
+/** Dimensions de la grille, en tuiles. */
+export interface GridSize {
+  /** Nombre de colonnes (axe x), entier > 0. */
+  width: number;
+  /** Nombre de lignes (axe y), entier > 0. */
+  height: number;
+}
+
+/**
+ * Taille de grille d'une nouvelle partie (F0.2 : 64×64).
+ * La simulation la COPIE dans WorldState.grid ; personne d'autre ne la lit :
+ * le rendu et l'entrée lisent toujours `world.grid`.
+ */
+export const DEFAULT_GRID_SIZE: Readonly<GridSize> = { width: 64, height: 64 };
+
+/**
+ * Coordonnées entières d'une tuile. Origine (0, 0) = coin haut-gauche,
+ * x vers la droite, y vers le bas. Valide si 0 ≤ x < width et 0 ≤ y < height.
+ */
+export interface TileCoord {
+  x: number;
+  y: number;
+}
+
+// ---------------------------------------------------------------------------
+// Tuiles (F0.3)
+// ---------------------------------------------------------------------------
+//
+// Stockage : tableau plat `WorldState.tiles`, ligne par ligne.
+//   index(x, y) = y · grid.width + x      (0 ≤ index < width · height)
+//   x = index mod width, y = floor(index / width)
+// Chaque case contient un TileKind : TILE_EMPTY (0) = vide, > 0 = occupée.
+
+/**
+ * Contenu d'une case (entier ≥ 0) : TILE_EMPTY, TILE_BLOCK, TILE_MACHINE ou
+ * TILE_BELT. Seule la règle « 0 = vide, > 0 = occupée » est garantie
+ * durablement ; d'autres valeurs pourront être ajoutées.
+ */
+export type TileKind = number;
+
+/** Case vide. */
+export const TILE_EMPTY: TileKind = 0;
+
+/** Tuile générique posée par le joueur (F0.3, placeholder de construction). */
+export const TILE_BLOCK: TileKind = 1;
+
+/**
+ * Case occupée par une machine (F1.1). La machine elle-même est décrite dans
+ * `WorldState.machines` (champ x, y) ; la case ne porte que l'occupation.
+ * Toute machine occupe exactement 1 case en F1.1.
+ */
+export const TILE_MACHINE: TileKind = 2;
+
+/**
+ * Case occupée par un tapis (F1.2). Son sens est dans `WorldState.beltDirs`,
+ * ses objets dans le segment de `WorldState.belts` qui contient la case.
+ */
+export const TILE_BELT: TileKind = 3;
+
+// ---------------------------------------------------------------------------
+// Gisements (F1.1)
+// ---------------------------------------------------------------------------
+//
+// Stockage : tableau plat `WorldState.deposits`, même indexation que `tiles`.
+//   deposits[i] = DEPOSIT_NONE (0)  → pas de gisement ;
+//   deposits[i] = k > 0             → gisement de `depositResources[k − 1]`.
+// La palette `depositResources` rend la sauvegarde indépendante de l'ordre de
+// data/resources.json. Les gisements sont générés UNE fois par `createWorld`
+// (graine `seed`), puis immuables : aucune commande ni `step` ne les modifie.
+// Ils sont inépuisables (débit constant ; le hors-ligne se calcule par débits).
+// Un gisement est un sol : une case peut porter un gisement ET une tuile.
+
+/** Pas de gisement sur la case. */
+export const DEPOSIT_NONE = 0;
+
+/** Graine de génération utilisée quand aucune n'est fournie. */
+export const DEFAULT_WORLD_SEED = 1;
+
+// ---------------------------------------------------------------------------
+// Orientation (F1.1)
+// ---------------------------------------------------------------------------
+
+/**
+ * Orientation = côté de sortie (machine) ou sens d'avance (tapis). Sens horaire :
+ * 0 = nord (y − 1), 1 = est (x + 1), 2 = sud (y + 1), 3 = ouest (x − 1).
+ * La case de sortie d'une machine ou d'un tapis en (x, y) est
+ * (x + DIRECTION_DX[dir], y + DIRECTION_DY[dir]). Direction opposée : (dir + 2) % 4.
+ */
+export type Direction = 0 | 1 | 2 | 3;
+
+export const DIRECTION_DX: readonly [number, number, number, number] = [0, 1, 0, -1];
+export const DIRECTION_DY: readonly [number, number, number, number] = [-1, 0, 1, 0];

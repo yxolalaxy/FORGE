@@ -9,7 +9,7 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 - `npm test -- <fichier>` : un seul fichier de test
 
 ## Architecture (à respecter)
-- `src/core/types.ts` : contrat partagé (état du monde, commandes, schémas). Le modifier = le signaler explicitement.
+- `src/core/types/` : contrat partagé (état du monde, commandes, schémas). Le modifier = le signaler explicitement.
 - `src/sim/` : simulation déterministe à pas fixe (20 ticks/s). **Aucun import de PixiJS ni du DOM.**
 - `src/render/` : PixiJS, lit l'état du monde sans jamais le modifier, interpole à 60 i/s.
 - `src/ui/`, `src/input/` : gestes → commandes ; panneaux HTML.
@@ -34,3 +34,44 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 ## État actuel
 Phase 0 terminée (grille, caméra, pose de tuiles, déploiement). En cours : phase 1, prototype jouable de l'ère 1.
 Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le recopier ici).
+
+## Carte du code
+Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à la tâche.
+- src/main.ts — composition : charge data/, sauvegarde, rendu, entrée, UI, boucle
+- src/core/types/ — contrat (importer index) : {base,grid,machines,belts,world,save,view,commands,data}.ts
+- src/sim/index.ts — façade publique de la simulation
+- src/sim/world.ts — createWorld, step, generateDeposits
+- src/sim/runner.ts — createSimRunner (pas fixe), MAX_TICKS_PER_FRAME
+- src/sim/commands.ts — applyCommand, tileIndex, validatePlaceMachine, validatePlaceBelts
+- src/sim/belts.ts — stepBelts, rebuildBelts, checkBelts, machineOutputTile
+- src/sim/crafters.ts — stepCrafter, offerToCrafter, stackCount, addToStacks
+- src/sim/research.ts — isMachineLocked, offerToLab
+- src/sim/data.ts — buildGameData (validation), findMachineDef, findRecipeDef, recipeTicks
+- src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
+- src/sim/rng.ts — createRng, rngInt
+- src/save/index.ts — loadGame, createAutosave, SaveStore
+- src/save/codec.ts — encodeSave, decodeSave
+- src/save/storage.ts — openIndexedDbStore
+- src/input/{index,gestures,commands}.ts — façade ; initInput (DOM) ; commandForTap/Tile/Trace
+- src/input/camera.ts — caméra pure : pan, zoom, bornage, conversions écran/monde/tuile
+- src/input/beltPath.ts — tracé : extendBeltPath, beltCellsFromPath, isBeltPlaceable
+- src/render/index.ts — initRenderer (ordre des couches, caméra, alpha)
+- src/render/tiles.ts — createTilesView
+- src/render/deposits.ts — createDepositsLayer
+- src/render/machines.ts — createMachinesView (corps, flèche, jauges)
+- src/render/belts.ts — createBeltsView
+- src/render/beltItems.ts — createBeltItemsView (objets interpolés)
+- src/render/beltPreview.ts — createBeltPreviewView
+- src/render/beltTextures.ts — createBeltTextures
+- src/render/color.ts — parseColor
+- src/ui/toolbar.ts — initToolbar, rotateDirection, sameTool
+- src/ui/research.ts — initResearchPanel, lockedMachines, researchText
+- src/ui/feedback.ts — initFeedback (showRefusal, showMessage), refusalMessage
+- src/ui/newGame.ts — initNewGame (bouton et confirmation)
+- src/ui/layout.ts — TOUCH_TARGET_PX, TOOLBAR_HEIGHT_PX, Z_TOOLBAR, Z_FEEDBACK
+- src/ui/debug.ts — initDebugOverlay
+- tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
+- tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone), belts.ts (aides tapis)
+- tests/sim/ — {belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,production,research,runner,world,worldgen}.test
+- tests/{input,render}/ — {beltPath,camera,controller}.test ; belts.test
+- tests/{ui,save}/ — {feedback,research,toolbar}.test, fakeDom.ts ; save.test

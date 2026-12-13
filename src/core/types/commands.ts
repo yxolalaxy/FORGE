@@ -1,0 +1,125 @@
+/** Contrat partagé — commandes. Voir ./index.ts. */
+import type { MachineId } from './base';
+import type { BeltCell } from './belts';
+import type { Direction } from './grid';
+
+// ---------------------------------------------------------------------------
+// Commandes
+// ---------------------------------------------------------------------------
+
+//
+// Une commande est du JSON pur (rejouable, sauvegardable dans un replay).
+// Elle est appliquée par `applyCommand(world, cmd)` (src/sim/), qui renvoie
+// toujours un CommandResult explicite ; une commande refusée n'a AUCUN effet
+// sur le monde (ni tiles, ni revision, ni tick).
+
+/** Commande sans effet (toujours acceptée, ne change pas `revision`). */
+export interface NoopCommand {
+  type: 'noop';
+}
+
+/**
+ * Pose une tuile TILE_BLOCK en (x, y).
+ * Refus : 'invalidCoord' (x ou y non entier), 'outOfBounds' (hors grille),
+ * 'occupied' (case déjà occupée).
+ */
+export interface PlaceTileCommand {
+  type: 'placeTile';
+  x: number;
+  y: number;
+}
+
+/**
+ * Démolit ce qui occupe la case (x, y) : tuile TILE_BLOCK, machine (retirée de
+ * `machines`, tampon perdu) ou tapis (F1.2 : beltDirs[i] = 0, les objets
+ * situés sur CETTE case sont perdus, les autres restent sur les segments
+ * recalculés). La case redevient TILE_EMPTY ; le gisement éventuel reste.
+ * Démolir une machine ou un tapis recalcule `belts`.
+ * Refus : 'invalidCoord', 'outOfBounds', 'empty' (case déjà vide).
+ */
+export interface RemoveTileCommand {
+  type: 'removeTile';
+  x: number;
+  y: number;
+}
+
+/**
+ * Pose une machine `machine` en (x, y), sortie vers `dir` (F1.1).
+ * Ordre de validation et refus :
+ *   1. 'unknownMachine'   : `machine` absent des données ;
+ *   1 bis. 'locked'       : (F1.4) machine débloquée par une recherche non terminée ;
+ *   2. 'invalidDirection' : `dir` ∉ {0, 1, 2, 3} ;
+ *   3. 'invalidCoord'     : x ou y non entier ;
+ *   4. 'outOfBounds'      : hors grille ;
+ *   5. 'occupied'         : case non vide ;
+ *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
+ *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine.
+ * Une machine à recette (F1.3) se pose sur toute case vide, gisement ou non.
+ * Si acceptée : tiles[i] = TILE_MACHINE, ajout en fin de `machines` de
+ * { id: nextEntityId, machine, x, y, dir, progress: 0, buffer: [], input: [],
+ * recipe: null },
+ * nextEntityId += 1, revision += 1, puis `belts` recalculé (F1.2 : la sortie
+ * de la machine peut couper un segment).
+ */
+export interface PlaceMachineCommand {
+  type: 'placeMachine';
+  machine: MachineId;
+  x: number;
+  y: number;
+  dir: Direction;
+}
+
+/**
+ * Pose (ou réoriente) un lot de tapis, TOUT OU RIEN (F1.2). Un tracé glissé
+ * = une seule commande. Les cases n'ont pas à être contiguës (blueprints).
+ * Validation, cellule par cellule dans l'ordre du tableau, chaque cellule
+ * passant tous ses contrôles avant la suivante ; la première faute gagne :
+ *   0. 'emptyPath'        : `cells` absent, pas un tableau, ou vide ;
+ *   1. 'invalidDirection' : dir ∉ {0, 1, 2, 3} ;
+ *   2. 'invalidCoord'     : x ou y non entier ;
+ *   3. 'outOfBounds'      : hors grille ;
+ *   4. 'duplicateCell'    : case déjà présente plus tôt dans `cells` ;
+ *   5. 'occupied'         : case ni vide ni tapis (bloc, machine).
+ * Si acceptée : pour chaque cellule, tiles[i] = TILE_BELT, beltDirs[i] = dir
+ * (une case déjà tapis est réorientée, ses objets restent à la même position
+ * dans la case). Si au moins une case a changé : revision += 1 et `belts`
+ * recalculé ; sinon acceptée sans effet (revision inchangée).
+ * Un tapis peut être posé sur un gisement.
+ */
+export interface PlaceBeltsCommand {
+  type: 'placeBelts';
+  cells: BeltCell[];
+}
+
+/**
+ * Union discriminée (champ `type`) de toutes les actions du joueur.
+ * Toute modification du monde passe par une commande.
+ */
+export type Command =
+  | NoopCommand
+  | PlaceTileCommand
+  | RemoveTileCommand
+  | PlaceMachineCommand
+  | PlaceBeltsCommand;
+
+/** Raison d'un refus de commande. */
+export type CommandRejectReason =
+  | 'invalidCoord'
+  | 'outOfBounds'
+  | 'occupied'
+  | 'empty'
+  // F1.1
+  | 'unknownMachine'
+  | 'invalidDirection'
+  | 'noDeposit'
+  | 'wrongDeposit'
+  // F1.2
+  | 'emptyPath'
+  | 'duplicateCell'
+  // F1.4
+  | 'locked';
+
+/** Résultat explicite de `applyCommand`. */
+export type CommandResult =
+  | { ok: true }
+  | { ok: false; reason: CommandRejectReason };

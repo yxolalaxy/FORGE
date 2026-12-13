@@ -5,7 +5,7 @@
  *   node --experimental-strip-types tools/balance/simulate.ts [nbGraines]
  *
  * Lit data/balance/*.json et sort :
- *   1. la validation des valeurs contre les contraintes de src/core/types.ts ;
+ *   1. la validation des valeurs contre les contraintes de src/core/types/ ;
  *   2. la production exacte de chaque extracteur (même arithmétique entière que la sim) ;
  *   3. des statistiques de génération des gisements sur N graines (modèle approché :
  *      l'algorithme réel est dans src/sim/world.ts, ce script ne l'importe pas) ;

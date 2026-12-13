@@ -1,7 +1,7 @@
 /**
  * Garde-fou permanent : la simulation tourne sans écran.
  * - src/sim/** n'importe jamais render, ui, input ni pixi.js ;
- * - src/core/types.ts n'importe rien ;
+ * - src/core/types/ n'importe rien hors de lui-même ;
  * - src/input/** n'importe jamais pixi.js, render ni sim ;
  * - src/input/camera.ts (logique pure) n'importe que ../core/types ;
  * - src/ui/** n'importe jamais pixi.js, render ni sim ;
@@ -17,7 +17,7 @@ const simSources = import.meta.glob('../../src/sim/**/*.ts', {
   eager: true,
 }) as Record<string, string>;
 
-const typesSource = import.meta.glob('../../src/core/types.ts', {
+const typesSource = import.meta.glob('../../src/core/types/*.ts', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -82,12 +82,12 @@ describe('architecture — la simulation tourne sans écran', () => {
     expect(specifiers(source).filter(isForbidden)).toEqual([]);
   });
 
-  it('src/core/types.ts ne contient aucun import', () => {
-    const sources = Object.values(typesSource);
-    expect(sources).toHaveLength(1);
-    const source = sources[0] ?? '';
-    expect(specifiers(source)).toEqual([]);
-    expect(source).not.toMatch(/^\s*import\b/m);
+  it('src/core/types/ contient un index.ts', () => {
+    expect(Object.keys(typesSource).map((p) => p.split('/').pop())).toContain('index.ts');
+  });
+
+  it.each(Object.entries(typesSource))('%s n’importe que des fichiers de src/core/types', (_path, source) => {
+    for (const spec of specifiers(source)) expect(spec).toMatch(/^\.\/[\w-]+$/);
   });
 });
 

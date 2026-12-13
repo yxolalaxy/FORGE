@@ -1,7 +1,7 @@
 /**
  * Logique pure de caméra (F0.2). Aucun DOM, aucun Pixi, aucune horloge.
  * Chaque fonction renvoie une NOUVELLE valeur et ne mute jamais ses arguments.
- * Formules de référence : section « Vue » de src/core/types.ts.
+ * Formules de référence : section « Vue » de src/core/types/view.ts.
  */
 import {
   CAMERA_MAX_ZOOM,

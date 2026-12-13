@@ -1,6 +1,6 @@
 /**
  * FORGE — recherche (F1.4) : livraisons aux labos et verrouillage des machines.
- * Règles : voir `ResearchDef` et `ResearchState` dans src/core/types.ts.
+ * Règles : voir `ResearchDef` et `ResearchState` dans src/core/types/ (data.ts, world.ts).
  *
  * - N'importe que `../core/types` et `./x`.
  * - Arithmétique entière, aucune allocation en régime établi.

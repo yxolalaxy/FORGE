@@ -1,6 +1,6 @@
 /**
  * FORGE — machines à recette (F1.3) : entrée depuis un tapis et cycle de
- * fabrication. Règles : voir `MachineState` dans src/core/types.ts.
+ * fabrication. Règles : voir `MachineState` dans src/core/types/machines.ts.
  *
  * - N'importe que `../core/types` et `./x`.
  * - Arithmétique entière, aucune allocation en régime établi (une pile n'est

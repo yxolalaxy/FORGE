@@ -1,0 +1,86 @@
+/**
+ * Traduction d'un tap ou d'un tracé en commande selon l'outil courant.
+ * Fonctions pures : ni DOM, ni caméra ; `world` est seulement lu.
+ */
+import { TILE_BELT, TILE_BLOCK, TILE_EMPTY } from '../core/types';
+import type { BuildTool, Command, Direction, TileCoord, TileKind, WorldState } from '../core/types';
+import { beltCellsFromPath } from './beltPath';
+
+/**
+ * Matrice outil × case (règle de `BuildTool`, src/core/types/view.ts) :
+ * - block    : vide → placeTile ; TILE_BLOCK → removeTile ; autre (machine) → rien ;
+ * - machine  : vide → placeMachine(machine, dir) ; occupée → rien ;
+ * - belt     : vide → placeBelts([{x, y, tool.dir}]) ; TILE_BELT →
+ *              placeBelts([{x, y, (beltDir + 1) % 4}]) (rotation horaire d'un
+ *              quart ; beltDir absent ou invalide → 0) ; autre → rien ;
+ * - demolish : occupée (bloc, machine ou tapis) → removeTile ; vide → rien.
+ * Pure : renvoie la commande à émettre, ou null.
+ */
+export function commandForTap(
+  tool: Readonly<BuildTool>,
+  kind: TileKind,
+  x: number,
+  y: number,
+  beltDir?: number,
+): Command | null {
+  switch (tool.kind) {
+    case 'block':
+      if (kind === TILE_EMPTY) return { type: 'placeTile', x, y };
+      if (kind === TILE_BLOCK) return { type: 'removeTile', x, y };
+      return null;
+    case 'machine':
+      if (kind !== TILE_EMPTY) return null;
+      return { type: 'placeMachine', machine: tool.machine, x, y, dir: tool.dir };
+    case 'belt': {
+      if (kind === TILE_EMPTY) return { type: 'placeBelts', cells: [{ x, y, dir: tool.dir }] };
+      if (kind !== TILE_BELT) return null;
+      const current = toDirection(beltDir);
+      return { type: 'placeBelts', cells: [{ x, y, dir: ((current + 1) % 4) as Direction }] };
+    }
+    case 'demolish':
+      return kind !== TILE_EMPTY ? { type: 'removeTile', x, y } : null;
+    default: {
+      const never: never = tool;
+      return never;
+    }
+  }
+}
+
+/** Sens valide (0..3) ou 0 par défaut. */
+function toDirection(v: number | undefined): Direction {
+  return v === 0 || v === 1 || v === 2 || v === 3 ? v : 0;
+}
+
+/**
+ * Commande d'un tap court sur `tile` (`commandForTap`). Lit `world.tiles` /
+ * `world.beltDirs` sans les modifier (pas de prédiction : l'effet arrive au
+ * tick suivant).
+ */
+export function commandForTile(
+  tool: Readonly<BuildTool>,
+  world: Readonly<WorldState>,
+  tile: TileCoord,
+): Command | null {
+  const i = tile.y * world.grid.width + tile.x;
+  const kind = world.tiles[i] ?? TILE_EMPTY;
+  const dir = kind === TILE_BELT ? world.beltDirs[i] : undefined;
+  return commandForTap(tool, kind, tile.x, tile.y, dir);
+}
+
+/**
+ * Commande qu'émettrait le relâcher d'un tracé MAINTENANT : source unique pour
+ * l'aperçu et pour le relâcher (l'aperçu montre exactement ce qui sera posé).
+ * ≥ 2 cases → placeBelts du tracé ; 1 case → même effet qu'un tap
+ * (case vide : sens de l'outil ; tapis existant : rotation d'un quart).
+ */
+export function commandForTrace(
+  tool: Readonly<BuildTool>,
+  world: Readonly<WorldState>,
+  path: TileCoord[],
+): Command | null {
+  if (path.length >= 2) {
+    return { type: 'placeBelts', cells: beltCellsFromPath(path, tool.kind === 'belt' ? tool.dir : 0) };
+  }
+  const only = path[0];
+  return only ? commandForTile(tool, world, only) : null;
+}

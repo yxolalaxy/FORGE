@@ -2,7 +2,7 @@
  * FORGE — application des commandes (seul point d'écriture du monde hors `step`).
  *
  * Ordre de validation : voir les commentaires des commandes dans
- * src/core/types.ts. Une commande refusée n'a aucun effet (validation complète
+ * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
 import { DEPOSIT_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';

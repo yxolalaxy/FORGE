@@ -2,7 +2,7 @@
  * FORGE — tapis par segments (F1.2).
  *
  * Voir docs/handoff/f1.2-tapis.md (« Segmentation canonique », « Mouvement »,
- * « Ordre d'un tick ») et la section « Tapis » de src/core/types.ts.
+ * « Ordre d'un tick ») et la section « Tapis » de src/core/types/belts.ts.
  *
  * - N'importe que `../core/types` et `./x` : aucun DOM, horloge, rendu ni JSON.
  * - Arithmétique entière uniquement.
