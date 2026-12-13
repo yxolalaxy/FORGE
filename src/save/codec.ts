@@ -91,6 +91,12 @@ function migrateResearch(r: Obj): ResearchState {
 function withDefaults(w: Obj): void {
   const research = w.research as Obj;
   if (typeof research.done === 'number') w.research = migrateResearch(research);
+  if (w.natural && w.rivers === undefined) {
+    // Sauvegarde d'avant les rivières : aucune ne doit passer sous une construction.
+    const cleared = (w.cleared ??= {}) as Record<string, number>;
+    for (const [i, kind] of Object.entries(w.tiles as Record<string, number>)) if (kind > 0) cleared[i] = 1;
+    w.rivers = true;
+  }
   if (w.gold === undefined) w.gold = 0;
   if (w.market === undefined) w.market = createMarket(w.seed as number);
   if (w.power === undefined) w.power = { capacityKw: 0, demandKw: 0, suppliedKw: 0 };
@@ -108,6 +114,7 @@ function isWorld(w: unknown): w is WorldState {
   if (!isInt(w.tick) || !isInt(w.revision) || !isInt(w.seed) || !isInt(w.nextEntityId, 1)) return false;
   if (!isCells(w.tiles, n, (k) => isInt(k, 0, TILE_BELT))) return false;
   if (w.natural !== undefined && typeof w.natural !== 'boolean') return false;
+  if (w.rivers !== undefined && typeof w.rivers !== 'boolean') return false;
   if (w.cleared !== undefined && !isCells(w.cleared, n, (k) => isInt(k, 0, 1))) return false;
   if (!isArrayOf(w.depositResources, isStr)) return false;
   const resources = w.depositResources.length;

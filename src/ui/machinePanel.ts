@@ -39,6 +39,11 @@ export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameDat
   if (def?.kind === 'extractor' || def?.kind === 'crafter') {
     lines.push(power > 0 ? `Énergie : ${power} kW` : 'Sans énergie');
   }
+  if (def?.kind === 'generator') {
+    const fuels = def.fuels?.map((f) => data.items.find((i) => i.id === f)?.name ?? f).join(', ');
+    lines.push(`Produit ${bal?.outputKw ?? 0} kW`);
+    lines.push(def.renewable ? 'En continu, sans combustible' : `Combustible : ${fuels ?? 'bois ou charbon de bois'}`);
+  }
   const refund = Math.floor((m.paid ?? 0) / 2);
   lines.push(`Démolir rend ${formatGold(refund)}`);
   if (next === undefined) return { text: lines.join('\n'), upgrade: null, ready: false };

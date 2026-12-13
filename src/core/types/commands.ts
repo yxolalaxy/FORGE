@@ -35,7 +35,8 @@ export interface PlaceTileCommand {
  * situés sur CETTE case sont perdus, les autres restent sur les segments
  * recalculés). La case redevient TILE_EMPTY ; le gisement éventuel reste.
  * Démolir une machine ou un tapis recalcule `belts`.
- * Refus : 'invalidCoord', 'outOfBounds', 'empty' (case déjà vide).
+ * Le décor d'une case vide est retiré, sauf l'eau, permanente.
+ * Refus : 'invalidCoord', 'outOfBounds', 'empty' (case déjà vide), 'water'.
  */
 export interface RemoveTileCommand {
   type: 'removeTile';
@@ -54,6 +55,7 @@ export interface RemoveTileCommand {
  *   5. 'occupied'         : case non vide ;
  *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
  *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine ;
+ *   7 bis. 'noWater'      : machine `nearWater` sans case d'eau voisine ;
  *   8. 'notEnoughGold'    : prix (data/balance) supérieur au solde. Exception :
  *      un extracteur sans énergie est offert quand le solde ne suffit pas et
  *      qu'aucun extracteur sans énergie de niveau 1 n'est posé (pas de blocage).
@@ -188,6 +190,9 @@ export type CommandRejectReason =
   | 'noUpgrade'
   | 'notEnoughGold'
   | 'alreadyGranted'
+  // Eau
+  | 'water'
+  | 'noWater'
   // Mode admin
   | 'adminDisabled'
   | 'invalidAmount';

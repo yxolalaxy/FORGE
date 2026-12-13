@@ -6,6 +6,10 @@
   "labo": {"cost": 200},
   "comptoir": {"cost": 0},
   "machine-a-vapeur": {"cost": 2000, "outputKw": 60, "inputCapacity": 5},
+  "roue-a-eau": {"cost": 800, "outputKw": 30},
+  "eolienne": {"cost": 1400, "outputKw": 45},
+  "panneau-solaire": {"cost": 4000, "outputKw": 80},
+  "centrale-charbon": {"cost": 9000, "outputKw": 200, "inputCapacity": 10},
   "extracteur-electrique": {"cost": 900, "ratePerMin": 60, "bufferCapacity": 10, "powerKw": 15, "levels": [{"speed": 2, "cost": 2500, "powerKw": 35}, {"speed": 4, "cost": 7000, "powerKw": 80}]},
   "scierie-electrique": {"cost": 1200, "bufferCapacity": 10, "inputCapacity": 5, "powerKw": 30, "levels": [{"speed": 2, "cost": 3500, "powerKw": 70}, {"speed": 4, "cost": 10000, "powerKw": 160}]}
 }

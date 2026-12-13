@@ -50,8 +50,15 @@ describe('sim/terrain — grande carte', () => {
     expect(a.natureAt(CENTER, CENTER)).toBe(NATURE_NONE);
   });
 
+  it('l’eau bloque la construction et ne se retire pas', () => {
+    const world = newWorld();
+    const { x, y } = find((n) => n === NATURE_WATER);
+    expect(applyCommand(world, { type: 'placeTile', x, y }, DATA)).toEqual({ ok: false, reason: 'occupied' });
+    expect(applyCommand(world, { type: 'removeTile', x, y }, DATA)).toEqual({ ok: false, reason: 'water' });
+    expect(createTerrain(world, DATA).natureAt(x, y)).toBe(NATURE_WATER);
+  });
+
   it.each([
-    ['un lac', (n: number) => n === NATURE_WATER],
     ['un buisson', (n: number) => n !== NATURE_NONE && n !== NATURE_WATER],
   ])('%s bloque la construction jusqu’à son retrait', (_, match) => {
     const world = newWorld();
@@ -67,7 +74,7 @@ describe('sim/terrain — grande carte', () => {
 
   it('la sauvegarde garde les tapis et le décor retiré', () => {
     const world = newWorld();
-    const { x, y } = find((n) => n === NATURE_WATER);
+    const { x, y } = find((n) => n !== NATURE_NONE && n !== NATURE_WATER);
     applyCommand(world, { type: 'removeTile', x, y }, DATA);
     applyCommand(world, { type: 'placeBelts', cells: [{ x: CENTER, y: CENTER, dir: 1 }] }, DATA);
     const loaded = decodeSave(encodeSave(world, { x: 0, y: 0, zoom: 1 }));

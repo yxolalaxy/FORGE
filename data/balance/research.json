@@ -28,5 +28,21 @@
   "niveau-3": [
     { "item": "cagette", "count": 60 },
     { "item": "charbon-de-bois", "count": 80 }
+  ],
+  "roue-a-eau": [
+    { "item": "planche", "count": 40 },
+    { "item": "brique", "count": 20 }
+  ],
+  "eolienne": [
+    { "item": "charbon-de-bois", "count": 40 },
+    { "item": "planche", "count": 60 }
+  ],
+  "centrale-charbon": [
+    { "item": "brique", "count": 100 },
+    { "item": "charbon-de-bois", "count": 80 }
+  ],
+  "solaire": [
+    { "item": "cagette", "count": 40 },
+    { "item": "brique", "count": 60 }
   ]
 }

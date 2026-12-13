@@ -78,6 +78,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
       market: createMarket(seed),
       power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
       natural: true,
+      rivers: true,
       cleared: {},
     };
   }

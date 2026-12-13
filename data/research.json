@@ -7,5 +7,9 @@
   { "id": "vapeur", "name": "Machine à vapeur", "branch": "energie", "symbol": "♨️", "requires": ["terre-cuite"], "unlocks": ["machine-a-vapeur"] },
   { "id": "electricite", "name": "Électricité", "branch": "energie", "symbol": "⚡", "requires": ["vapeur", "usine"], "unlocks": ["extracteur-electrique", "scierie-electrique"] },
   { "id": "niveau-2", "name": "Niveau 2", "branch": "production", "symbol": "⏫", "requires": ["usine", "vapeur"], "unlocks": [], "unlocksLevel": 2 },
-  { "id": "niveau-3", "name": "Niveau 3", "branch": "production", "symbol": "🚀", "requires": ["niveau-2", "electricite"], "unlocks": [], "unlocksLevel": 3 }
+  { "id": "niveau-3", "name": "Niveau 3", "branch": "production", "symbol": "🚀", "requires": ["niveau-2", "electricite"], "unlocks": [], "unlocksLevel": 3 },
+  { "id": "roue-a-eau", "name": "Roue à eau", "branch": "energie", "symbol": "💧", "requires": ["terre-cuite"], "unlocks": ["roue-a-eau"] },
+  { "id": "eolienne", "name": "Éolienne", "branch": "energie", "symbol": "🌬️", "requires": ["roue-a-eau"], "unlocks": ["eolienne"] },
+  { "id": "centrale-charbon", "name": "Centrale à charbon", "branch": "energie", "symbol": "🏭", "requires": ["electricite"], "unlocks": ["centrale-charbon"] },
+  { "id": "solaire", "name": "Solaire", "branch": "energie", "symbol": "☀️", "requires": ["eolienne", "electricite"], "unlocks": ["panneau-solaire"] }
 ]

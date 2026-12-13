@@ -15,7 +15,7 @@ import {
   NATURE_WATER,
   TERRAIN_CHUNK,
 } from '../core/types';
-import type { GameData, NatureGenDef, TerrainQuery, WorldState } from '../core/types';
+import type { GameData, NatureGenDef, RiverGenDef, TerrainQuery, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
 
@@ -72,6 +72,46 @@ function generateNature(def: Readonly<NatureGenDef>, deposits: number[], seed: n
   return nature;
 }
 
+/** Écart latéral maximal d'une rivière de départ, à l'opposé du centre. */
+const START_RIVER_SWAY = 2;
+
+/**
+ * Creuse les rivières d'un bloc (mutation de `nature`). `start` : bloc central,
+ * dont la 1re rivière passe à `startDistance` du centre sans s'en rapprocher.
+ */
+function carveRivers(def: Readonly<RiverGenDef>, nature: Uint8Array, deposits: number[], seed: number, start: boolean): void {
+  const size = TERRAIN_CHUNK;
+  const rng = createRng(seed ^ 0x2545f491);
+  const dig = (x: number, y: number): void => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    const i = y * size + x;
+    if (deposits[i] === DEPOSIT_NONE) nature[i] = NATURE_WATER;
+  };
+  for (let r = 0; r < def.perChunk; r += 1) {
+    const length = def.minLength + rngInt(rng, def.maxLength - def.minLength + 1);
+    const near = start && r === 0;
+    let alongX = rngInt(rng, 2) === 0;
+    let along = rngInt(rng, size);
+    let across = rngInt(rng, size);
+    let outward = 1;
+    if (near) {
+      outward = rngInt(rng, 2) === 0 ? -1 : 1;
+      along = size / 2 - Math.floor(length / 2);
+      across = size / 2 + outward * def.startDistance;
+    }
+    let sway = 0;
+    for (let n = 0; n < length; n += 1, along += 1) {
+      dig(alongX ? along : across, alongX ? across : along);
+      if (rngInt(rng, 3) !== 0) continue;
+      let step = rngInt(rng, 2) === 0 ? -1 : 1;
+      if (near && (sway + step < 0 || sway + step > START_RIVER_SWAY)) step = -step;
+      sway += step;
+      across += near ? step * outward : step;
+      dig(alongX ? along : across, alongX ? across : along);
+    }
+  }
+}
+
 function chunkOf(world: Readonly<WorldState>, data: Readonly<GameData>, cx: number, cy: number): Chunk {
   let cache = caches.get(world);
   if (cache === undefined) {
@@ -89,6 +129,7 @@ function chunkOf(world: Readonly<WorldState>, data: Readonly<GameData>, cx: numb
     const { deposits } = generateDeposits(worldgen, size, seed);
     const def = data.balance.worldgen.nature;
     const nature = def ? generateNature(def, deposits, seed) : new Uint8Array(TERRAIN_CHUNK * TERRAIN_CHUNK);
+    if (def?.river) carveRivers(def.river, nature, deposits, seed, cx === 0 && cy === 0);
     chunk = { deposits, nature };
     cache.set(key, chunk);
   }

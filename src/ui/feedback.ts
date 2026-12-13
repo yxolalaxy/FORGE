@@ -56,6 +56,10 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Pas assez d’or';
     case 'alreadyGranted':
       return 'Capital déjà reçu';
+    case 'water':
+      return 'Rien ne se construit sur l’eau';
+    case 'noWater':
+      return 'Se pose au bord de l’eau';
     case 'adminDisabled':
       return 'Réservé au mode admin';
     case 'invalidAmount':

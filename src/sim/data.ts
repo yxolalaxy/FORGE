@@ -33,6 +33,7 @@ import type {
   ResearchDef,
   ResourceDef,
   ResourceId,
+  RiverGenDef,
   WorldGenDef,
 } from '../core/types';
 import { computeItemValues } from './market';
@@ -198,6 +199,7 @@ function validateMachines(
   raw: unknown,
   eraIds: Set<string>,
   resourceIds: Set<string>,
+  itemIds: Set<string>,
 ): MachineDef[] {
   const file = 'machines.json';
   const seen = new Set<string>();
@@ -213,6 +215,18 @@ function validateMachines(
     else kind = kindRaw as MachineKind;
     const def: MachineDef = { id: id ?? '', name, era, kind };
     if (rec.color !== undefined) def.color = readColor(p, where, rec.color);
+    for (const flag of ['renewable', 'nearWater'] as const) {
+      const v = rec[flag];
+      if (v === undefined) continue;
+      if (typeof v !== 'boolean') p.add(`${where} : ${flag} doit être un booléen`);
+      else def[flag] = v;
+    }
+    if (def.renewable && kind !== 'generator') p.add(`${where} : renewable réservé aux générateurs`);
+    if (rec.fuels !== undefined) {
+      if (kind !== 'generator' || def.renewable) p.add(`${where} : fuels réservé aux générateurs à combustible`);
+      else if (!Array.isArray(rec.fuels) || rec.fuels.length === 0) p.add(`${where} : fuels doit être un tableau non vide d'objets`);
+      else def.fuels = rec.fuels.map((f, j) => readRef(p, where, `fuels[${j}]`, f, itemIds, 'objet'));
+    }
 
     if (kindKnown && kind !== 'extractor' && rec.extracts !== undefined) {
       p.add(`${where} : extracts réservé aux extracteurs`);
@@ -325,6 +339,7 @@ function checkCrafterCapacities(p: Problems, recipes: RecipeDef[], table: Machin
 function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineDef[]): MachineBalanceTable {
   const machineIds = machineDefs.map((m) => m.id).filter((id) => id !== '');
   const kindOf = new Map(machineDefs.map((m) => [m.id, m.kind]));
+  const renewable = new Set(machineDefs.filter((m) => m.renewable).map((m) => m.id));
   const file = 'balance/machines.json';
   const out: MachineBalanceTable = {};
   if (!isRecord(raw)) {
@@ -379,11 +394,15 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
     if (kind !== 'generator' && e.outputKw !== undefined) p.add(`${where} : outputKw réservé aux générateurs`);
     if (kind === 'generator') {
       b.outputKw = 0;
-      b.inputCapacity = 0;
       if (!isInt(e.outputKw) || e.outputKw < 1) p.add(`${where} : outputKw doit être un entier ≥ 1`);
       else b.outputKw = e.outputKw;
-      if (!isInt(e.inputCapacity) || e.inputCapacity < 1) p.add(`${where} : inputCapacity doit être un entier ≥ 1`);
-      else b.inputCapacity = e.inputCapacity;
+      if (renewable.has(id)) {
+        if (e.inputCapacity !== undefined) p.add(`${where} : inputCapacity interdit sur un générateur renouvelable`);
+      } else {
+        b.inputCapacity = 0;
+        if (!isInt(e.inputCapacity) || e.inputCapacity < 1) p.add(`${where} : inputCapacity doit être un entier ≥ 1`);
+        else b.inputCapacity = e.inputCapacity;
+      }
       for (const key of Object.keys(e)) {
         if (key !== 'outputKw' && key !== 'inputCapacity' && key !== 'cost') p.add(`${where} : réglage « ${key} » inconnu pour un générateur`);
       }
@@ -426,6 +445,20 @@ function readLevels(p: Problems, where: string, raw: unknown, base: Readonly<Mac
   });
 }
 
+function readRiver(p: Problems, raw: unknown): RiverGenDef {
+  const where = 'balance/worldgen.json : nature.river';
+  const rec = isRecord(raw) ? raw : {};
+  const read = (key: keyof RiverGenDef, min: number): number => {
+    const v = rec[key];
+    if (isInt(v) && v >= min) return v;
+    p.add(`${where} : ${key} doit être un entier ≥ ${min}`);
+    return min;
+  };
+  const river = { perChunk: read('perChunk', 0), minLength: read('minLength', 1), maxLength: read('maxLength', 1), startDistance: read('startDistance', 0) };
+  if (river.maxLength < river.minLength) p.add(`${where} : minLength > maxLength`);
+  return river;
+}
+
 function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]): WorldGenDef {
   const file = 'balance/worldgen.json';
   const out: WorldGenDef = { startRadius: 0, deposits: [] };
@@ -444,7 +477,7 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
     const keys = ['lakes', 'lakeMinSize', 'lakeMaxSize', 'bushes', 'flowers', 'rocks', 'stumps', 'trees', 'boulders', 'clearRadius'] as const;
     if (!isRecord(n)) p.add(`${file} : nature doit être un objet`);
     else {
-      const nature = {} as Record<(typeof keys)[number], number>;
+      const nature = {} as Record<(typeof keys)[number], number> & { river?: RiverGenDef };
       for (const key of keys) {
         const v = n[key];
         if (!isInt(v) || v < 0) p.add(`${file} : nature.${key} doit être un entier ≥ 0`);
@@ -454,6 +487,7 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
         p.add(`${file} : nature : 1 ≤ lakeMinSize ≤ lakeMaxSize attendu`);
       }
       out.nature = nature;
+      if (n.river !== undefined) nature.river = readRiver(p, n.river);
     }
   }
 
@@ -662,8 +696,13 @@ function validateEnergyBalance(p: Problems, raw: unknown, itemIds: Set<string>, 
       p.add(`${file} : « ${item} » : burnS doit être dans ]0, ${MAX_BURN_S}] et multiple de 1/${TICK_RATE} s`);
     } else out.fuels[item] = s;
   }
-  if (machines.some((m) => m.kind === 'generator') && Object.keys(out.fuels).length === 0) {
-    p.add(`${file} : aucun combustible alors qu'il existe un générateur`);
+  if (machines.some((m) => m.kind === 'generator' && !m.renewable) && Object.keys(out.fuels).length === 0) {
+    p.add(`${file} : aucun combustible alors qu'il existe un générateur à combustible`);
+  }
+  for (const m of machines) {
+    for (const f of m.fuels ?? []) {
+      if (out.fuels[f] === undefined) p.add(`${file} : « ${f} » (${m.id}) n'est pas un combustible`);
+    }
   }
   return out;
 }
@@ -692,7 +731,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   const itemIds = new Set(items.map((e) => e.id));
   const resources = validateResources(p, files.resources, eraIds, itemIds);
   const resourceIds = resources.map((r) => r.id);
-  const machines = validateMachines(p, files.machines, eraIds, new Set(resourceIds));
+  const machines = validateMachines(p, files.machines, eraIds, new Set(resourceIds), itemIds);
   const recipes = validateRecipes(p, files.recipes, machines, itemIds);
   const research = validateResearch(p, files.research, machines);
   const balance: BalanceDef = {

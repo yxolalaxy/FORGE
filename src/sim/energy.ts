@@ -26,9 +26,15 @@ export function fuelEnergy(data: Readonly<GameData>, bal: Readonly<MachineBalanc
   return Math.round(s * TICK_RATE) * (bal.outputKw ?? 0);
 }
 
+/** Vrai si le générateur produit sans combustible (renouvelable : pas d'entrée). */
+function isContinuous(bal: Readonly<MachineBalance>): boolean {
+  return bal.inputCapacity === undefined;
+}
+
 /**
  * Tente de faire entrer `item` dans le générateur `m` (mutation) : accepté si
- * c'est un combustible et que sa pile d'entrée a moins de `inputCapacity` objets.
+ * c'est un de ses combustibles et que sa pile d'entrée a moins de
+ * `inputCapacity` objets.
  */
 export function offerToGenerator(
   m: MachineState,
@@ -37,6 +43,8 @@ export function offerToGenerator(
   data: Readonly<GameData>,
 ): boolean {
   if (data.balance.energy.fuels[item] === undefined) return false;
+  const fuels = findMachineDef(data, m.machine)?.fuels;
+  if (fuels !== undefined && !fuels.includes(item)) return false;
   if (stackCount(m.input, item) >= (bal.inputCapacity ?? 0)) return false;
   addToStacks(m.input, item, 1);
   return true;
@@ -45,12 +53,13 @@ export function offerToGenerator(
 /** Puissance que le générateur peut fournir ce tick (voir POWER_SCALE). */
 export function generatorAvailable(m: Readonly<MachineState>, bal: Readonly<MachineBalance>): number {
   const out = bal.outputKw ?? 0;
-  if (m.progress >= out) return out;
+  if (isContinuous(bal) || m.progress >= out) return out;
   return m.input.length > 0 ? out : m.progress;
 }
 
 /** Prélève `kw` sur le générateur (≤ son disponible), en brûlant un combustible si besoin. */
 function draw(m: MachineState, bal: Readonly<MachineBalance>, data: Readonly<GameData>, kw: number): void {
+  if (isContinuous(bal)) return;
   while (m.progress < kw && m.input.length > 0) {
     const s = m.input[0];
     if (s === undefined) break;

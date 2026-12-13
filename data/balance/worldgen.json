@@ -10,7 +10,8 @@
     "stumps": 10,
     "trees": 45,
     "boulders": 12,
-    "clearRadius": 4
+    "clearRadius": 4,
+    "river": { "perChunk": 1, "minLength": 16, "maxLength": 28, "startDistance": 7 }
   },
   "deposits": [
     { "resource": "foret", "clusters": 7, "minSize": 8, "maxSize": 16 },

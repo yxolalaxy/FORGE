@@ -51,7 +51,7 @@
     "name": "Machine à vapeur",
     "era": "artisanat",
     "kind": "generator",
-    "color": "#5c6b73"
+    "color": "#ff7a45"
   },
   {
     "id": "extracteur-electrique",
@@ -71,5 +71,40 @@
     "era": "artisanat",
     "kind": "crafter",
     "color": "#3c8d7a"
+  },
+  {
+    "id": "roue-a-eau",
+    "name": "Roue à eau",
+    "era": "artisanat",
+    "kind": "generator",
+    "renewable": true,
+    "nearWater": true,
+    "color": "#2f9bff"
+  },
+  {
+    "id": "eolienne",
+    "name": "Éolienne",
+    "era": "artisanat",
+    "kind": "generator",
+    "renewable": true,
+    "color": "#5fe3d0"
+  },
+  {
+    "id": "panneau-solaire",
+    "name": "Panneau solaire",
+    "era": "artisanat",
+    "kind": "generator",
+    "renewable": true,
+    "color": "#ffd21f"
+  },
+  {
+    "id": "centrale-charbon",
+    "name": "Centrale à charbon",
+    "era": "artisanat",
+    "kind": "generator",
+    "fuels": [
+      "charbon-de-bois"
+    ],
+    "color": "#c264ff"
   }
 ]

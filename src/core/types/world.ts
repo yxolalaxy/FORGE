@@ -146,6 +146,12 @@ export interface WorldState {
    * Absent : `deposits` fait foi et il n'y a pas de décor.
    */
   natural?: boolean;
+  /**
+   * Carte naturelle : vrai quand `cleared` protège déjà les constructions des
+   * rivières. Absent d'une sauvegarde d'avant les rivières : le chargement
+   * ajoute à `cleared` toutes les cases occupées, puis met ce drapeau.
+   */
+  rivers?: boolean;
   /** Décor retiré par le joueur (index de case → 1). */
   cleared?: CellMap;
   /**

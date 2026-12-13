@@ -124,7 +124,16 @@ export interface MachineDef {
    * (non vide pour kind 'extractor').
    */
   extracts?: ResourceId[];
-  /** Couleur placeholder "#rrggbb" du corps de la machine. */
+  /** Générateur : produit en continu sans combustible (eau, vent, soleil). */
+  renewable?: boolean;
+  /** Générateur à combustible : combustibles acceptés (absent : tous ceux d'`EnergyBalance`). */
+  fuels?: ItemId[];
+  /** Vrai : se pose seulement sur une case voisine (côté) d'une case d'eau. */
+  nearWater?: boolean;
+  /**
+   * Couleur "#rrggbb" du corps de la machine ; pour un générateur, aussi celle
+   * de son réseau dans la vue énergie.
+   */
   color?: string;
 }
 
@@ -213,6 +222,23 @@ export interface NatureGenDef {
   boulders: number;
   /** Rayon (distance de Chebyshev) laissé libre autour du centre de la carte. */
   clearRadius: number;
+  /** Absent : aucune rivière. */
+  river?: RiverGenDef;
+}
+
+/**
+ * Rivières (cartes naturelles) : bandes d'eau courtes et contournables, tirées
+ * par bloc avec un générateur à part (lacs et décor inchangés). Elles
+ * recouvrent le décor, jamais un gisement.
+ */
+export interface RiverGenDef {
+  /** Rivières par bloc. */
+  perChunk: number;
+  /** Longueur en cases, 1 ≤ minLength ≤ maxLength. */
+  minLength: number;
+  maxLength: number;
+  /** Bloc central : distance entre le centre de la carte et la rivière de départ. */
+  startDistance: number;
 }
 
 /** data/balance/worldgen.json : génération des gisements. */

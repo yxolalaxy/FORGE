@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { DEPOSIT_NONE, NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { DEPOSIT_NONE, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -45,6 +45,14 @@ function isDirection(dir: unknown): boolean {
   return dir === 0 || dir === 1 || dir === 2 || dir === 3;
 }
 
+/** Vrai si une case voisine (côté) de (x, y) est de l'eau. */
+function touchesWater(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): boolean {
+  for (let d = 0; d < 4; d += 1) {
+    if (natureAt(world, data, x + (DIRECTION_DX[d] as number), y + (DIRECTION_DY[d] as number)) === NATURE_WATER) return true;
+  }
+  return false;
+}
+
 /**
  * Valide une pose de machine sans rien modifier ; renvoie l'index de la case
  * ou la raison du refus (ordre de types.ts).
@@ -62,6 +70,7 @@ export function validatePlaceMachine(
   if (typeof i === 'string') return i;
   if ((world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) return 'occupied';
   if (natureAt(world, data, cmd.x, cmd.y) !== NATURE_NONE) return 'occupied';
+  if (def.nearWater && !touchesWater(world, data, cmd.x, cmd.y)) return 'noWater';
   switch (def.kind) {
     case 'extractor': {
       const k = depositAt(world, data, cmd.x, cmd.y);
@@ -137,7 +146,9 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       const t = world.tiles[i] ?? TILE_EMPTY;
       if (t === TILE_EMPTY) {
         // Case vide : retire le décor naturel s'il y en a un.
-        if (natureAt(world, data, cmd.x, cmd.y) === NATURE_NONE) return reject('empty');
+        const nature = natureAt(world, data, cmd.x, cmd.y);
+        if (nature === NATURE_NONE) return reject('empty');
+        if (nature === NATURE_WATER) return reject('water');
         (world.cleared ??= {})[i] = 1;
         world.revision += 1;
         return OK;

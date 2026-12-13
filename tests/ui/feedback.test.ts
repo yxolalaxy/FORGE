@@ -25,6 +25,8 @@ const ALL: Record<CommandRejectReason, true> = {
   noUpgrade: true,
   notEnoughGold: true,
   alreadyGranted: true,
+  water: true,
+  noWater: true,
   adminDisabled: true,
   invalidAmount: true,
 };
