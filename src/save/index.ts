@@ -15,6 +15,8 @@ export interface SaveStore {
 }
 
 export const SAVE_KEY = 'partie';
+/** Partie du mode admin, séparée : la vraie partie n'est alors ni lue ni écrite. */
+export const ADMIN_SAVE_KEY = 'partie-admin';
 /** Préfixe des copies de sauvegardes illisibles. */
 export const BACKUP_PREFIX = 'illisible-';
 
@@ -26,13 +28,13 @@ export type LoadResult =
   /** Stockage en panne : ne rien écrire, pour ne pas écraser une partie existante. */
   | { status: 'unavailable' };
 
-export async function loadGame(store: SaveStore): Promise<LoadResult> {
+export async function loadGame(store: SaveStore, key: string = SAVE_KEY): Promise<LoadResult> {
   try {
-    const text = await store.read(SAVE_KEY);
+    const text = await store.read(key);
     if (text === null) return { status: 'none' };
     const save = decodeSave(text);
     if (save !== null) return { status: 'loaded', save };
-    await store.write(`${BACKUP_PREFIX}${Date.now()}`, text);
+    await store.write(`${BACKUP_PREFIX}${key === SAVE_KEY ? '' : `${key}-`}${Date.now()}`, text);
     return { status: 'corrupt' };
   } catch {
     return { status: 'unavailable' };
@@ -46,7 +48,12 @@ export interface Autosave {
   discard(): Promise<void>;
 }
 
-export function createAutosave(store: SaveStore, snapshot: () => string, onError: () => void): Autosave {
+export function createAutosave(
+  store: SaveStore,
+  snapshot: () => string,
+  onError: () => void,
+  key: string = SAVE_KEY,
+): Autosave {
   let queue: Promise<void> = Promise.resolve();
   let discarded = false;
   return {
@@ -54,12 +61,12 @@ export function createAutosave(store: SaveStore, snapshot: () => string, onError
       if (discarded) return queue;
       // Instantané pris tout de suite ; écritures dans l'ordre des appels.
       const text = snapshot();
-      queue = queue.then(() => store.write(SAVE_KEY, text)).catch(onError);
+      queue = queue.then(() => store.write(key, text)).catch(onError);
       return queue;
     },
     discard() {
       discarded = true;
-      const done = queue.then(() => store.remove(SAVE_KEY));
+      const done = queue.then(() => store.remove(key));
       queue = done.catch(() => {
         discarded = false;
       });

@@ -93,6 +93,26 @@ export interface PlaceBeltsCommand {
 }
 
 /**
+ * Admin : ajoute `amount` or au solde.
+ * Refus : 'adminDisabled' (monde sans `admin`), 'invalidAmount' (pas un entier ≥ 1).
+ */
+export interface AdminAddGoldCommand {
+  type: 'adminAddGold';
+  amount: number;
+}
+
+/** Admin : termine toutes les recherches. Refus : 'adminDisabled'. */
+export interface AdminUnlockResearchCommand {
+  type: 'adminUnlockResearch';
+}
+
+/** Admin : active ou coupe l'énergie illimitée. Refus : 'adminDisabled'. */
+export interface AdminSetPowerCommand {
+  type: 'adminSetUnlimitedPower';
+  enabled: boolean;
+}
+
+/**
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
  */
@@ -101,7 +121,10 @@ export type Command =
   | PlaceTileCommand
   | RemoveTileCommand
   | PlaceMachineCommand
-  | PlaceBeltsCommand;
+  | PlaceBeltsCommand
+  | AdminAddGoldCommand
+  | AdminUnlockResearchCommand
+  | AdminSetPowerCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =
@@ -118,7 +141,10 @@ export type CommandRejectReason =
   | 'emptyPath'
   | 'duplicateCell'
   // F1.4
-  | 'locked';
+  | 'locked'
+  // Mode admin
+  | 'adminDisabled'
+  | 'invalidAmount';
 
 /** Résultat explicite de `applyCommand`. */
 export type CommandResult =

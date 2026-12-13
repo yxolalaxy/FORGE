@@ -191,6 +191,26 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       }
       return OK;
     }
+    case 'adminAddGold': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      if (!Number.isInteger(cmd.amount) || cmd.amount < 1) return reject('invalidAmount');
+      world.gold = Math.min(Number.MAX_SAFE_INTEGER, world.gold + cmd.amount);
+      world.revision += 1;
+      return OK;
+    }
+    case 'adminUnlockResearch': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      world.research.done = data.research.length;
+      world.research.delivered.length = 0;
+      world.revision += 1;
+      return OK;
+    }
+    case 'adminSetUnlimitedPower': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      world.admin.unlimitedPower = cmd.enabled === true;
+      world.revision += 1;
+      return OK;
+    }
     default: {
       const unreachable: never = cmd;
       return unreachable;

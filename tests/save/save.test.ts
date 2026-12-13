@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { GameData, WorldState } from '../../src/core/types';
-import { BACKUP_PREFIX, createAutosave, decodeSave, encodeSave, loadGame, SAVE_KEY } from '../../src/save/index';
+import { ADMIN_SAVE_KEY, BACKUP_PREFIX, createAutosave, decodeSave, encodeSave, loadGame, SAVE_KEY } from '../../src/save/index';
 import type { SaveStore } from '../../src/save/index';
 import { applyCommand, createMarket, createWorld, step } from '../../src/sim/index';
 import { clone, fixtureData, lineCells, MACHINE } from '../fixtures/gameData';
@@ -160,5 +160,21 @@ describe('save — chargement et écriture (F1.5)', () => {
     let errors = 0;
     await createAutosave(store, () => 'x', () => (errors += 1)).save();
     expect(errors).toBe(1);
+  });
+});
+
+describe('save — mode admin', () => {
+  it('lit et écrit sa propre clé, sans toucher la vraie partie', async () => {
+    const d = fixtureData();
+    const store = memoryStore({ [SAVE_KEY]: 'vraie partie' });
+    expect(await loadGame(store, ADMIN_SAVE_KEY)).toEqual({ status: 'none' });
+    const w = createWorld(d, { size: { width: 8, height: 8 }, admin: true });
+    const autosave = createAutosave(store, () => encodeSave(w, CAMERA), () => {}, ADMIN_SAVE_KEY);
+    await autosave.save();
+    const loaded = await loadGame(store, ADMIN_SAVE_KEY);
+    expect(loaded.status === 'loaded' && loaded.save.world.admin).toEqual({ unlimitedPower: false });
+    expect(store.map.get(SAVE_KEY)).toBe('vraie partie');
+    await autosave.discard();
+    expect([...store.map.keys()]).toEqual([SAVE_KEY]);
   });
 });

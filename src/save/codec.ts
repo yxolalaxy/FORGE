@@ -98,6 +98,7 @@ function isWorld(w: unknown): w is WorldState {
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (!isMarketOrAbsent(w.market)) return false;
   if (!isPowerOrAbsent(w.power)) return false;
+  if (w.admin !== undefined && !(isObj(w.admin) && typeof w.admin.unlimitedPower === 'boolean')) return false;
   withDefaults(w);
   // Formes vérifiées : la simulation peut contrôler la cohérence des tapis.
   return checkBelts(w as unknown as WorldState).length === 0;

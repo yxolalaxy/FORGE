@@ -19,6 +19,8 @@ const ALL: Record<CommandRejectReason, true> = {
   emptyPath: true,
   duplicateCell: true,
   locked: true,
+  adminDisabled: true,
+  invalidAmount: true,
 };
 const REASONS = Object.keys(ALL) as CommandRejectReason[];
 

@@ -39,6 +39,8 @@ export interface CreateWorldOptions {
   seed?: number;
   /** Terrain généré à la demande, stockage creux (cartes jouées). */
   natural?: boolean;
+  /** Monde du mode admin : accepte les commandes `admin…`. */
+  admin?: boolean;
 }
 
 /**
@@ -51,8 +53,10 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
   const size = options.size ?? DEFAULT_GRID_SIZE;
   const { width, height } = size;
   const seed = (options.seed ?? DEFAULT_WORLD_SEED) >>> 0;
+  const admin = options.admin ? { admin: { unlimitedPower: false } } : {};
   if (options.natural) {
     return {
+      ...admin,
       tick: 0,
       grid: { width, height },
       tiles: {},
@@ -74,6 +78,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
   }
   const { deposits, depositResources } = generateDeposits(data.balance.worldgen, { width, height }, seed);
   return {
+    ...admin,
     tick: 0,
     grid: { width, height },
     tiles: new Array<number>(width * height).fill(TILE_EMPTY),

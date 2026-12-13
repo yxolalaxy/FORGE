@@ -30,8 +30,9 @@ import {
   createTerrain,
   createWorld,
 } from './sim/index';
-import { createAutosave, encodeSave, loadGame } from './save/index';
+import { ADMIN_SAVE_KEY, createAutosave, encodeSave, loadGame, SAVE_KEY } from './save/index';
 import { openIndexedDbStore } from './save/storage';
+import { initAdminPanel } from './ui/admin';
 import { initDebugOverlay } from './ui/debug';
 import { initFeedback } from './ui/feedback';
 import { initEnergyIndicator } from './ui/energy';
@@ -84,11 +85,15 @@ async function main(): Promise<void> {
   const benchb = readIntParam(params, 'benchb', 1, 0);
   const benching = bench > 0 || benchx > 0 || benchb > 0;
 
+  // `?admin` : partie à part, la vraie sauvegarde n'est ni lue ni écrite.
+  const admin = params.has('admin');
+  const saveKey = admin ? ADMIN_SAVE_KEY : SAVE_KEY;
+
   // Les bancs d'essai ne lisent ni n'écrivent la sauvegarde. `?seed=` ne vaut que pour une partie neuve.
   const store = benching ? null : openIndexedDbStore();
-  const loaded = store ? await loadGame(store) : null;
+  const loaded = store ? await loadGame(store, saveKey) : null;
   const saved = loaded?.status === 'loaded' ? loaded.save : null;
-  const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true });
+  const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin });
   const terrain = createTerrain(world, data);
 
   const renderer = await initRenderer(host, world, data, terrain, spriteLooks);
@@ -117,6 +122,9 @@ async function main(): Promise<void> {
   const researchPanel = initResearchPanel(host, world, data, (done) => toolbar.setLocked(lockedMachines(data, done)));
   const market = initMarket(host, world, data);
   const energy = initEnergyIndicator(market.hud, world, data);
+  const adminPanel = admin
+    ? initAdminPanel(host, world, (cmd) => runner.enqueue(cmd), (speed) => runner.setSpeed(speed))
+    : null;
 
   if (bench > 0) {
     for (const cmd of benchPlaceCommands(world.grid, bench)) runner.enqueue(cmd);
@@ -143,6 +151,7 @@ async function main(): Promise<void> {
       store,
       () => encodeSave(world, input.getCamera()),
       () => feedback.showMessage('Échec de la sauvegarde.'),
+      saveKey,
     );
     // Onglet caché : on ne réécrit pas périodiquement (un autre onglet peut être plus récent).
     setInterval(() => {
@@ -168,6 +177,7 @@ async function main(): Promise<void> {
     researchPanel.update();
     market.update();
     energy.update();
+    adminPanel?.update();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

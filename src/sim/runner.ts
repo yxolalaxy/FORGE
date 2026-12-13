@@ -13,13 +13,20 @@ import { step } from './world';
 
 /** Plafond de rattrapage par appel à `advance` ; l'excédent de temps est jeté. */
 export const MAX_TICKS_PER_FRAME = 5;
+/** Plus grande vitesse acceptée par `setSpeed` (mode admin). */
+export const MAX_SPEED = 20;
 
 export interface SimRunner {
   enqueue(cmd: Command): void;
-  /** Avance de `elapsedMs` (≥ 0) ; renvoie le nombre de ticks exécutés (≤ MAX_TICKS_PER_FRAME). */
+  /** Avance de `elapsedMs` (≥ 0) ; renvoie le nombre de ticks exécutés (≤ MAX_TICKS_PER_FRAME × vitesse). */
   advance(elapsedMs: number): number;
   /** Fraction du prochain tick déjà écoulée, acc / TICK_MS, dans [0, 1). */
   alpha(): number;
+  /**
+   * Multiplie le temps écoulé (entier de 1 à MAX_SPEED, sinon sans effet). Le
+   * pas reste fixe : seul le nombre de ticks par image change.
+   */
+  setSpeed(speed: number): void;
 }
 
 export function createSimRunner(
@@ -33,6 +40,7 @@ export function createSimRunner(
   let queue: Command[] = [];
   let pending: Command[] = [];
   let acc = 0;
+  let speed = 1;
 
   function runTick(): void {
     if (queue.length > 0) {
@@ -55,9 +63,10 @@ export function createSimRunner(
     },
     advance(elapsedMs: number): number {
       if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return 0;
-      acc += elapsedMs;
+      acc += elapsedMs * speed;
+      const max = MAX_TICKS_PER_FRAME * speed;
       let ticks = 0;
-      while (acc >= TICK_MS && ticks < MAX_TICKS_PER_FRAME) {
+      while (acc >= TICK_MS && ticks < max) {
         runTick();
         acc -= TICK_MS;
         ticks += 1;
@@ -68,6 +77,9 @@ export function createSimRunner(
     alpha(): number {
       const a = acc / TICK_MS;
       return a >= 1 ? 0 : a < 0 ? 0 : a;
+    },
+    setSpeed(next: number): void {
+      if (Number.isInteger(next) && next >= 1 && next <= MAX_SPEED) speed = next;
     },
   };
 }

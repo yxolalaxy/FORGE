@@ -124,6 +124,13 @@ export function stepPower(world: WorldState, data: Readonly<GameData>, wantsWork
     const m = ms[gs[k] as number] as MachineState;
     capacity += generatorAvailable(m, data.balance.machines[m.machine] as MachineBalance);
   }
+  if (world.admin?.unlimitedPower) {
+    // Admin : tout est alimenté, les générateurs ne brûlent rien.
+    power.capacityKw = capacity > demand ? capacity : demand;
+    power.demandKw = demand;
+    power.suppliedKw = demand;
+    return POWER_SCALE;
+  }
   const supplied = demand < capacity ? demand : capacity;
   power.capacityKw = capacity;
   power.demandKw = demand;

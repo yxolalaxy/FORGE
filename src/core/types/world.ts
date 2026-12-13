@@ -68,6 +68,15 @@ export interface PowerState {
   suppliedKw: number;
 }
 
+/**
+ * Réglages du mode admin (`?admin`). Présent seulement dans un monde créé en
+ * mode admin : sans lui, les commandes `admin…` sont refusées ('adminDisabled').
+ */
+export interface AdminState {
+  /** Les machines électriques sont toujours alimentées, sans combustible. */
+  unlimitedPower: boolean;
+}
+
 export interface WorldState {
   /** Nombre de ticks écoulés depuis la création de la partie. */
   tick: number;
@@ -137,6 +146,8 @@ export interface WorldState {
   natural?: boolean;
   /** Décor retiré par le joueur (index de case → 1). */
   cleared?: CellMap;
+  /** Mode admin ; absent d'une partie normale. */
+  admin?: AdminState;
 }
 
 /** Petit monde non naturel : ses trois grilles sont des tableaux de longueur width · height. */
