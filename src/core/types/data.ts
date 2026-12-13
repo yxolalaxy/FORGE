@@ -119,6 +119,8 @@ export interface MachineDef {
   era: EraId;
   /** Famille (F1.1). */
   kind: MachineKind;
+  /** Côté de l'emprise carrée en cases (1..MAX_MACHINE_SIZE). Absent = 1. */
+  size?: number;
   /**
    * Extracteur : ressources de gisement sur lesquelles il peut être posé
    * (non vide pour kind 'extractor').

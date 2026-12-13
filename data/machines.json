@@ -4,6 +4,7 @@
     "name": "Extracteur",
     "era": "artisanat",
     "kind": "extractor",
+    "size": 2,
     "extracts": [
       "foret",
       "roche",
@@ -16,6 +17,7 @@
     "name": "Scierie",
     "era": "artisanat",
     "kind": "crafter",
+    "size": 2,
     "color": "#b07a45"
   },
   {
@@ -23,6 +25,7 @@
     "name": "Four",
     "era": "artisanat",
     "kind": "crafter",
+    "size": 2,
     "color": "#8c3b2a"
   },
   {
@@ -30,6 +33,7 @@
     "name": "Labo",
     "era": "artisanat",
     "kind": "lab",
+    "size": 2,
     "color": "#3f7cac"
   },
   {
@@ -37,6 +41,7 @@
     "name": "Usine",
     "era": "artisanat",
     "kind": "crafter",
+    "size": 3,
     "color": "#6b5b95"
   },
   {
@@ -44,6 +49,7 @@
     "name": "Comptoir de vente",
     "era": "artisanat",
     "kind": "seller",
+    "size": 2,
     "color": "#d4af37"
   },
   {
@@ -51,6 +57,7 @@
     "name": "Machine à vapeur",
     "era": "artisanat",
     "kind": "generator",
+    "size": 2,
     "color": "#ff7a45"
   },
   {
@@ -58,6 +65,7 @@
     "name": "Extracteur électrique",
     "era": "artisanat",
     "kind": "extractor",
+    "size": 2,
     "extracts": [
       "foret",
       "roche",
@@ -70,6 +78,7 @@
     "name": "Scierie électrique",
     "era": "artisanat",
     "kind": "crafter",
+    "size": 2,
     "color": "#3c8d7a"
   },
   {
@@ -77,6 +86,7 @@
     "name": "Roue à eau",
     "era": "artisanat",
     "kind": "generator",
+    "size": 2,
     "renewable": true,
     "nearWater": true,
     "color": "#2f9bff"
@@ -94,6 +104,7 @@
     "name": "Panneau solaire",
     "era": "artisanat",
     "kind": "generator",
+    "size": 2,
     "renewable": true,
     "color": "#ffd21f"
   },
@@ -102,6 +113,7 @@
     "name": "Centrale à charbon",
     "era": "artisanat",
     "kind": "generator",
+    "size": 3,
     "fuels": [
       "charbon-de-bois"
     ],

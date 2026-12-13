@@ -7,7 +7,7 @@
  * une seule Error lisible. Aucune valeur par défaut silencieuse. Le GameData
  * renvoyé est fait de copies : aucune référence aux objets d'entrée.
  */
-import { BELT_UNITS_PER_TILE, TICK_RATE, TICKS_PER_MINUTE, RESEARCH_BRANCHES } from '../core/types';
+import { BELT_UNITS_PER_TILE, MAX_MACHINE_SIZE, TICK_RATE, TICKS_PER_MINUTE, RESEARCH_BRANCHES } from '../core/types';
 import type {
   BalanceDef,
   BeltBalance,
@@ -215,6 +215,10 @@ function validateMachines(
     else kind = kindRaw as MachineKind;
     const def: MachineDef = { id: id ?? '', name, era, kind };
     if (rec.color !== undefined) def.color = readColor(p, where, rec.color);
+    if (rec.size !== undefined) {
+      if (!isInt(rec.size) || rec.size < 1 || rec.size > MAX_MACHINE_SIZE) p.add(`${where} : size doit être un entier de 1 à ${MAX_MACHINE_SIZE}`);
+      else def.size = rec.size;
+    }
     for (const flag of ['renewable', 'nearWater'] as const) {
       const v = rec[flag];
       if (v === undefined) continue;

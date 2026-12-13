@@ -70,29 +70,54 @@ export function validatePlaceMachine(
   if (!isDirection(cmd.dir)) return 'invalidDirection';
   const i = tileIndex(world, cmd.x, cmd.y);
   if (typeof i === 'string') return i;
-  if ((world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) return 'occupied';
-  if (natureAt(world, data, cmd.x, cmd.y) !== NATURE_NONE) return 'occupied';
-  if (def.nearWater && !touchesWater(world, data, cmd.x, cmd.y)) return 'noWater';
+  const size = def.size ?? 1;
+  const cells = footprint(world, cmd.x, cmd.y, size);
+  if (cells === null) return 'outOfBounds';
+  const { width } = world.grid;
+  for (const c of cells) {
+    if ((world.tiles[c] ?? TILE_EMPTY) !== TILE_EMPTY) return 'occupied';
+    if (natureAt(world, data, c % width, Math.floor(c / width)) !== NATURE_NONE) return 'occupied';
+  }
+  if (def.nearWater && !cells.some((c) => touchesWater(world, data, c % width, Math.floor(c / width)))) return 'noWater';
   switch (def.kind) {
     case 'extractor': {
-      const k = depositAt(world, data, cmd.x, cmd.y);
-      if (k === DEPOSIT_NONE) return 'noDeposit';
-      const res = world.depositResources[k - 1];
-      if (res === undefined || !(def.extracts ?? []).includes(res)) return 'wrongDeposit';
-      return affordable(world, data, def.id, i);
+      // Une seule case de l'emprise sur un gisement exploitable suffit.
+      let deposit = false;
+      for (const c of cells) {
+        const k = depositAt(world, data, c % width, Math.floor(c / width));
+        if (k === DEPOSIT_NONE) continue;
+        deposit = true;
+        const res = world.depositResources[k - 1];
+        if (res !== undefined && (def.extracts ?? []).includes(res)) return affordable(world, data, def.id, i);
+      }
+      return deposit ? 'wrongDeposit' : 'noDeposit';
     }
     case 'crafter':
     case 'lab':
     case 'seller':
       return affordable(world, data, def.id, i);
-    case 'generator':
-      if (world.cables[i] && mixesSources(world, data, [i], new Set(), { cell: i, machine: def.id })) return 'mixedSources';
+    case 'generator': {
+      for (const c of cells) {
+        if (world.cables[c] && mixesSources(world, data, [c], new Set(), { cells, machine: def.id })) return 'mixedSources';
+      }
       return affordable(world, data, def.id, i);
+    }
     default: {
       const unreachable: never = def.kind;
       return unreachable;
     }
   }
+}
+
+/** Index des cases d'une emprise carrée de coin (x, y), ou null si elle sort de la grille. */
+function footprint(world: Readonly<WorldState>, x: number, y: number, size: number): number[] | null {
+  const { width, height } = world.grid;
+  if (x + size > width || y + size > height) return null;
+  const out: number[] = [];
+  for (let dy = 0; dy < size; dy += 1) {
+    for (let dx = 0; dx < size; dx += 1) out.push((y + dy) * width + x + dx);
+  }
+  return out;
 }
 
 /** Refus faute d'or, vérifié après tous les autres. */
@@ -158,14 +183,11 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         return OK;
       }
       if (t === TILE_MACHINE) {
-        const ms = world.machines;
-        for (let j = 0; j < ms.length; j += 1) {
-          const m = ms[j];
-          if (m !== undefined && m.x === cmd.x && m.y === cmd.y) {
-            world.gold += refundOf(m);
-            ms.splice(j, 1);
-            break;
-          }
+        const m = machineAt(world, cmd.x, cmd.y);
+        if (m !== undefined) {
+          world.gold += refundOf(m);
+          for (const c of footprint(world, m.x, m.y, m.size ?? 1) ?? []) world.tiles[c] = TILE_EMPTY;
+          world.machines.splice(world.machines.indexOf(m), 1);
         }
       }
       world.tiles[i] = TILE_EMPTY;
@@ -180,13 +202,15 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       if (typeof i === 'string') return reject(i);
       const price = machinePrice(world, data, cmd.machine);
       world.gold -= price;
-      world.tiles[i] = TILE_MACHINE;
+      const size = findMachineDef(data, cmd.machine)?.size ?? 1;
+      for (const c of footprint(world, cmd.x, cmd.y, size) ?? []) world.tiles[c] = TILE_MACHINE;
       world.machines.push({
         id: world.nextEntityId,
         machine: cmd.machine,
         x: cmd.x,
         y: cmd.y,
         dir: cmd.dir,
+        ...(size > 1 ? { size } : {}),
         progress: 0,
         buffer: [],
         input: [],

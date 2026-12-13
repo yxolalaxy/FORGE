@@ -133,7 +133,7 @@ function powerIndex(world: Readonly<WorldState>, data: Readonly<GameData>): Powe
     const def = findMachineDef(data, m.machine);
     const bal = data.balance.machines[m.machine];
     if (def === undefined || bal === undefined) continue;
-    const net = nets[netOfCell.get(m.y * width + m.x) ?? -1];
+    const net = nets[netOfMachine(m, width, netOfCell)];
     if (def.kind === 'generator') {
       if (net === undefined) continue;
       net.source ??= m.machine;
@@ -146,6 +146,18 @@ function powerIndex(world: Readonly<WorldState>, data: Readonly<GameData>): Powe
   const idx = { revision: world.revision, count: ms.length, data, nets, netOfCell, unlinked, q: new Array<number>(ms.length).fill(0) };
   indexes.set(world, idx);
   return idx;
+}
+
+/** Réseau de la machine : celui de la première case câblée de son emprise, ou −1. */
+function netOfMachine(m: Readonly<MachineState>, width: number, netOfCell: ReadonlyMap<number, number>): number {
+  const size = m.size ?? 1;
+  for (let dy = 0; dy < size; dy += 1) {
+    for (let dx = 0; dx < size; dx += 1) {
+      const n = netOfCell.get((m.y + dy) * width + m.x + dx);
+      if (n !== undefined) return n;
+    }
+  }
+  return -1;
 }
 
 export function createPowerQuery(world: Readonly<WorldState>, data: Readonly<GameData>): PowerQuery {

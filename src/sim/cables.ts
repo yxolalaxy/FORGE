@@ -25,14 +25,18 @@ export function mixesSources(
   data: Readonly<GameData>,
   starts: readonly number[],
   added: ReadonlySet<number>,
-  extra?: { cell: number; machine: MachineId },
+  extra?: { cells: readonly number[]; machine: MachineId },
 ): boolean {
   const { width, height } = world.grid;
   const sources = new Map<number, MachineId>();
   for (const m of world.machines) {
-    if (findMachineDef(data, m.machine)?.kind === 'generator') sources.set(m.y * width + m.x, m.machine);
+    if (findMachineDef(data, m.machine)?.kind !== 'generator') continue;
+    const size = m.size ?? 1;
+    for (let dy = 0; dy < size; dy += 1) {
+      for (let dx = 0; dx < size; dx += 1) sources.set((m.y + dy) * width + m.x + dx, m.machine);
+    }
   }
-  if (extra !== undefined) sources.set(extra.cell, extra.machine);
+  if (extra !== undefined) for (const c of extra.cells) sources.set(c, extra.machine);
   const seen = new Set<number>();
   for (const start of starts) {
     if (seen.has(start)) continue;

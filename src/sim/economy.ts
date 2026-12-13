@@ -4,6 +4,7 @@
  *
  * - N'importe que `../core/types` et `./x`.
  */
+import { machineCovers } from '../core/types';
 import type {
   CommandRejectReason,
   GameData,
@@ -47,7 +48,7 @@ export function machineAt(world: Readonly<WorldState>, x: number, y: number): Ma
   const ms = world.machines;
   for (let i = 0; i < ms.length; i += 1) {
     const m = ms[i];
-    if (m !== undefined && m.x === x && m.y === y) return m;
+    if (m !== undefined && machineCovers(m, x, y)) return m;
   }
   return undefined;
 }

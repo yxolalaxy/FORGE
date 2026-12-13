@@ -107,7 +107,11 @@ export function createEnergyView(world: Readonly<WorldState>, data: Readonly<Gam
     const sorted = [...world.machines].sort((a, b) => a.x + a.y - (b.x + b.y));
     for (const m of sorted) {
       const def = data.machines.find((d) => d.id === m.machine);
-      const source = power.networkAt(m.x, m.y)?.source ?? null;
+      const size = m.size ?? 1;
+      let source: MachineId | null = null;
+      for (let c = 0; c < size * size && source === null; c += 1) {
+        source = power.networkAt(m.x + (c % size), m.y + Math.floor(c / size))?.source ?? null;
+      }
       const g = new Graphics();
       let alert = false;
       if (def?.kind === 'generator') {
@@ -135,6 +139,7 @@ export function createEnergyView(world: Readonly<WorldState>, data: Readonly<Gam
         });
       }
       g.position.set(isoX(m.x * TILE_SIZE, m.y * TILE_SIZE), isoY(m.x * TILE_SIZE, m.y * TILE_SIZE));
+      g.scale.set(size);
       marks.addChild(g);
     }
   };

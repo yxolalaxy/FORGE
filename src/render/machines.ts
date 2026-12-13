@@ -8,7 +8,7 @@
  * Lit `world` et `data`, ne les écrit jamais.
  */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { TILE_SIZE, type GameData, type MachineState, type WorldState } from '../core/types';
+import { portOffset, TILE_SIZE, type GameData, type MachineState, type WorldState } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import { isSpriteName, type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
@@ -34,6 +34,11 @@ interface MachineView {
   level: number;
   shownTotal: number;
   shownInput: number;
+}
+
+/** Agrandit une image posée à l'échelle d'une case à l'emprise de la machine. */
+function scaleBy(sprite: Sprite, size: number): void {
+  sprite.scale.set(sprite.scale.x * size);
 }
 
 export interface MachinesView {
@@ -75,18 +80,24 @@ export function createMachinesView(
   const create = (m: Readonly<MachineState>): MachineView => {
     const def = data.machines.find((d) => d.id === m.machine);
     // Origine de la vue : coin nord de la case.
+    const size = m.size ?? 1;
     const root = new Container();
     root.position.set(isoX(m.x * TILE_SIZE, m.y * TILE_SIZE), isoY(m.x * TILE_SIZE, m.y * TILE_SIZE));
-    root.zIndex = m.x + m.y;
+    root.zIndex = m.x + m.y + size - 1;
+    /** Coin nord du centre de l'emprise, relatif à la racine (ordonnée). */
+    const middle = ((size - 1) * TILE_SIZE) / 2;
 
     let image: Sprite | null = null;
     const look = imagesOf(m.machine);
     if (look) {
       image = sprites.make(look[0]);
-      image.position.set(0, TILE_SIZE);
+      image.position.set(0, size * TILE_SIZE);
+      scaleBy(image, size);
       root.addChild(image);
     } else {
-      root.addChild(drawCube(new Graphics(), parseColor(def?.color, MACHINE_FALLBACK_COLOR), 22));
+      const cube = drawCube(new Graphics(), parseColor(def?.color, MACHINE_FALLBACK_COLOR), 22 / size);
+      cube.scale.set(size);
+      root.addChild(cube);
     }
 
     let output: Sprite | null = null;
@@ -95,9 +106,12 @@ export function createMachinesView(
     if (def?.renewable) {
       // Source renouvelable : ni combustible, ni jauge.
     } else if (def?.kind === 'generator') {
-      input = gauge(root, -TILE_SIZE / 2 + GAUGE_H + 1, INPUT_FILL_COLOR); // combustible en réserve
+      input = gauge(root, middle - TILE_SIZE / 2 + GAUGE_H + 1, INPUT_FILL_COLOR); // combustible en réserve
     } else if (def?.kind !== 'lab' && def?.kind !== 'seller') {
-      // Flèche au sol, sur le bord de sortie (N, E, S, O).
+      // Flèche au sol, sur le bord de sortie (N, E, S, O) de la case de sortie.
+      const [px, py] = portOffset(size, m.dir);
+      const ox = isoX(px * TILE_SIZE, py * TILE_SIZE);
+      const oy = isoY(px * TILE_SIZE, py * TILE_SIZE) + TILE_SIZE / 2;
       const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][m.dir] as [number, number];
       const cx = isoX(dx, dy);
       const cy = isoY(dx, dy);
@@ -107,21 +121,21 @@ export function createMachinesView(
       root.addChild(
         new Graphics()
           .poly([
-            cx * tip, TILE_SIZE / 2 + cy * tip,
-            cx * base - cy * side * 2, TILE_SIZE / 2 + cy * base + cx * side / 2,
-            cx * base + cy * side * 2, TILE_SIZE / 2 + cy * base - cx * side / 2,
+            ox + cx * tip, oy + cy * tip,
+            ox + cx * base - cy * side * 2, oy + cy * base + cx * side / 2,
+            ox + cx * base + cy * side * 2, oy + cy * base - cx * side / 2,
           ])
           .fill(ARROW_COLOR)
           .stroke({ width: 1, color: GAUGE_BACK_COLOR }),
       );
-      output = gauge(root, -TILE_SIZE / 2, GAUGE_FILL_COLOR);
-      if (def?.kind === 'crafter') input = gauge(root, -TILE_SIZE / 2 + GAUGE_H + 1, INPUT_FILL_COLOR);
+      output = gauge(root, middle - TILE_SIZE / 2, GAUGE_FILL_COLOR);
+      if (def?.kind === 'crafter') input = gauge(root, middle - TILE_SIZE / 2 + GAUGE_H + 1, INPUT_FILL_COLOR);
     }
     // F2.3 : une pastille par niveau au-dessus du premier.
     const level = m.level ?? 1;
     for (let i = 1; i < level; i += 1) {
       root.addChild(
-        new Graphics().rect((i - 1) * 9 - (level - 1) * 4.5, -TILE_SIZE / 2 - 9, 7, 7).fill(ARROW_COLOR).stroke({ width: 1, color: GAUGE_BACK_COLOR }),
+        new Graphics().rect((i - 1) * 9 - (level - 1) * 4.5, middle - TILE_SIZE / 2 - 9, 7, 7).fill(ARROW_COLOR).stroke({ width: 1, color: GAUGE_BACK_COLOR }),
       );
     }
     objects.addChild(root);
@@ -161,6 +175,7 @@ export function createMachinesView(
         if (running !== v.running) {
           v.running = running;
           sprites.apply(v.image, look[running ? 1 : 0]);
+          scaleBy(v.image, m.size ?? 1); // `apply` remet l'échelle d'une case
         }
       }
       if (v.input) {

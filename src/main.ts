@@ -17,7 +17,7 @@ import marketBalance from '../data/balance/market.json';
 import energyBalance from '../data/balance/energy.json';
 import economy from '../data/balance/economy.json';
 import spriteLooks from '../data/sprites.json';
-import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
+import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
 import { initInput, ISO_PROJECTION } from './input/index';
 import { initRenderer } from './render/index';
@@ -132,7 +132,7 @@ async function main(): Promise<void> {
         if (kind === TILE_MACHINE && tool.kind === 'none') machinePanel.open(tile.x, tile.y);
         else machinePanel.close();
         if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'block') {
-          const dir = kind === TILE_MACHINE ? world.machines.find((m) => m.x === tile.x && m.y === tile.y)?.dir : kind === TILE_BELT ? world.beltDirs[i] : undefined;
+          const dir = kind === TILE_MACHINE ? world.machines.find((m) => machineCovers(m, tile.x, tile.y))?.dir : kind === TILE_BELT ? world.beltDirs[i] : undefined;
           if (dir !== undefined) toolbar.setDirection(((dir + 1) % 4) as Direction);
         }
       },

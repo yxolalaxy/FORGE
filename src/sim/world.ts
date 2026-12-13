@@ -106,13 +106,27 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
   };
 }
 
-/** Objet extrait par la machine selon le gisement sous elle ; undefined si aucun/inconnu. */
-function extractedItem(world: Readonly<WorldState>, data: Readonly<GameData>, m: MachineState): ItemId | undefined {
-  const k = depositAt(world, data, m.x, m.y);
-  if (k === DEPOSIT_NONE) return undefined;
-  const resId = world.depositResources[k - 1];
-  if (resId === undefined) return undefined;
-  return findResourceDef(data, resId)?.item;
+/**
+ * Objet extrait : celui du premier gisement exploitable sous l'emprise (ordre de
+ * lecture) ; undefined si aucun.
+ */
+function extractedItem(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  m: Readonly<MachineState>,
+  def: Readonly<MachineDef>,
+): ItemId | undefined {
+  const size = m.size ?? 1;
+  for (let dy = 0; dy < size; dy += 1) {
+    for (let dx = 0; dx < size; dx += 1) {
+      const k = depositAt(world, data, m.x + dx, m.y + dy);
+      if (k === DEPOSIT_NONE) continue;
+      const resId = world.depositResources[k - 1];
+      if (resId === undefined || (size > 1 && !def.extracts?.includes(resId))) continue;
+      return findResourceDef(data, resId)?.item;
+    }
+  }
+  return undefined;
 }
 
 /** Ajoute un objet au tampon (forme canonique : une pile par objet, ordre d'arrivée). */
@@ -138,7 +152,7 @@ function machineWantsWork(
 ): boolean {
   switch (def.kind) {
     case 'extractor':
-      return extractedItem(world, data, m) !== undefined && totalCount(m.buffer) < bal.bufferCapacity;
+      return extractedItem(world, data, m, def) !== undefined && totalCount(m.buffer) < bal.bufferCapacity;
     case 'crafter':
       return crafterWantsWork(m, bal, data);
     default:
@@ -173,7 +187,7 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
     if (isElectric(bal, level) && (!machineWantsWork(world, data, m, def, bal) || !chargeAndRun(m, q[i] ?? 0))) continue;
     switch (def.kind) {
       case 'extractor': {
-        const item = extractedItem(world, data, m);
+        const item = extractedItem(world, data, m, def);
         if (item === undefined) break;
         const rate = (bal.ratePerMin ?? 0) * speedOf(bal, level);
         let total = 0;

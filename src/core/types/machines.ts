@@ -54,14 +54,37 @@ import type { Direction } from './grid';
  */
 export const POWER_SCALE = 1024;
 
+/** Côté maximal de l'emprise carrée d'une machine, en cases. */
+export const MAX_MACHINE_SIZE = 3;
+
+/** Vrai si l'emprise de la machine (coin nord = x, y) contient la case (x, y). */
+export function machineCovers(m: Readonly<MachineState>, x: number, y: number): boolean {
+  const s = m.size ?? 1;
+  return x >= m.x && x < m.x + s && y >= m.y && y < m.y + s;
+}
+
+/**
+ * Case de sortie DANS l'emprise, relative à (x, y) : au milieu du côté `dir`
+ * (côté 2 : la première des deux dans le sens de lecture).
+ */
+export function portOffset(size: number, dir: number): [number, number] {
+  const mid = (size - 1) >> 1;
+  return [dir === 1 ? size - 1 : dir === 3 ? 0 : mid, dir === 2 ? size - 1 : dir === 0 ? 0 : mid];
+}
+
 export interface MachineState {
   /** Identifiant unique dans le monde (≥ 1, jamais réutilisé). */
   id: EntityId;
   /** Définition (data/machines.json). */
   machine: MachineId;
-  /** Case occupée (entiers, dans la grille). */
+  /** Coin nord de l'emprise (entiers, dans la grille). */
   x: number;
   y: number;
+  /**
+   * Côté de l'emprise carrée en cases, copié de la définition à la pose : toutes
+   * ces cases sont TILE_MACHINE. Absent = 1 (dont les machines d'avant les emprises).
+   */
+  size?: number;
   /** Côté de sortie. */
   dir: Direction;
   /**

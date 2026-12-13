@@ -4,6 +4,7 @@
  * touché. N'écrit jamais le monde : les câbles passent par les gestes.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
+import { machineCovers } from '../core/types';
 import type { GameData, PowerQuery, TileCoord, WorldState } from '../core/types';
 import { TOOL_BUTTON_HEIGHT_PX, TOOLBAR_HEIGHT_PX, TOOLBAR_PADDING_PX, TOUCH_TARGET_PX, Z_TOOLBAR } from './layout';
 import { formatGold } from './market';
@@ -27,7 +28,7 @@ export function networkText(
   tile: TileCoord,
 ): string {
   const nameOf = (id: string): string => data.machines.find((d) => d.id === id)?.name ?? id;
-  const m = world.machines.find((o) => o.x === tile.x && o.y === tile.y);
+  const m = world.machines.find((o) => machineCovers(o, tile.x, tile.y));
   const net = power.networkAt(tile.x, tile.y);
   const lines: string[] = [];
   if (m !== undefined) lines.push(nameOf(m.machine));

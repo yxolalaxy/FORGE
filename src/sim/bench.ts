@@ -56,17 +56,19 @@ export function benchExtractorCommands(
 ): PlaceMachineCommand[] {
   const n = Number.isFinite(count) ? Math.floor(Math.max(0, count)) : 0;
   const out: PlaceMachineCommand[] = [];
-  const { width } = world.grid;
   const area = benchArea(world);
+  // Essai sur une copie, admin : l'or ne limite pas, les emprises si.
+  const sim = JSON.parse(JSON.stringify(world)) as WorldState;
+  sim.gold = Number.MAX_SAFE_INTEGER;
   for (let y = area.y; y < area.y + area.height && out.length < n; y++) {
     for (let x = area.x; x < area.x + area.width && out.length < n; x++) {
-      const i = y * width + x;
-      const k = depositAt(world, data, x, y);
-      if (k === DEPOSIT_NONE || (world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) continue;
-      const res = world.depositResources[k - 1];
-      if (res === undefined) continue;
-      const def = data.machines.find((m) => compatible(m, res));
-      if (def !== undefined) out.push({ type: 'placeMachine', machine: def.id, x, y, dir: 1 });
+      for (const def of data.machines) {
+        if (def.kind !== 'extractor') continue;
+        const cmd: PlaceMachineCommand = { type: 'placeMachine', machine: def.id, x, y, dir: 1 };
+        if (!applyCommand(sim, cmd, data).ok) continue;
+        out.push(cmd);
+        break;
+      }
     }
   }
   return out;
@@ -98,7 +100,8 @@ export const BENCH_BELT_PREWARM_TICKS = 2400;
 
 /**
  * Commandes du banc d'essai des tapis (`?benchb=N`). Motif déterministe de
- * période 4 lignes, au plus floor(height / 4) boucles. Boucle j (y0 = 4j) :
+ * période 2s + 2 lignes (s = plus grande emprise d'extracteur ; 4 pour s = 1,
+ * cas décrit ci-après), au plus floor(height / période) boucles. Boucle j (y0 = 4j) :
  * ligne y0 vers l'est, (w−1, y0) et (w−1, y0+1) vers le sud, ligne y0+2 vers
  * l'ouest, (0, y0+2) et (0, y0+1) vers le nord ⇒ cycle de 2w + 2 cases, en UNE
  * commande placeBelts par boucle. Puis un extracteur (premier compatible de
@@ -115,20 +118,21 @@ export function benchBeltCommands(
   const gridW = world.grid.width;
   const { x: ox, y: oy, width: w, height: h } = benchArea(world);
   const want = Number.isFinite(rings) ? Math.floor(Math.max(0, rings)) : 0;
-  const count = Math.min(want, Math.floor(h / 4));
+  const size = Math.max(1, ...data.machines.filter((m) => m.kind === 'extractor').map((m) => m.size ?? 1));
+  const period = 2 * size + 2;
+  const count = Math.min(want, Math.floor(h / period));
   const out: Command[] = [];
   if (count === 0 || w < 2) return out;
   const sim = JSON.parse(JSON.stringify(world)) as WorldState;
   const placed: number[] = [];
   for (let j = 0; j < count; j += 1) {
-    const y0 = oy + 4 * j;
+    const y0 = oy + period * j;
     const cells: BeltCell[] = [];
     for (let x = 0; x < w - 1; x += 1) cells.push({ x: ox + x, y: y0, dir: 1 });
     cells.push({ x: ox + w - 1, y: y0, dir: 2 });
-    cells.push({ x: ox + w - 1, y: y0 + 1, dir: 2 });
-    for (let x = w - 1; x > 0; x -= 1) cells.push({ x: ox + x, y: y0 + 2, dir: 3 });
-    cells.push({ x: ox, y: y0 + 2, dir: 0 });
-    cells.push({ x: ox, y: y0 + 1, dir: 0 });
+    for (let k = 1; k <= size; k += 1) cells.push({ x: ox + w - 1, y: y0 + k, dir: 2 });
+    for (let x = w - 1; x > 0; x -= 1) cells.push({ x: ox + x, y: y0 + size + 1, dir: 3 });
+    for (let k = size + 1; k > 0; k -= 1) cells.push({ x: ox, y: y0 + k, dir: 0 });
     const cmd: Command = { type: 'placeBelts', cells };
     if (applyCommand(sim, cmd, data).ok) {
       out.push(cmd);
@@ -137,8 +141,8 @@ export function benchBeltCommands(
   }
   for (const y0 of placed) {
     for (const [y, x0, x1] of [
-      [y0 + 1, 1, w - 2],
-      [y0 + 3, 0, w - 1],
+      [y0 + 1, 1, w - 1 - size],
+      [y0 + size + 2, 0, w - 1],
     ] as const) {
       if (y >= oy + h) continue;
       for (let x = ox + x0; x <= ox + x1; x += 1) {

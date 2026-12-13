@@ -13,6 +13,7 @@ import {
   BELT_UNITS_PER_TILE,
   DIRECTION_DX,
   DIRECTION_DY,
+  portOffset,
   TILE_BELT,
   TILE_MACHINE,
 } from '../core/types';
@@ -45,7 +46,8 @@ export function machineOutputTile(world: Readonly<WorldState>, m: Readonly<Machi
   const { width, height } = world.grid;
   if (!Number.isInteger(m.x) || !Number.isInteger(m.y)) return -1;
   if (m.x < 0 || m.y < 0 || m.x >= width || m.y >= height) return -1;
-  return outTile(width, height, m.x, m.y, m.dir);
+  const [dx, dy] = portOffset(m.size ?? 1, m.dir);
+  return outTile(width, height, m.x + dx, m.y + dy, m.dir);
 }
 
 /** succ(t) de la segmentation canonique, ou −1. Suppose tiles[t] = TILE_BELT. */
@@ -258,7 +260,11 @@ function machineIndexOf(world: Readonly<WorldState>): Map<number, number> {
     const { width } = world.grid;
     for (let j = 0; j < ms.length; j += 1) {
       const m = ms[j];
-      if (m !== undefined) at.set(m.y * width + m.x, j);
+      if (m === undefined) continue;
+      const size = m.size ?? 1;
+      for (let dy = 0; dy < size; dy += 1) {
+        for (let dx = 0; dx < size; dx += 1) at.set((m.y + dy) * width + m.x + dx, j);
+      }
     }
     idx = { revision: world.revision, count: ms.length, at };
     machineIndexes.set(world, idx);

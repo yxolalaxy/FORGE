@@ -3,6 +3,7 @@
  * d'amélioration. Lit le monde sans l'écrire : émet `upgradeMachine`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
+import { machineCovers } from '../core/types';
 import type { Command, GameData, MachineState, WorldState } from '../core/types';
 import { TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK } from './layout';
 import { formatGold } from './market';
@@ -25,6 +26,15 @@ export interface MachineSheet {
   ready: boolean;
 }
 
+/** Vrai si un câble passe sous l'une des cases de la machine. */
+function isWired(world: Readonly<WorldState>, m: Readonly<MachineState>): boolean {
+  const size = m.size ?? 1;
+  for (let dy = 0; dy < size; dy += 1) {
+    for (let dx = 0; dx < size; dx += 1) if (world.cables[(m.y + dy) * world.grid.width + m.x + dx]) return true;
+  }
+  return false;
+}
+
 export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameData>, m: Readonly<MachineState>): MachineSheet {
   const def = data.machines.find((d) => d.id === m.machine);
   const bal = data.balance.machines[m.machine];
@@ -38,7 +48,7 @@ export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameDat
   else if (def?.kind === 'crafter') lines.push(`Vitesse : ×${speed}`);
   if (def?.kind === 'extractor' || def?.kind === 'crafter') {
     lines.push(power > 0 ? `Énergie : ${power} kW` : 'Sans énergie');
-    if (power > 0 && !world.cables[m.y * world.grid.width + m.x]) lines.push('⚠ Non reliée : aucun câble');
+    if (power > 0 && !isWired(world, m)) lines.push('⚠ Non reliée : aucun câble');
   }
   if (def?.kind === 'generator') {
     const fuels = def.fuels?.map((f) => data.items.find((i) => i.id === f)?.name ?? f).join(', ');
@@ -132,7 +142,7 @@ export function initMachinePanel(
   const update = (): void => {
     if (cell === null) return;
     const { x, y } = cell;
-    const m = world.machines.find((o) => o.x === x && o.y === y);
+    const m = world.machines.find((o) => machineCovers(o, x, y));
     if (m === undefined) {
       close();
       return;

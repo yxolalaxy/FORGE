@@ -6,7 +6,7 @@
  * Champs ajoutés après F1.5 (même SAVE_VERSION) : absents, ils prennent leur
  * valeur de partie neuve (`withDefaults`) ; présents, ils sont vérifiés.
  */
-import { LEGACY_RESEARCH_ORDER, POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
+import { LEGACY_RESEARCH_ORDER, MAX_MACHINE_SIZE, POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
 import type { Camera, ResearchState, SaveFile, WorldState } from '../core/types';
 import { checkBelts, createMarket } from '../sim/index';
 
@@ -44,9 +44,16 @@ function isMachines(v: unknown, tiles: Record<number, number>, width: number, he
     if (m.level !== undefined && !isInt(m.level, 2, 16)) return false;
     if (m.paid !== undefined && !isInt(m.paid)) return false;
     if (m.recipe !== null && !isStr(m.recipe)) return false;
-    const t = m.y * width + m.x;
-    if (tiles[t] !== TILE_MACHINE || used.has(t)) return false;
-    used.add(t);
+    if (m.size !== undefined && !isInt(m.size, 2, MAX_MACHINE_SIZE)) return false;
+    const size = (m.size as number | undefined) ?? 1;
+    if (m.x + size > width || m.y + size > height) return false;
+    for (let dy = 0; dy < size; dy += 1) {
+      for (let dx = 0; dx < size; dx += 1) {
+        const t = (m.y + dy) * width + m.x + dx;
+        if (tiles[t] !== TILE_MACHINE || used.has(t)) return false;
+        used.add(t);
+      }
+    }
     prevId = m.id;
   }
   return used.size === Object.values(tiles).filter((k) => k === TILE_MACHINE).length;

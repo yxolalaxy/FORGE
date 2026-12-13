@@ -19,8 +19,13 @@ import economy from '../../data/balance/economy.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
-export function realFiles(): GameDataFiles {
-  return clone({
+/**
+ * Sans `keepSizes`, les emprises sont retirées (machines d'une case) : les
+ * scénarios de débit et de réseaux gardent leurs plans compacts. Les emprises
+ * ont leurs propres tests (tests/sim/footprint.test.ts).
+ */
+export function realFiles(keepSizes = false): GameDataFiles {
+  const files = clone({
     eras,
     items,
     discovery,
@@ -36,4 +41,6 @@ export function realFiles(): GameDataFiles {
     energyBalance,
     economy,
   }) as GameDataFiles;
+  if (!keepSizes) for (const m of files.machines as Array<{ size?: number }>) delete m.size;
+  return files;
 }
