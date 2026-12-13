@@ -72,12 +72,15 @@ function ring(p: Sink, where: string, raw: unknown, refs: IslandRefs, pieces: Re
     coutDefrichage: {
       objets: amounts(p, `${where} : objets`, cost.objets, refs.items),
       pieces: amounts(p, `${where} : pieces`, cost.pieces, pieces),
-      // Les outils n'existent pas encore dans items.json : seul le format est vérifié.
       outil: text(cost.outil),
     },
   };
   if (!refs.eras.has(out.ere)) p.add(`${where} : ère inconnue « ${out.ere} »`);
-  if (!ID_RE.test(out.coutDefrichage.outil)) p.add(`${where} : outil absent ou mal formé`);
+  if (!refs.items.has(out.coutDefrichage.outil)) p.add(`${where} : outil absent ou inconnu`);
+  if (cost.consomme !== undefined) {
+    if (typeof cost.consomme !== 'boolean') p.add(`${where} : consomme : booléen attendu`);
+    else out.coutDefrichage.consomme = cost.consomme;
+  }
   return out;
 }
 
@@ -93,6 +96,7 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     tailleParcelle: int(e.tailleParcelle),
     mer: { chance: typeof sea.chance === 'number' ? sea.chance : NaN },
     icones: {},
+    noms: {},
     anneaux: [],
     speciales: [],
   };
@@ -108,6 +112,12 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     else out.icones[key] = icon;
   }
   if (out.icones.defaut === undefined) p.add(`${file} : icones : « defaut » attendu`);
+
+  for (const [key, name] of Object.entries(rec(e.noms))) {
+    if (!ID_RE.test(key) && !(SPECIAL_PARCEL_TYPES as readonly string[]).includes(key)) p.add(`${file} : noms : clé mal formée « ${key} »`);
+    else if (typeof name !== 'string' || name === '') p.add(`${file} : noms : « ${key} » : texte attendu`);
+    else out.noms[key] = name;
+  }
 
   const pieceIds = new Set(pieces.map((x) => x.id));
   const rings = new Set<number>();

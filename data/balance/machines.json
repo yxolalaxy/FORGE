@@ -3,6 +3,7 @@
   "scierie": {"cost": 250, "bufferCapacity": 10, "inputCapacity": 5, "levels": [{"speed": 2, "cost": 1000, "pieces": {"rivet": 3}, "powerKw": 20}, {"speed": 4, "cost": 3000, "pieces": {"rivet": 10}, "powerKw": 60}]},
   "four": {"cost": 400, "bufferCapacity": 10, "inputCapacity": 5, "levels": [{"speed": 2, "cost": 1500, "pieces": {"rivet": 3}, "powerKw": 25}, {"speed": 4, "cost": 4500, "pieces": {"rivet": 10}, "powerKw": 75}]},
   "usine": {"cost": 1200, "bufferCapacity": 10, "inputCapacity": 8, "levels": [{"speed": 2, "cost": 4000, "pieces": {"rivet": 3}, "powerKw": 50}, {"speed": 4, "cost": 12000, "pieces": {"rivet": 10}, "powerKw": 150}]},
+  "etabli": {"cost": 300, "bufferCapacity": 5, "inputCapacity": 4},
   "labo": {"cost": 200},
   "entrepot": {"cost": 100, "bufferCapacity": 60, "expand": {"cost": 100, "costFactor": 2, "capacity": 60, "pieces": {"rivet": 2}}},
   "comptoir": {"cost": 0},

@@ -9,6 +9,10 @@
     { "item": "planche", "count": 60 },
     { "item": "brique", "count": 30 }
   ],
+  "outillage": [
+    { "item": "planche", "count": 30 },
+    { "item": "pierre", "count": 20 }
+  ],
   "commerce": [
     { "item": "cagette", "count": 10 },
     { "item": "brique", "count": 20 }

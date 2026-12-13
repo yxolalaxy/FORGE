@@ -1,5 +1,7 @@
 /** Contrat partagé — île et pièces rares (data/pieces.json, data/ile.json ; voir ile.md). */
 import type { EraId, ItemId, ResourceId } from './base';
+import type { GameData } from './data';
+import type { WorldState } from './world';
 
 export type PieceId = string;
 
@@ -17,8 +19,20 @@ export interface PieceDef {
 export interface ClearingCost {
   objets: Record<ItemId, number>;
   pieces: Record<PieceId, number>;
-  /** Objet outil requis en stock. Les outils sont définis à l'étape 6. */
+  /** Objet outil requis en stock. */
   outil: ItemId;
+  /** Vrai : un outil est consommé au défrichage (absent : il reste en stock). */
+  consomme?: boolean;
+}
+
+/** Quantité d'un objet dans tous les entrepôts : le stock que dépense le défrichage. */
+export function storedCount(world: Readonly<WorldState>, data: Readonly<GameData>, item: ItemId): number {
+  let total = 0;
+  for (const m of world.machines) {
+    if (data.machines.find((d) => d.id === m.machine)?.kind !== 'storage') continue;
+    for (const s of m.buffer) if (s.item === item) total += s.count;
+  }
+  return total;
 }
 
 /** Table de génération d'un anneau (distance de Chebyshev au centre). */
@@ -66,6 +80,8 @@ export interface IslandDef {
    * spéciale ou ressource de gisement ; `defaut` pour les autres (obligatoire).
    */
   icones: Record<string, string>;
+  /** Noms affichés : obstacles et types de parcelle spéciale. */
+  noms: Record<string, string>;
   anneaux: RingDef[];
   speciales: SpecialParcelDef[];
 }

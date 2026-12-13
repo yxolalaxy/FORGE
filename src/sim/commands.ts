@@ -26,7 +26,7 @@ import { acceptOrder, completeOrder, declineOrder, forceOrder } from './orders';
 import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch } from './research';
 import { extractableResource, natureAt } from './terrain';
-import { clearWholeIsland, islandRefusal } from './island';
+import { clearParcel, clearWholeIsland, islandRefusal } from './island';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -480,6 +480,14 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
     case 'claimStartingGold': {
       const reason = claimStartingGold(world, data);
       return reason === null ? OK : reject(reason);
+    }
+    case 'clearParcel': {
+      if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y)) return reject('invalidCoord');
+      if (cmd.x < 0 || cmd.y < 0 || cmd.x >= world.grid.width || cmd.y >= world.grid.height) return reject('outOfBounds');
+      const reason = clearParcel(world, data, cmd.x, cmd.y);
+      if (reason !== null) return reject(reason);
+      world.revision += 1;
+      return OK;
     }
     case 'selectResearch': {
       const reason = selectResearch(world, data, cmd.research);

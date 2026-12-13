@@ -248,6 +248,20 @@ export interface AdminClearIslandCommand {
 }
 
 /**
+ * Défriche la parcelle repérée sous la case (x, y) : objets (et l'outil si
+ * `consomme`) pris dans les entrepôts, pièces dans l'inventaire ; ses voisines
+ * cachées deviennent repérées. Non annulable. Refus, dans l'ordre :
+ * 'invalidCoord', 'outOfBounds', 'notSpotted' (pas une parcelle repérée),
+ * 'noClearing' (anneau sans coût), 'missingTool', 'notEnoughItems',
+ * 'notEnoughPieces'.
+ */
+export interface ClearParcelCommand {
+  type: 'clearParcel';
+  x: number;
+  y: number;
+}
+
+/**
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
  */
@@ -307,6 +321,7 @@ export type Command =
   | PlaceSplitterCommand
   | PlaceTunnelCommand
   | UpgradeMachineCommand
+  | ClearParcelCommand
   | PlaceCablesCommand
   | RemoveCablesCommand
   | ClaimStartingGoldCommand
@@ -358,7 +373,12 @@ export type CommandRejectReason =
   | 'noOrder'
   // Île : hors des parcelles défrichées
   | 'sea'
-  | 'notCleared';
+  | 'notCleared'
+  // Défrichage
+  | 'notSpotted'
+  | 'noClearing'
+  | 'missingTool'
+  | 'notEnoughItems';
 
 /** Résultat explicite de `applyCommand`. */
 export type CommandResult =

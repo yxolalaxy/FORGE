@@ -60,6 +60,14 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Souterrain trop long';
     case 'noRotation':
       return 'Cette construction n’a pas de sens';
+    case 'notSpotted':
+      return 'Cette parcelle n’est pas à défricher';
+    case 'noClearing':
+      return 'Défrichage pas encore possible';
+    case 'missingTool':
+      return 'Il manque l’outil en stock';
+    case 'notEnoughItems':
+      return 'Pas assez d’objets en stock';
     case 'water':
       return 'Rien ne se construit sur l’eau';
     case 'noWater':

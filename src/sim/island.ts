@@ -8,17 +8,21 @@
  * - La grille n'est jamais sauvegardée : seuls l'origine et les états le sont
  *   (`WorldState.island`).
  */
+import { storedCount } from '../core/types';
 import type {
+  CommandRejectReason,
   GameData,
   GridSize,
   IslandDef,
   IslandLayout,
   IslandQuery,
   IslandState,
+  ItemId,
   Parcel,
   ParcelState,
   WorldState,
 } from '../core/types';
+import { removeFromStacks } from './crafters';
 import { createRng, rngInt } from './rng';
 
 /** Graine d'une parcelle : ses tirages ne dépendent pas des autres parcelles. */
@@ -157,6 +161,50 @@ export function islandRefusal(world: Readonly<WorldState>, data: Readonly<GameDa
   const p = parcelIndexAt(layout, island, x, y);
   if (p < 0 || layout.parcels[p]!.mer) return 'sea';
   return island.parcels[p] === 'defrichee' ? null : 'notCleared';
+}
+
+/** Retire `count` objets des entrepôts (stock déjà vérifié). */
+function takeStored(world: WorldState, data: Readonly<GameData>, item: ItemId, count: number): void {
+  let left = count;
+  for (const m of world.machines) {
+    if (left === 0) return;
+    if (data.machines.find((d) => d.id === m.machine)?.kind !== 'storage') continue;
+    let here = 0;
+    for (const s of m.buffer) if (s.item === item) here += s.count;
+    const n = Math.min(here, left);
+    if (n === 0) continue;
+    removeFromStacks(m.buffer, item, n);
+    left -= n;
+  }
+}
+
+/** Défriche la parcelle repérée sous (x, y) (mutation, tout ou rien) ; raison du refus, ou null. */
+export function clearParcel(world: WorldState, data: Readonly<GameData>, x: number, y: number): CommandRejectReason | null {
+  const island = world.island;
+  const layout = islandLayout(data);
+  if (island === undefined || layout === undefined) return 'notSpotted';
+  const index = parcelIndexAt(layout, island, x, y);
+  if (island.parcels[index] !== 'reperee') return 'notSpotted';
+  const parcel = layout.parcels[index]!;
+  const cost = data.island?.anneaux.find((r) => r.anneau === parcel.anneau)?.coutDefrichage;
+  if (cost === undefined) return 'noClearing';
+  const items = { ...cost.objets };
+  if (storedCount(world, data, cost.outil) < 1) return 'missingTool';
+  if (cost.consomme) items[cost.outil] = (items[cost.outil] ?? 0) + 1;
+  for (const [id, n] of Object.entries(items)) if (storedCount(world, data, id) < n) return 'notEnoughItems';
+  for (const [id, n] of Object.entries(cost.pieces)) if ((world.pieces?.[id] ?? 0) < n) return 'notEnoughPieces';
+
+  for (const [id, n] of Object.entries(items)) takeStored(world, data, id, n);
+  for (const [id, n] of Object.entries(cost.pieces)) (world.pieces ??= {})[id]! -= n;
+  island.parcels[index] = 'defrichee';
+  const { taille } = layout;
+  for (let py = Math.max(0, parcel.y - 1); py <= Math.min(taille - 1, parcel.y + 1); py += 1) {
+    for (let px = Math.max(0, parcel.x - 1); px <= Math.min(taille - 1, parcel.x + 1); px += 1) {
+      const n = py * taille + px;
+      if (!layout.parcels[n]!.mer && island.parcels[n] === 'cachee') island.parcels[n] = 'reperee';
+    }
+  }
+  return null;
 }
 
 /** Admin : défriche toutes les parcelles de terre. Faux si rien n'a changé. */

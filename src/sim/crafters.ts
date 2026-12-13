@@ -38,7 +38,7 @@ export function addToStacks(buf: ItemStack[], item: ItemId, count: number): void
 }
 
 /** Retire `count` objets (supposés présents) ; supprime la pile vidée. */
-function removeFromStacks(buf: ItemStack[], item: ItemId, count: number): void {
+export function removeFromStacks(buf: ItemStack[], item: ItemId, count: number): void {
   for (let i = 0; i < buf.length; i += 1) {
     const s = buf[i];
     if (s !== undefined && s.item === item) {

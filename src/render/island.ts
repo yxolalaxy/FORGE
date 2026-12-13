@@ -6,7 +6,8 @@
  *   (opaque si cachée, voilé avec l'icône d'indice si repérée), puis la
  *   silhouette du pas de tir, au-dessus de tout le décor.
  * Les sprites hors écran sont masqués (`setView`) ; les états ne sont relus
- * que quand `revision` change. Lit le monde, ne le modifie jamais.
+ * que quand `revision` change ; une parcelle défrichée perd son brouillard en
+ * fondu. Lit le monde, ne le modifie jamais.
  */
 import { Container, Graphics, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
 import { TILE_SIZE, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
@@ -24,6 +25,8 @@ const FOG_OVERLAP = 1.02;
 const SILHOUETTE_COLOR = 0x1d2330;
 /** Côté de l'icône d'indice, en cases. */
 const ICON_TILES = 3;
+/** Durée de disparition du brouillard d'une parcelle défrichée (ms). */
+const FADE_MS = 600;
 /** Texture de brouillard (losange 2:1) avant mise à l'échelle. */
 const FOG_TEXTURE_W = 256;
 
@@ -195,17 +198,22 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
   // --- États et culling. ---
   const states: ParcelState[] = parcels.map((f) => island.stateOf(f.index));
   const onScreen: boolean[] = parcels.map(() => true);
+  /** Parcelles en cours de disparition : instant du début. */
+  const fading = new Map<number, number>();
   const show = (k: number): void => {
     const f = parcels[k]!;
     const state = states[k];
-    f.veil.visible = onScreen[k]! && state !== 'defrichee';
-    f.veil.alpha = state === 'reperee' ? SPOTTED_ALPHA : 1;
+    f.veil.visible = onScreen[k]! && (state !== 'defrichee' || fading.has(k));
+    // En fondu, l'alpha est conduit par `sync`.
+    if (!fading.has(k)) f.veil.alpha = state === 'reperee' ? SPOTTED_ALPHA : 1;
     if (f.icon) f.icon.visible = onScreen[k]! && state === 'reperee';
   };
   const readStates = (): void => {
     for (let k = 0; k < parcels.length; k += 1) {
       const s = island.stateOf(parcels[k]!.index);
       if (s === states[k]) continue;
+      if (s === 'defrichee') fading.set(k, performance.now());
+      else fading.delete(k);
       states[k] = s;
       show(k);
     }
@@ -226,6 +234,17 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
       }
     },
     sync(): void {
+      if (fading.size > 0) {
+        const now = performance.now();
+        for (const [k, start] of fading) {
+          const left = 1 - (now - start) / FADE_MS;
+          if (left > 0) parcels[k]!.veil.alpha = SPOTTED_ALPHA * left;
+          else {
+            fading.delete(k);
+            show(k);
+          }
+        }
+      }
       if (world.revision === lastRevision) return;
       lastRevision = world.revision;
       readStates();

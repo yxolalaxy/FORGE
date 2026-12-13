@@ -70,10 +70,10 @@ function run(w: WorldState, data: GameData, ticks: number): void {
 const count = (buf: MachineState['buffer'], item: string): number => buf.find((s) => s.item === item)?.count ?? 0;
 
 describe('data — recettes (F1.3)', () => {
-  it('les vrais fichiers : scierie, four et usine, ère 1 (+ scierie électrique F2.2) et âge du fer', () => {
+  it('les vrais fichiers : scierie, four, établi et usine, ère 1 (+ scierie électrique F2.2) et âge du fer', () => {
     const d = buildGameData(REAL_FILES());
-    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four', 'usine', 'scierie-electrique', 'haut-fourneau', 'atelier', 'forge']);
-    expect(d.recipes.map((r) => r.id)).toEqual(['planches', 'charbon-de-bois', 'briques', 'cagettes', 'planches-electriques', 'fonte', 'cuivre', 'engrenages', 'fil-cuivre', 'clous', 'acier']);
+    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four', 'etabli', 'usine', 'scierie-electrique', 'haut-fourneau', 'atelier', 'forge']);
+    expect(d.recipes.map((r) => r.id)).toEqual(['planches', 'charbon-de-bois', 'briques', 'cagettes', 'planches-electriques', 'haches', 'pioches-fer', 'fonte', 'cuivre', 'engrenages', 'fil-cuivre', 'clous', 'acier']);
     for (const r of d.recipes) for (const s of [...r.inputs, ...r.outputs]) {
       expect(d.items.some((i) => i.id === s.item && i.color !== undefined && (i.discovery?.length ?? 0) >= 3)).toBe(true);
     }

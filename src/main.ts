@@ -56,6 +56,7 @@ import { initEnergyView } from './ui/energyView';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
 import { initOrders } from './ui/orders';
+import { initParcelPanel } from './ui/parcelPanel';
 import { initPieces } from './ui/pieces';
 import { initUndoButton } from './ui/undo';
 import { initResearchPanel, lockedMachines } from './ui/research';
@@ -139,6 +140,7 @@ async function main(): Promise<void> {
     pieceCounter.fly(piece, worldToScreen(input.getCamera(), view, center, ISO_PROJECTION));
   });
   const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd), (m) => isBarrenExtractor(world, data, m));
+  const parcelPanel = initParcelPanel(host, world, data, parcels, (cmd) => runner.enqueue(cmd));
   const input = initInput(
     renderer.canvas,
     world,
@@ -173,6 +175,9 @@ async function main(): Promise<void> {
         // tap a tourné la construction : l'outil reprend son nouveau sens.
         if (kind === TILE_MACHINE && (tool.kind === 'none' || (tool.kind !== 'demolish' && isStorage(tile.x, tile.y)))) machinePanel.open(tile.x, tile.y);
         else machinePanel.close();
+        // Parcelle repérée : sa fiche, hors mode construction seulement.
+        if (tool.kind === 'none') parcelPanel.open(tile.x, tile.y);
+        else parcelPanel.close();
         if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'splitter' || tool.kind === 'block') {
           // Seulement si le tap a bien tourné quelque chose : un splitter posé
           // sur un tapis simple ou une machine sans sens ne tournent pas.
@@ -214,6 +219,7 @@ async function main(): Promise<void> {
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
   const energyView = initEnergyView(host, market.hud, world, data, power, (mode) => {
     machinePanel.close();
+    parcelPanel.close();
     toolbar.setVisible(mode === null);
     renderer.setEnergyView(mode);
     input.setTool(mode === null ? toolbar.getTool() : { kind: mode });
@@ -292,6 +298,7 @@ async function main(): Promise<void> {
     pieceCounter.update();
     energyView.update();
     machinePanel.update();
+    parcelPanel.update();
     discoveryCards.update();
     flow.update();
     customers.update();

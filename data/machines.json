@@ -30,6 +30,14 @@
     "color": "#8c3b2a"
   },
   {
+    "id": "etabli",
+    "name": "Établi",
+    "era": "artisanat",
+    "kind": "crafter",
+    "size": 2,
+    "color": "#9c6b3f"
+  },
+  {
     "id": "labo",
     "name": "Labo",
     "era": "artisanat",

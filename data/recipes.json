@@ -84,6 +84,8 @@
     ],
     "durationS": 1
   },
+  {"id": "haches", "machine": "etabli", "inputs": [{"item": "planche", "count": 4}, {"item": "pierre", "count": 2}], "outputs": [{"item": "hache", "count": 1}], "durationS": 8},
+  {"id": "pioches-fer", "machine": "forge", "inputs": [{"item": "acier", "count": 2}, {"item": "planche", "count": 2}], "outputs": [{"item": "pioche-fer", "count": 1}], "durationS": 10},
   {"id": "fonte", "machine": "haut-fourneau", "inputs": [{"item": "minerai-fer", "count": 2}, {"item": "charbon-de-bois", "count": 1}], "outputs": [{"item": "fonte", "count": 1}], "durationS": 6},
   {"id": "cuivre", "machine": "haut-fourneau", "inputs": [{"item": "minerai-cuivre", "count": 2}, {"item": "charbon-de-bois", "count": 1}], "outputs": [{"item": "cuivre", "count": 1}], "durationS": 5},
   {"id": "engrenages", "machine": "atelier", "inputs": [{"item": "fonte", "count": 2}], "outputs": [{"item": "engrenage", "count": 1}], "durationS": 4},

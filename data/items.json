@@ -41,6 +41,8 @@
     "era": "artisanat",
     "color": "#e8cf8e"
   },
+  {"id": "hache", "name": "Hache", "era": "artisanat", "color": "#b5651d"},
+  {"id": "pioche-fer", "name": "Pioche en fer", "era": "fer", "color": "#8fa6b8"},
   {"id": "minerai-fer", "name": "Minerai de fer", "era": "fer", "color": "#9c5b4a"},
   {"id": "minerai-cuivre", "name": "Minerai de cuivre", "era": "fer", "color": "#3f9e86"},
   {"id": "cuivre", "name": "Cuivre", "era": "fer", "color": "#d9822b"},

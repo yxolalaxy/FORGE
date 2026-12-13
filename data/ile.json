@@ -17,6 +17,16 @@
     "mine-fer": "⚙️",
     "mine-cuivre": "🟠"
   },
+  "noms": {
+    "souche": "Souches",
+    "rocher": "Rochers",
+    "depart": "Épave",
+    "pasDeTir": "Pas de tir",
+    "ruine": "Ruine",
+    "gisement": "Gisement",
+    "pnj": "Un habitant",
+    "riviere": "Rivière"
+  },
   "anneaux": [
     {
       "anneau": 7,
