@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE, refundPieces } from '../core/types';
+import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_OBSTACLE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE, refundPieces } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -24,9 +24,9 @@ import { findMachineDef } from './data';
 import { changeSince, remember, revert, takeSnapshot, undo } from './history';
 import { acceptOrder, completeOrder, declineOrder, forceOrder } from './orders';
 import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
-import { completeAllResearch, isMachineLocked, selectResearch } from './research';
+import { completeAllResearch, isMachineLocked, selectResearch, settleResearch } from './research';
 import { extractableResource, natureAt } from './terrain';
-import { clearParcel, clearWholeIsland, islandRefusal } from './island';
+import { clearParcel, clearWholeIsland, islandRefusal, removeObstacle, searchRuin } from './island';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -200,7 +200,7 @@ function demolish(world: WorldState, data: Readonly<GameData>, x: number, y: num
   const t = world.tiles[i] ?? TILE_EMPTY;
   if (t === TILE_EMPTY) {
     const nature = natureAt(world, data, x, y);
-    if (nature === NATURE_NONE || nature === NATURE_WATER) return false;
+    if (nature === NATURE_NONE || nature === NATURE_WATER || nature === NATURE_OBSTACLE) return false;
     (world.cleared ??= {})[i] = 1;
     return true;
   }
@@ -229,6 +229,10 @@ const UNDOABLE: ReadonlySet<Command['type']> = new Set([
   'rotate', 'upgradeMachine', 'placeCables', 'removeCables', 'pasteBlueprint',
 ]);
 
+function targetsObstacle(world: Readonly<WorldState>, cmd: Command, data: Readonly<GameData>): boolean {
+  return cmd.type === 'removeTile' && typeof tileIndex(world, cmd.x, cmd.y) === 'number' && natureAt(world, data, cmd.x, cmd.y) === NATURE_OBSTACLE;
+}
+
 /** Raison du refus si la case (déjà dans la grille) est hors des parcelles défrichées. */
 function outsideReason(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): CommandResult | null {
   const reason = islandRefusal(world, data, x, y);
@@ -237,7 +241,8 @@ function outsideReason(world: Readonly<WorldState>, data: Readonly<GameData>, x:
 
 /** Applique une commande au monde (mutation en place) et renvoie un résultat explicite. */
 export function applyCommand(world: WorldState, cmd: Command, data: Readonly<GameData>): CommandResult {
-  if (!UNDOABLE.has(cmd.type)) return run(world, cmd, data);
+  // Retirer un obstacle paie des pièces : non annulable, comme le défrichage.
+  if (!UNDOABLE.has(cmd.type) || targetsObstacle(world, cmd, data)) return run(world, cmd, data);
   const before = takeSnapshot(world);
   const revision = world.revision;
   const result = run(world, cmd, data);
@@ -318,6 +323,12 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
         const nature = natureAt(world, data, cmd.x, cmd.y);
         if (nature === NATURE_NONE) return reject('empty');
         if (nature === NATURE_WATER) return reject('water');
+        if (nature === NATURE_OBSTACLE) {
+          const reason = removeObstacle(world, data, cmd.x, cmd.y);
+          if (reason !== null) return reject(reason);
+          world.revision += 1;
+          return OK;
+        }
       }
       demolish(world, data, cmd.x, cmd.y);
       world.revision += 1;
@@ -486,6 +497,15 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       if (cmd.x < 0 || cmd.y < 0 || cmd.x >= world.grid.width || cmd.y >= world.grid.height) return reject('outOfBounds');
       const reason = clearParcel(world, data, cmd.x, cmd.y);
       if (reason !== null) return reject(reason);
+      world.revision += 1;
+      return OK;
+    }
+    case 'searchRuin': {
+      if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y)) return reject('invalidCoord');
+      if (cmd.x < 0 || cmd.y < 0 || cmd.x >= world.grid.width || cmd.y >= world.grid.height) return reject('outOfBounds');
+      const reason = searchRuin(world, data, cmd.x, cmd.y);
+      if (reason !== null) return reject(reason);
+      settleResearch(world, data);
       world.revision += 1;
       return OK;
     }

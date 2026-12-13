@@ -9,6 +9,7 @@ import {
   NATURE_BUSH,
   NATURE_FLOWERS,
   NATURE_NONE,
+  NATURE_OBSTACLE,
   NATURE_ROCKS,
   NATURE_STUMP,
   NATURE_TREE,
@@ -18,7 +19,7 @@ import {
 import type { GameData, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
-import { isSeaTile } from './island';
+import { isDepositLocked, isParcelRiver, isSeaTile, obstacleAt, parcelDepositAt } from './island';
 
 interface Chunk {
   deposits: number[];
@@ -188,6 +189,10 @@ export function depositAt(world: Readonly<WorldState>, data: Readonly<GameData>,
   const { width, height } = world.grid;
   if (x < 0 || y < 0 || x >= width || y >= height) return DEPOSIT_NONE;
   if (!world.natural) return world.deposits[y * width + x] ?? DEPOSIT_NONE;
+  // Contenu des parcelles spéciales : il recouvre le terrain généré.
+  if (isParcelRiver(world, data, x, y)) return DEPOSIT_NONE;
+  const special = parcelDepositAt(world, data, x, y);
+  if (special !== null) return world.depositResources.indexOf(special.ressource) + 1;
   const lx = x - originOf(width);
   const ly = y - originOf(height);
   const cx = Math.floor(lx / TERRAIN_CHUNK);
@@ -211,7 +216,7 @@ export function extractableResource(
   for (let dy = 0; dy < size; dy += 1) {
     for (let dx = 0; dx < size; dx += 1) {
       const k = depositAt(world, data, x + dx, y + dy);
-      if (k === DEPOSIT_NONE) continue;
+      if (k === DEPOSIT_NONE || isDepositLocked(world, data, x + dx, y + dy)) continue;
       const res = world.depositResources[k - 1];
       if (res !== undefined && def.extracts?.includes(res)) return res;
     }
@@ -225,6 +230,8 @@ export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, 
   // Autour de l'île et dans ses parcelles de mer : de l'eau, permanente.
   if (isSeaTile(world, data, x, y)) return NATURE_WATER;
   if (world.cleared?.[y * width + x]) return NATURE_NONE;
+  if (isParcelRiver(world, data, x, y)) return NATURE_WATER;
+  if (parcelDepositAt(world, data, x, y) !== null) return NATURE_NONE;
   const clear = data.balance.worldgen.nature?.clearRadius ?? 0;
   if (Math.max(Math.abs(x - Math.floor(width / 2)), Math.abs(y - Math.floor(height / 2))) <= clear) return NATURE_NONE;
   const lx = x - originOf(width);
@@ -232,7 +239,11 @@ export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, 
   const cx = Math.floor(lx / TERRAIN_CHUNK);
   const cy = Math.floor(ly / TERRAIN_CHUNK);
   const i = (ly - cy * TERRAIN_CHUNK) * TERRAIN_CHUNK + (lx - cx * TERRAIN_CHUNK);
-  return chunkOf(world, data, cx, cy).nature[i] ?? NATURE_NONE;
+  const chunk = chunkOf(world, data, cx, cy);
+  const nature = chunk.nature[i] ?? NATURE_NONE;
+  // Un obstacle remplace le décor libre, sauf sur l'eau et les gisements.
+  if (nature !== NATURE_WATER && chunk.deposits[i] === DEPOSIT_NONE && obstacleAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
+  return nature;
 }
 
 export function createTerrain(world: Readonly<WorldState>, data: Readonly<GameData>): TerrainQuery {

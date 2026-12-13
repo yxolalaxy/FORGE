@@ -45,6 +45,8 @@ export const NATURE_ROCKS = 4;
 export const NATURE_STUMP = 5;
 export const NATURE_TREE = 6;
 export const NATURE_BOULDER = 7;
+/** Obstacle d'une parcelle de l'île : se retire avec un outil, jamais par zone. */
+export const NATURE_OBSTACLE = 8;
 
 /** Lecture du terrain d'un monde, fournie au rendu et à l'entrée. */
 export interface TerrainQuery {

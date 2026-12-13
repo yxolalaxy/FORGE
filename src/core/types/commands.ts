@@ -301,6 +301,16 @@ export interface AcceptOrderCommand {
   index: number;
 }
 
+/**
+ * Fouille la ruine de la parcelle défrichée sous (x, y) : pièces et fragment de
+ * plan, une seule fois. Refus : 'invalidCoord', 'outOfBounds', 'empty'.
+ */
+export interface SearchRuinCommand {
+  type: 'searchRuin';
+  x: number;
+  y: number;
+}
+
 /** Refuse la proposition ou abandonne la commande en cours. Refus : 'noOrder'. */
 export interface DeclineOrderCommand {
   type: 'declineOrder';
@@ -322,6 +332,7 @@ export type Command =
   | PlaceTunnelCommand
   | UpgradeMachineCommand
   | ClearParcelCommand
+  | SearchRuinCommand
   | PlaceCablesCommand
   | RemoveCablesCommand
   | ClaimStartingGoldCommand

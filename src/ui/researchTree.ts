@@ -6,7 +6,7 @@
  * N'écrit jamais le monde : émet `selectResearch`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { RESEARCH_BRANCHES, SPLITTER_ID, TUNNEL_ID } from '../core/types';
+import { RESEARCH_BRANCHES, SPLITTER_ID, TUNNEL_ID, discountedCount } from '../core/types';
 import type { Command, GameData, ResearchBranch, ResearchDef, ResearchId, ResearchState, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 
@@ -31,7 +31,7 @@ export function costLines(
   return (data.balance.research[id] ?? []).map((s) => ({
     name: data.items.find((i) => i.id === s.item)?.name ?? s.item,
     got: got.find((d) => d.item === s.item)?.count ?? 0,
-    need: s.count,
+    need: discountedCount(world, id, s.count),
   }));
 }
 
@@ -297,6 +297,8 @@ export function initResearchTree(
     const missing = def.requires.filter((id) => !world.research.done.includes(id));
     if (missing.length > 0) lines.push(`Il faut d’abord : ${missing.map(nameOf).join(', ')}`);
     const cost = costLines(world, data, def.id);
+    const fragment = world.fragments?.[def.id];
+    if (fragment !== undefined) lines.push(`📜 Fragment de plan : coût −${fragment} %`);
     if (status === 'done') lines.push(`Coût : ${cost.map((c) => `${c.name} ${c.need}`).join(' · ')}`);
     else lines.push(`À livrer au labo : ${cost.map((c) => `${c.name} ${c.got}/${c.need}`).join(' · ')}`);
     return lines.join('\n');

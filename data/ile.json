@@ -3,6 +3,7 @@
   "taille": 15,
   "tailleParcelle": 12,
   "mer": { "chance": 0.35 },
+  "debitRichePct": 150,
   "icones": {
     "defaut": "❔",
     "depart": "⚓",
@@ -27,10 +28,15 @@
     "pnj": "Un habitant",
     "riviere": "Rivière"
   },
+  "obstacles": {
+    "souche": { "outil": "hache", "image": "stump", "pieces": { "min": 2, "max": 5 } },
+    "rocher": { "outil": "hache", "image": "boulder", "pieces": { "min": 2, "max": 5 } }
+  },
   "anneaux": [
     {
       "anneau": 7,
       "ere": "artisanat",
+      "nombreObstacles": { "min": 0, "max": 4 },
       "obstacles": [
         { "type": "souche", "poids": 3 },
         { "type": "rocher", "poids": 2 }
@@ -45,6 +51,7 @@
     {
       "anneau": 6,
       "ere": "fer",
+      "nombreObstacles": { "min": 0, "max": 4 },
       "obstacles": [
         { "type": "souche", "poids": 1 },
         { "type": "rocher", "poids": 3 }
@@ -58,6 +65,9 @@
   ],
   "speciales": [
     { "x": 0, "y": 7, "type": "depart", "donnees": {}, "indice": "L'épave sur la côte" },
+    { "x": 0, "y": 5, "type": "gisement", "donnees": { "ressource": "mine-fer", "riche": true, "recherche": "siderurgie", "cote": 4 }, "indice": "Des traces de rouille dans le sol" },
+    { "x": 0, "y": 9, "type": "ruine", "donnees": { "pieces": { "rivet": 25, "engrenage": 8 }, "fragmentPlan": { "recherche": "siderurgie", "reduction": 50 } }, "indice": "Un vieil atelier effondré" },
+    { "x": 1, "y": 9, "type": "riviere", "donnees": {}, "indice": "On entend de l'eau couler" },
     { "x": 7, "y": 7, "type": "pasDeTir", "donnees": {}, "indice": "Une grande structure au cœur de l'île" }
   ]
 }

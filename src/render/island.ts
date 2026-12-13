@@ -195,6 +195,38 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
     fog.addChild(silhouette);
   } else silhouette.visible = false;
 
+  // --- Repères des parcelles spéciales (cadenas, ruine) : peu nombreux. ---
+  const markers = layout.parcels.flatMap((p, index) => {
+    if (p.speciale !== 'gisement' && p.speciale !== 'ruine') return [];
+    const sprite = new Sprite();
+    sprite.anchor.set(0.5);
+    const x = (ox + p.x * t + t / 2) * TILE_SIZE;
+    const y = (oy + p.y * t + t / 2) * TILE_SIZE;
+    // Décalé sous l'icône d'indice d'une parcelle repérée.
+    sprite.position.set(isoX(x, y), isoY(x, y) + iconSize * 0.8);
+    fog.addChild(sprite);
+    return [{ index, sprite, shown: '' }];
+  });
+  let researched = -1;
+  const readMarkers = (): void => {
+    researched = world.research.done.length;
+    for (const m of markers) {
+      const text = island.marker(m.index);
+      if (text === m.shown) continue;
+      m.shown = text;
+      m.sprite.visible = text !== '';
+      if (text === '') continue;
+      let tex = icons.get(text);
+      if (tex === undefined) {
+        tex = iconTexture(renderer, text);
+        icons.set(text, tex);
+      }
+      m.sprite.texture = tex;
+      m.sprite.scale.set(iconSize / Math.max(tex.width, tex.height));
+    }
+  };
+  readMarkers();
+
   // --- États et culling. ---
   const states: ParcelState[] = parcels.map((f) => island.stateOf(f.index));
   const onScreen: boolean[] = parcels.map(() => true);
@@ -245,9 +277,11 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
           }
         }
       }
-      if (world.revision === lastRevision) return;
+      // Une recherche s'achève pendant `step`, sans changer `revision`.
+      if (world.revision === lastRevision && world.research.done.length === researched) return;
       lastRevision = world.revision;
       readStates();
+      readMarkers();
     },
     destroy(): void {
       sea.destroy({ children: true });

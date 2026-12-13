@@ -1,6 +1,6 @@
 /** Validation de data/pieces.json et data/ile.json, appelée par buildGameData. */
 import { SPECIAL_PARCEL_TYPES } from '../core/types';
-import type { IslandDef, PieceDef, RingDef, SpecialParcelDef, SpecialParcelType } from '../core/types';
+import type { IslandDef, ObstacleDef, PieceDef, RingDef, SpecialParcelDef, SpecialParcelType } from '../core/types';
 
 interface Sink {
   add(msg: string): void;
@@ -11,6 +11,7 @@ export interface IslandRefs {
   eras: ReadonlySet<string>;
   items: ReadonlySet<string>;
   resources: ReadonlySet<string>;
+  research: ReadonlySet<string>;
 }
 
 type Rec = Record<string, unknown>;
@@ -61,12 +62,51 @@ function weighted(p: Sink, where: string, raw: unknown, key: string, valid: (id:
   });
 }
 
+function range(p: Sink, where: string, raw: unknown, floor: number): { min: number; max: number } {
+  const e = rec(raw);
+  const out = { min: int(e.min), max: int(e.max) };
+  if (!(out.min >= floor && out.max >= out.min)) p.add(`${where} : min et max entiers attendus (${floor} ≤ min ≤ max)`);
+  return out;
+}
+
+function obstacle(p: Sink, where: string, raw: unknown, refs: IslandRefs, pieces: ReadonlySet<string>): ObstacleDef {
+  const e = rec(raw);
+  const out: ObstacleDef = { outil: text(e.outil), image: text(e.image), pieces: range(p, `${where} : pieces`, e.pieces, 1) };
+  if (!refs.items.has(out.outil)) p.add(`${where} : outil absent ou inconnu`);
+  if (out.image === '') p.add(`${where} : image attendue`);
+  if (e.cout !== undefined) {
+    const cost = rec(e.cout);
+    out.cout = {
+      objets: amounts(p, `${where} : objets`, cost.objets, refs.items),
+      pieces: amounts(p, `${where} : pieces`, cost.pieces, pieces),
+    };
+  }
+  return out;
+}
+
+/** Vérifie `donnees` des types de parcelle qui en ont. */
+function specialData(p: Sink, where: string, s: SpecialParcelDef, side: number, refs: IslandRefs, pieces: ReadonlySet<string>): void {
+  const d = s.donnees;
+  if (s.type === 'gisement') {
+    if (!refs.resources.has(text(d.ressource))) p.add(`${where} : ressource inconnue`);
+    if (!(int(d.cote) >= 1 && int(d.cote) <= side)) p.add(`${where} : cote : entier entre 1 et tailleParcelle attendu`);
+    if (d.riche !== undefined && typeof d.riche !== 'boolean') p.add(`${where} : riche : booléen attendu`);
+    if (d.recherche !== undefined && !refs.research.has(text(d.recherche))) p.add(`${where} : recherche inconnue`);
+  } else if (s.type === 'ruine') {
+    amounts(p, `${where} : pieces`, d.pieces, pieces);
+    const plan = rec(d.fragmentPlan);
+    if (!refs.research.has(text(plan.recherche))) p.add(`${where} : fragmentPlan : recherche inconnue`);
+    if (!(int(plan.reduction) >= 1 && int(plan.reduction) < 100)) p.add(`${where} : fragmentPlan : reduction entre 1 et 99 attendue`);
+  }
+}
+
 function ring(p: Sink, where: string, raw: unknown, refs: IslandRefs, pieces: ReadonlySet<string>): RingDef {
   const e = rec(raw);
   const cost = rec(e.coutDefrichage);
   const out: RingDef = {
     anneau: int(e.anneau),
     ere: text(e.ere),
+    nombreObstacles: range(p, `${where} : nombreObstacles`, e.nombreObstacles, 0),
     obstacles: weighted(p, `${where} : obstacles`, e.obstacles, 'type', (id) => ID_RE.test(id)).map(({ id, poids }) => ({ type: id, poids })),
     gisements: weighted(p, `${where} : gisements`, e.gisements, 'ressource', (id) => refs.resources.has(id)).map(({ id, poids }) => ({ ressource: id, poids })),
     coutDefrichage: {
@@ -95,13 +135,16 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     taille,
     tailleParcelle: int(e.tailleParcelle),
     mer: { chance: typeof sea.chance === 'number' ? sea.chance : NaN },
+    debitRichePct: int(e.debitRichePct),
     icones: {},
     noms: {},
+    obstacles: {},
     anneaux: [],
     speciales: [],
   };
   if (Number.isNaN(out.graine)) p.add(`${file} : graine entière attendue`);
   if (!(taille >= 3 && taille % 2 === 1)) p.add(`${file} : taille : entier impair ≥ 3 attendu`);
+  if (!(out.debitRichePct >= 100)) p.add(`${file} : debitRichePct : entier ≥ 100 attendu`);
   if (!(out.tailleParcelle >= 1)) p.add(`${file} : tailleParcelle : entier ≥ 1 attendu`);
   if (!Array.isArray(e.anneaux) || !Array.isArray(e.speciales)) p.add(`${file} : listes anneaux et speciales attendues`);
   if (!(out.mer.chance >= 0 && out.mer.chance < 1)) p.add(`${file} : mer.chance : nombre entre 0 (inclus) et 1 (exclu) attendu`);
@@ -120,11 +163,18 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
   }
 
   const pieceIds = new Set(pieces.map((x) => x.id));
+  for (const [key, def] of Object.entries(rec(e.obstacles))) {
+    if (!ID_RE.test(key)) p.add(`${file} : obstacles : clé mal formée « ${key} »`);
+    else out.obstacles[key] = obstacle(p, `${file} : obstacles.${key}`, def, refs, pieceIds);
+  }
   const rings = new Set<number>();
   out.anneaux = list(e.anneaux).map((entry, i) => {
     const r = ring(p, `${file} : anneaux[${i}]`, entry, refs, pieceIds);
     if (!(r.anneau >= 0 && r.anneau <= (taille - 1) / 2) || rings.has(r.anneau)) p.add(`${file} : anneaux[${i}] : anneau hors grille ou en double`);
     rings.add(r.anneau);
+    for (const o of r.obstacles) if (out.obstacles[o.type] === undefined) p.add(`${file} : anneaux[${i}] : obstacle non décrit « ${o.type} »`);
+    if (r.nombreObstacles.max > out.tailleParcelle ** 2) p.add(`${file} : anneaux[${i}] : trop d'obstacles pour une parcelle`);
+    if (!pieces.some((x) => x.ere === r.ere)) p.add(`${file} : anneaux[${i}] : aucune pièce pour l'ère « ${r.ere} »`);
     return r;
   });
 
@@ -140,6 +190,7 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     if (!SPECIAL_PARCEL_TYPES.includes(type)) p.add(`${where} : type inconnu « ${type} »`);
     if (typeof s.indice !== 'string') p.add(`${where} : indice attendu`);
     const special: SpecialParcelDef = { x, y, type, donnees: structuredClone(rec(s.donnees)), indice: text(s.indice) };
+    specialData(p, where, special, out.tailleParcelle, refs, pieceIds);
     return special;
   });
   for (const type of ['depart', 'pasDeTir'] as const) {

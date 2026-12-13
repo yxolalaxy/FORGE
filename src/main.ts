@@ -178,6 +178,14 @@ async function main(): Promise<void> {
         // Parcelle repérée : sa fiche, hors mode construction seulement.
         if (tool.kind === 'none') parcelPanel.open(tile.x, tile.y);
         else parcelPanel.close();
+        // Ruine défrichée : un tap sur une case libre de sa parcelle la fouille.
+        const ruin = tool.kind === 'none' && !kind ? parcels?.ruinAt(tile.x, tile.y) : null;
+        if (ruin) {
+          runner.enqueue({ type: 'searchRuin', ...tile });
+          const gains = Object.entries(ruin.pieces).map(([id, n]) => `+${n} ${data.pieces?.find((p) => p.id === id)?.icone ?? id}`);
+          const research = data.research.find((r) => r.id === ruin.fragmentPlan.recherche)?.name;
+          feedback.showMessage(`Ruine fouillée : ${gains.join(' ')}\nFragment de plan : ${research} −${ruin.fragmentPlan.reduction} %`);
+        }
         if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'splitter' || tool.kind === 'block') {
           // Seulement si le tap a bien tourné quelque chose : un splitter posé
           // sur un tapis simple ou une machine sans sens ne tournent pas.

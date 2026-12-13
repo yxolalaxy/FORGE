@@ -35,7 +35,7 @@ import { createMarket, stepMarket } from './market';
 import { stepNews } from './news';
 import { extractableResource } from './terrain';
 import { stepOrders } from './orders';
-import { createIslandState, islandLayout } from './island';
+import { createIslandState, islandLayout, parcelDepositAt } from './island';
 
 export { generateDeposits };
 
@@ -72,7 +72,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     const island = layout ? createIslandState(layout, size) : undefined;
     return {
       ...admin,
-      ...(island ? { island } : {}),
+      ...(island ? { island, obstacles: true, contenus: true } : {}),
       tick: 0,
       grid: { width, height },
       tiles: {},
@@ -127,6 +127,19 @@ function extractedItem(
 ): ItemId | undefined {
   const res = extractableResource(world, data, def, m.x, m.y, m.size ?? 1);
   return res === undefined ? undefined : findResourceDef(data, res)?.item;
+}
+
+/** Débit en % : majoré si l'emprise touche un gisement riche de la ressource extraite. */
+function richPct(world: Readonly<WorldState>, data: Readonly<GameData>, m: Readonly<MachineState>, item: ItemId): number {
+  if (world.island === undefined) return 100;
+  const size = m.size ?? 1;
+  for (let dy = 0; dy < size; dy += 1) {
+    for (let dx = 0; dx < size; dx += 1) {
+      const d = parcelDepositAt(world, data, m.x + dx, m.y + dy);
+      if (d?.riche && findResourceDef(data, d.ressource)?.item === item) return data.island!.debitRichePct;
+    }
+  }
+  return 100;
 }
 
 /** Ajoute un objet au tampon (forme canonique : une pile par objet, ordre d'arrivée). */
@@ -195,7 +208,7 @@ export function step(world: WorldState, data: Readonly<GameData>, onPiece?: Piec
       case 'extractor': {
         const item = extractedItem(world, data, m, def);
         if (item === undefined) break;
-        const rate = (bal.ratePerMin ?? 0) * speedOf(bal, level);
+        const rate = Math.floor(((bal.ratePerMin ?? 0) * speedOf(bal, level) * richPct(world, data, m, item)) / 100);
         let total = 0;
         const buf = m.buffer;
         for (let j = 0; j < buf.length; j += 1) total += buf[j]?.count ?? 0;

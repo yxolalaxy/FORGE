@@ -104,6 +104,14 @@ function withDefaults(w: Obj): void {
     for (const [i, kind] of Object.entries(w.tiles as Record<string, number>)) if (kind > 0) cleared[i] = 1;
     w.rivers = true;
   }
+  if (w.island !== undefined && (w.obstacles === undefined || w.contenus === undefined)) {
+    // Sauvegarde d'avant les obstacles ou le contenu des parcelles : rien ne doit
+    // apparaître sous une construction.
+    const cleared = (w.cleared ??= {}) as Record<string, number>;
+    for (const [i, kind] of Object.entries(w.tiles as Record<string, number>)) if (kind > 0) cleared[i] = 1;
+    w.obstacles = true;
+    w.contenus = true;
+  }
   if (w.gold === undefined) w.gold = 0;
   if (w.market === undefined) w.market = createMarket(w.seed as number);
   if (w.cables === undefined) w.cables = {};
@@ -162,6 +170,10 @@ function isWorld(w: unknown): w is WorldState {
   if (w.natural !== undefined && typeof w.natural !== 'boolean') return false;
   if (w.cables !== undefined && !(isObj(w.cables) && isCells(w.cables, n, (k) => k === 1))) return false;
   if (w.rivers !== undefined && typeof w.rivers !== 'boolean') return false;
+  if (w.obstacles !== undefined && typeof w.obstacles !== 'boolean') return false;
+  if (w.contenus !== undefined && typeof w.contenus !== 'boolean') return false;
+  if (w.ruines !== undefined && !isCells(w.ruines, n, (k) => isInt(k, 0, 1))) return false;
+  if (w.fragments !== undefined && !(typeof w.fragments === 'object' && w.fragments !== null && Object.values(w.fragments).every((v) => isInt(v, 1, 99)))) return false;
   if (w.cleared !== undefined && !isCells(w.cleared, n, (k) => isInt(k, 0, 1))) return false;
   if (!isArrayOf(w.depositResources, isStr)) return false;
   const resources = w.depositResources.length;

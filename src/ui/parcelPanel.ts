@@ -5,7 +5,7 @@
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
 import { storedCount } from '../core/types';
-import type { Command, GameData, IslandQuery, WorldState } from '../core/types';
+import type { Command, DepositParcelData, GameData, IslandQuery, WorldState } from '../core/types';
 import { createSheet } from './sheet';
 
 export interface ParcelPanelHandle {
@@ -30,12 +30,17 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   const p = island.layout.parcels[index]!;
   const def = data.island;
   const name = (id: string): string => def?.noms[id] ?? data.items.find((i) => i.id === id)?.name ?? id;
-  const resource = data.resources.find((r) => r.id === p.gisement);
-  const content = p.speciale !== null ? name(p.speciale) : (resource?.name ?? 'rien de particulier');
+  const deposit = p.speciale === 'gisement' ? (def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees as unknown as DepositParcelData | undefined) : undefined;
+  const resource = data.resources.find((r) => r.id === (deposit?.ressource ?? p.gisement));
+  const content = deposit ? `${resource?.name}${deposit.riche ? ' (riche)' : ''}` : p.speciale !== null ? name(p.speciale) : (resource?.name ?? 'rien de particulier');
   const lines = [`${p.icone} Parcelle repérée`];
   if (p.indice !== '') lines.push(p.indice);
   lines.push(`Contenu probable : ${content}`);
-  lines.push(`Obstacle : ${p.obstacle === null ? 'aucun' : name(p.obstacle)}`);
+  if (deposit?.recherche !== undefined && !world.research.done.includes(deposit.recherche)) {
+    lines.push(`🔒 Recherche requise : ${data.research.find((r) => r.id === deposit.recherche)?.name ?? deposit.recherche}`);
+  }
+  const obstacles = [...new Set(p.obstacles.map((o) => name(o.type)))].join(', ');
+  lines.push(`Obstacles : ${obstacles || 'aucun'}`);
 
   const cost = def?.anneaux.find((r) => r.anneau === p.anneau)?.coutDefrichage;
   if (cost === undefined) return { text: lines.join('\n'), clear: 'Défricher — pas encore possible', ready: false };

@@ -267,6 +267,17 @@ export interface WorldState {
    * toute la grille est constructible et il n'y a ni mer ni brouillard.
    */
   island?: IslandState;
+  /**
+   * Île : vrai quand `cleared` protège déjà les constructions des obstacles.
+   * Absent d'une sauvegarde plus ancienne (traité comme les rivières).
+   */
+  obstacles?: boolean;
+  /** Île : vrai quand `cleared` protège les constructions du contenu des parcelles spéciales. */
+  contenus?: boolean;
+  /** Ruines vidées (index de parcelle → 1). Absent : aucune. */
+  ruines?: CellMap;
+  /** Fragments de plan trouvés : réduction en % par recherche. Absent : aucun. */
+  fragments?: Record<ResearchId, number>;
 }
 
 /** Petit monde non naturel : ses trois grilles sont des tableaux de longueur width · height. */

@@ -903,7 +903,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (orders !== undefined) balance.orders = orders;
   const news = validateNews(p, files.news, itemIds);
   if (news !== undefined) balance.news = news;
-  const island = validateIsland(p, files.island, { eras: eraIds, items: itemIds, resources: new Set(resourceIds) }, pieces ?? []);
+  const island = validateIsland(p, files.island, { eras: eraIds, items: itemIds, resources: new Set(resourceIds), research: new Set(research.map((r) => r.id)) }, pieces ?? []);
   checkCrafterCapacities(p, recipes, balance.machines);
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);
 

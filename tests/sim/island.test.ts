@@ -1,8 +1,10 @@
 /** Île en parcelles (ile.md, étape 4) : grille, brouillard, construction limitée. */
 import { describe, expect, it } from 'vitest';
-import { NATURE_WATER, NEW_GAME_GRID_SIZE, TILE_BELT } from '../../src/core/types';
+import { NATURE_OBSTACLE, NATURE_WATER, NEW_GAME_GRID_SIZE, TILE_BELT, TILE_BLOCK } from '../../src/core/types';
 import type { Blueprint, Command, GameData, IslandDef, ParcelState, WorldState } from '../../src/core/types';
-import { applyCommand, buildGameData, buildIsland, createIslandQuery, createWorld, islandLayout, natureAt } from '../../src/sim/index';
+import { applyCommand, buildGameData, buildIsland, createIslandQuery, createWorld, depositAt, islandLayout, natureAt } from '../../src/sim/index';
+import { extractableResource } from '../../src/sim/terrain';
+import { costLines } from '../../src/ui/researchTree';
 import { decodeSave, encodeSave } from '../../src/save/index';
 import { isBeltPlaceable, extendBeltPath } from '../../src/input/beltPath';
 import { realFiles } from '../fixtures/realData';
@@ -49,7 +51,8 @@ describe('grille de parcelles', () => {
       const ring = DEF.anneaux.find((r) => r.anneau === p.anneau);
       if (p.mer || p.speciale !== null || ring === undefined) continue;
       expect(ring.gisements.map((g) => g.ressource)).toContain(p.gisement);
-      expect(ring.obstacles.map((o) => o.type)).toContain(p.obstacle);
+      expect(p.obstacles.length).toBeLessThanOrEqual(ring.nombreObstacles.max);
+      for (const o of p.obstacles) expect(ring.obstacles.map((r) => r.type)).toContain(o.type);
       expect(p.ere).toBe(ring.ere);
       expect(p.icone).toBe(DEF.icones[p.gisement!] ?? DEF.icones.defaut);
     }
@@ -175,5 +178,89 @@ describe('aperçu et sauvegarde', () => {
     const bad = JSON.parse(encodeSave(w, { x: 0, y: 0, zoom: 1 })) as { world: { island: { parcels: string[] } } };
     bad.world.island.parcels[0] = 'brumeuse';
     expect(decodeSave(JSON.stringify(bad))).toBeNull();
+  });
+});
+
+describe('obstacles des parcelles', () => {
+  /** Première case à obstacle d'une parcelle défrichée. */
+  const find = (w: WorldState): { x: number; y: number } => {
+    for (let y = w.island!.y; y < w.grid.height; y += 1) {
+      for (let x = w.island!.x; x < w.grid.width; x += 1) {
+        if (createIslandQuery(w, REAL)!.buildable(x, y) && natureAt(w, REAL, x, y) === NATURE_OBSTACLE) return { x, y };
+      }
+    }
+    throw new Error('aucun obstacle');
+  };
+
+  it('bloque les tapis ; se retire avec l’outil et donne 2 à 5 pièces', () => {
+    const w = newGame();
+    const at = find(w);
+    expect(run(w, { type: 'placeBelts', cells: [{ ...at, dir: 1 }] })).toBe('occupied');
+    expect(run(w, { type: 'removeArea', from: at, to: at })).toBe('empty');
+    expect(run(w, { type: 'removeTile', ...at })).toBe('missingTool');
+    w.machines.push({ id: w.nextEntityId++, machine: 'entrepot', x: 0, y: 0, dir: 0, progress: 0, buffer: [{ item: 'hache', count: 1 }], input: [], recipe: null });
+    expect(run(w, { type: 'removeTile', ...at })).toBe('ok');
+    const gained = Object.values(w.pieces ?? {}).reduce((a, b) => a + b, 0);
+    expect(gained).toBeGreaterThanOrEqual(2);
+    expect(gained).toBeLessThanOrEqual(5);
+    expect(natureAt(w, REAL, at.x, at.y)).toBe(0);
+    expect(run(w, { type: 'undo' })).toBe('nothingToUndo');
+  });
+
+  it('une sauvegarde d’avant les obstacles n’en fait pas apparaître sous une construction', () => {
+    const w = newGame();
+    const at = find(w);
+    const i = at.y * w.grid.width + at.x;
+    delete w.obstacles;
+    w.tiles[i] = TILE_BLOCK;
+    const loaded = decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }));
+    expect(loaded?.world.cleared?.[i]).toBe(1);
+  });
+});
+
+describe('contenu des parcelles spéciales', () => {
+  const of = (type: string) => DEF.speciales.find((s) => s.type === type)!;
+  const origin = (w: WorldState, s: { x: number; y: number }) => ({ x: w.island!.x + s.x * T, y: w.island!.y + s.y * T });
+  const clear = (w: WorldState, s: { x: number; y: number }): void => {
+    w.island!.parcels[s.y * DEF.taille + s.x] = 'defrichee';
+  };
+
+  it('gisement : visible dès le repérage, extrait seulement après sa recherche', () => {
+    const w = newGame();
+    const s = of('gisement');
+    const at = { x: origin(w, s).x + T / 2, y: origin(w, s).y + T / 2 };
+    const def = REAL.machines.find((m) => m.id === 'extracteur')!;
+    const index = s.y * DEF.taille + s.x;
+    const query = createIslandQuery(w, REAL)!;
+    expect(w.island!.parcels[index]).toBe('reperee');
+    expect(depositAt(w, REAL, at.x, at.y)).toBeGreaterThan(0);
+    expect(extractableResource(w, REAL, def, at.x, at.y, 1)).toBeUndefined();
+    expect(query.marker(index)).toBe('🔒');
+    w.research.done.push('siderurgie');
+    expect(extractableResource(w, REAL, def, at.x, at.y, 1)).toBe('mine-fer');
+    expect(query.marker(index)).toBe('');
+  });
+
+  it('ruine : une seule fouille, des pièces et un coût de recherche baissé', () => {
+    const w = newGame();
+    const s = of('ruine');
+    const at = origin(w, s);
+    expect(run(w, { type: 'searchRuin', ...at })).toBe('empty');
+    clear(w, s);
+    const before = costLines(w, REAL, 'siderurgie').map((c) => c.need);
+    expect(run(w, { type: 'searchRuin', ...at })).toBe('ok');
+    expect(w.pieces).toEqual({ rivet: 25, engrenage: 8 });
+    expect(costLines(w, REAL, 'siderurgie').map((c) => c.need)).toEqual(before.map((n) => Math.ceil(n / 2)));
+    expect(run(w, { type: 'searchRuin', ...at })).toBe('empty');
+    expect(decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }))?.world.fragments).toEqual({ siderurgie: 50 });
+  });
+
+  it('rivière : de l’eau d’un bord à l’autre de la parcelle', () => {
+    const w = newGame();
+    const at = origin(w, of('riviere'));
+    for (let dx = 0; dx < T; dx += 1) {
+      const wet = Array.from({ length: T }, (_, dy) => natureAt(w, REAL, at.x + dx, at.y + dy)).filter((n) => n === NATURE_WATER);
+      expect(wet.length).toBeGreaterThan(0);
+    }
   });
 });

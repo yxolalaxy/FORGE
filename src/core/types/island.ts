@@ -1,5 +1,5 @@
 /** Contrat partagé — île et pièces rares (data/pieces.json, data/ile.json ; voir ile.md). */
-import type { EraId, ItemId, ResourceId } from './base';
+import type { EraId, ItemId, ResearchId, ResourceId } from './base';
 import type { GameData } from './data';
 import type { WorldState } from './world';
 
@@ -35,10 +35,55 @@ export function storedCount(world: Readonly<WorldState>, data: Readonly<GameData
   return total;
 }
 
+/** `donnees` d'une parcelle « gisement ». */
+export interface DepositParcelData {
+  ressource: ResourceId;
+  /** Débit des extracteurs majoré (`IslandDef.debitRichePct`). */
+  riche?: boolean;
+  /** Recherche à acquérir pour l'extraire. */
+  recherche?: ResearchId;
+  /** Côté de l'amas, en cases, centré dans la parcelle. */
+  cote: number;
+}
+
+/** `donnees` d'une parcelle « ruine ». */
+export interface RuinParcelData {
+  pieces: Record<PieceId, number>;
+  /** Réduit de `reduction` % le coût de la recherche. */
+  fragmentPlan: { recherche: ResearchId; reduction: number };
+}
+
+/** Quantité d'un coût de recherche après le fragment de plan trouvé (arrondie au-dessus). */
+export function discountedCount(world: Readonly<WorldState>, research: ResearchId, count: number): number {
+  const pct = world.fragments?.[research] ?? 0;
+  return Math.ceil((count * (100 - pct)) / 100);
+}
+
+/** data/ile.json : un type d'obstacle, à retirer d'un tap. */
+export interface ObstacleDef {
+  /** Objet outil requis en stock (il y reste). */
+  outil: ItemId;
+  /** Coût facultatif, pris dans les entrepôts et l'inventaire. */
+  cout?: { objets: Record<ItemId, number>; pieces: Record<PieceId, number> };
+  /** Nom de l'image (data/sprites.json). */
+  image: string;
+  /** Pièces données (celle de l'ère de l'anneau), bornes comprises. */
+  pieces: { min: number; max: number };
+}
+
+/** Obstacle posé sur une case d'une parcelle (coordonnées relatives à son coin). */
+export interface ParcelObstacle {
+  x: number;
+  y: number;
+  type: string;
+}
+
 /** Table de génération d'un anneau (distance de Chebyshev au centre). */
 export interface RingDef {
   anneau: number;
   ere: EraId;
+  /** Nombre d'obstacles par parcelle, bornes comprises. */
+  nombreObstacles: { min: number; max: number };
   obstacles: Array<{ type: string; poids: number }>;
   gisements: Array<{ ressource: ResourceId; poids: number }>;
   coutDefrichage: ClearingCost;
@@ -75,6 +120,8 @@ export interface IslandDef {
   /** Côté d'une parcelle, en tuiles. */
   tailleParcelle: number;
   mer: SeaDef;
+  /** Débit d'un extracteur sur un gisement riche, en % (150 = +50 %). */
+  debitRichePct: number;
   /**
    * Icône d'indice (emoji) d'une parcelle repérée : clé = type de parcelle
    * spéciale ou ressource de gisement ; `defaut` pour les autres (obligatoire).
@@ -82,6 +129,7 @@ export interface IslandDef {
   icones: Record<string, string>;
   /** Noms affichés : obstacles et types de parcelle spéciale. */
   noms: Record<string, string>;
+  obstacles: Record<string, ObstacleDef>;
   anneaux: RingDef[];
   speciales: SpecialParcelDef[];
 }
@@ -105,8 +153,8 @@ export interface Parcel {
   ere: EraId | null;
   /** Gisement tiré dans la table de l'anneau (null : aucun). */
   gisement: ResourceId | null;
-  /** Obstacle tiré dans la table de l'anneau (null : aucun). */
-  obstacle: string | null;
+  /** Obstacles tirés dans la table de l'anneau (ceux retirés sont dans `WorldState.cleared`). */
+  obstacles: ParcelObstacle[];
   /** Texte d'indice (parcelles spéciales), '' sinon. */
   indice: string;
   /** Icône d'indice montrée quand la parcelle est repérée. */
@@ -148,4 +196,10 @@ export interface IslandQuery {
   stateOf(parcel: number): ParcelState;
   /** Vrai si la case est dans une parcelle de terre défrichée. */
   buildable(x: number, y: number): boolean;
+  /** Type d'obstacle tiré sur la case, ou null (retiré ou non : voir `natureAt`). */
+  obstacleAt(x: number, y: number): string | null;
+  /** Repère posé sur une parcelle spéciale (cadenas, ruine à fouiller), ou ''. */
+  marker(parcel: number): string;
+  /** Contenu de la ruine sous la case si elle est défrichée et pas vidée, sinon null. */
+  ruinAt(x: number, y: number): RuinParcelData | null;
 }

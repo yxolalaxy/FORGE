@@ -15,6 +15,7 @@ import type {
   ResearchId,
   WorldState,
 } from '../core/types';
+import { discountedCount } from '../core/types';
 import { addToStacks, stackCount } from './crafters';
 
 export function findResearch(data: Readonly<GameData>, id: ResearchId): ResearchDef | undefined {
@@ -52,7 +53,7 @@ function isPaid(world: Readonly<WorldState>, data: Readonly<GameData>, id: Resea
   if (cost === undefined || got === undefined) return false;
   for (let i = 0; i < cost.length; i += 1) {
     const s = cost[i];
-    if (s !== undefined && stackCount(got, s.item) < s.count) return false;
+    if (s !== undefined && stackCount(got, s.item) < discountedCount(world, id, s.count)) return false;
   }
   return true;
 }
@@ -62,6 +63,12 @@ function complete(world: WorldState, id: ResearchId): void {
   state.done.push(id);
   delete state.progress[id];
   if (state.active === id) state.active = null;
+}
+
+/** Acquiert la recherche en cours si son coût (baissé) est déjà livré. */
+export function settleResearch(world: WorldState, data: Readonly<GameData>): void {
+  const id = world.research.active;
+  if (id !== null && isPaid(world, data, id)) complete(world, id);
 }
 
 /**
@@ -119,7 +126,7 @@ export function offerToLab(world: WorldState, data: Readonly<GameData>, item: It
   for (let i = 0; i < cost.length; i += 1) {
     const s = cost[i];
     if (s === undefined || s.item !== item) continue;
-    if (got !== undefined && stackCount(got, item) >= s.count) return false;
+    if (got !== undefined && stackCount(got, item) >= discountedCount(world, id, s.count)) return false;
     if (got === undefined) got = state.progress[id] = [];
     addToStacks(got, item, 1);
     if (isPaid(world, data, id)) complete(world, id);

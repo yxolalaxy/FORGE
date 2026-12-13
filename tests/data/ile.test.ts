@@ -7,7 +7,7 @@ describe('données de l’île', () => {
     const d = buildGameData(realFiles());
     expect(d.pieces?.map((p) => p.id)).toEqual(['rivet', 'engrenage']);
     expect(d.island?.anneaux.map((a) => a.anneau)).toEqual([7, 6]);
-    expect(d.island?.speciales.map((s) => s.type)).toEqual(['depart', 'pasDeTir']);
+    expect(d.island?.speciales.map((s) => s.type)).toEqual(['depart', 'gisement', 'ruine', 'riviere', 'pasDeTir']);
   });
 
   it('refuse une référence inconnue et une parcelle en double', () => {

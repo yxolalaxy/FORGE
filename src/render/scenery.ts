@@ -14,6 +14,7 @@ import {
   NATURE_BUSH,
   NATURE_FLOWERS,
   NATURE_NONE,
+  NATURE_OBSTACLE,
   NATURE_ROCKS,
   NATURE_STUMP,
   NATURE_TREE,
@@ -36,6 +37,11 @@ const MARGIN = 3 * TILE_SIZE;
 const GRID_LINE_COLOR = 0x000000;
 const GRID_LINE_ALPHA = 0.08;
 
+/** Un obstacle se distingue du décor libre : plus gros, sur une case marquée. */
+const OBSTACLE_SCALE = 1.25;
+const OBSTACLE_MARK_COLOR = 0x3a2a1a;
+const OBSTACLE_MARK_ALPHA = 0.35;
+
 const NATURE_SPRITES: Readonly<Record<number, SpriteName>> = {
   [NATURE_BUSH]: 'bush',
   [NATURE_FLOWERS]: 'flowers',
@@ -46,7 +52,7 @@ const NATURE_SPRITES: Readonly<Record<number, SpriteName>> = {
 };
 
 interface Decor {
-  sprite: Sprite;
+  sprite: Container;
   x: number;
   y: number;
   nature: boolean;
@@ -132,13 +138,28 @@ export function createSceneryView(
           water.push({ sprite: groundSprite(chunk.ground, 'water', x, y), x, y });
           continue;
         }
-        if (nature !== NATURE_NONE) name = NATURE_SPRITES[nature];
+        if (nature === NATURE_OBSTACLE) {
+          const image = data.island?.obstacles[island?.obstacleAt(x, y) ?? '']?.image;
+          if (isSpriteName(image)) name = image;
+          const s = TILE_SIZE;
+          const mark = new Graphics()
+            .poly([
+              isoX(x * s, y * s), isoY(x * s, y * s),
+              isoX((x + 1) * s, y * s), isoY((x + 1) * s, y * s),
+              isoX((x + 1) * s, (y + 1) * s), isoY((x + 1) * s, (y + 1) * s),
+              isoX(x * s, (y + 1) * s), isoY(x * s, (y + 1) * s),
+            ])
+            .fill({ color: OBSTACLE_MARK_COLOR, alpha: OBSTACLE_MARK_ALPHA });
+          chunk.ground.addChild(mark);
+          chunk.decor.push({ sprite: mark, x, y, nature: true });
+        } else if (nature !== NATURE_NONE) name = NATURE_SPRITES[nature];
         if (!name) continue;
         const sprite = sprites.make(name);
         const px = (x + 1) * TILE_SIZE;
         const py = (y + 1) * TILE_SIZE;
         sprite.position.set(isoX(px, py), isoY(px, py));
         sprite.zIndex = x + y;
+        if (nature === NATURE_OBSTACLE) sprite.scale.set(sprite.scale.x * OBSTACLE_SCALE, sprite.scale.y * OBSTACLE_SCALE);
         const decor: Decor = { sprite, x, y, nature: nature !== NATURE_NONE };
         sprite.visible = !hidden(decor);
         objects.addChild(sprite);
