@@ -33,17 +33,18 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 - Les tests se lancent avec `npm run check`.
 - ne jamais ouvrir les images sauf demande explicite, ajouter les sprites via sprites.js
 ## État actuel
-Phases 0 et 1 terminées (prototype jouable de l'ère 1). En cours : phase 2 (économie, énergie) — faits : F2.1 argent, marché, comptoir de vente ; F2.2 énergie (générateur, machines électriques) ; mode admin ; arbre des compétences.
+Phases 0 et 1 terminées (prototype jouable de l'ère 1). En cours : phase 2 (économie, énergie).
 Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le recopier ici).
 
 ## Phase 2 — lots (ne pas rouvrir le plan pour ça)
 - Faits : F2.1 or, marché, comptoir de vente · F2.2 machine à vapeur, machines électriques.
 - Faits : mode admin (`?admin`, sauvegarde séparée) · arbre des compétences (nœuds : data/research.json + coût dans data/balance/research.json).
-- F2.3 : 3 niveaux par machine (débit ×1, ×2, ×4), payés en or, consomment plus d'énergie.
+- Faits : F2.3 niveaux 2/3 (débit ×2, ×4) · tout se paie en or (tapis et blocs gratuits, démolir rend la moitié) · 5 sources d'énergie et rivières · câbles souterrains (un réseau = une sorte de source) · vue énergie.
 - F2.4 : splitter à 2 sorties, tapis souterrain.
 - F2.5 : âge du fer (fonte, acier, clous, engrenages, fil de cuivre), recettes à 2 intrants, fiches découverte, panneau de débit.
+- Idée retenue, à explorer plus tard (ne pas faire sans demande) : branche « Rendement » dans l'arbre des compétences.
 - Idées proposées, pas encore validées : commandes clients, nouvelles du marché.
-- Énergie : seules les nouvelles machines et les niveaux 2/3 consomment ; l'artisanal reste gratuit.
+- Énergie : seules les machines électriques et les niveaux 2/3 consomment ; le niveau 1 artisanal reste sans énergie.
 
 ## Économie de tokens
 - Plan : utiliser les lots ci-dessus. Fiches découverte : data/discovery.json, à ne lire que pour les modifier.
@@ -58,14 +59,16 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/core/types/ — contrat (importer index) : {base,grid,machines,belts,world,save,view,commands,data}.ts
 - src/sim/index.ts — façade publique de la simulation
 - src/sim/world.ts — createWorld (option natural), step
-- src/sim/{terrain,deposits}.ts — terrain généré par blocs (createTerrain, natureAt, depositAt) ; generateDeposits
+- src/sim/{terrain,deposits}.ts — terrain généré par blocs (createTerrain, natureAt, depositAt, rivières) ; generateDeposits
 - src/sim/runner.ts — createSimRunner (pas fixe), MAX_TICKS_PER_FRAME, setSpeed (admin)
 - src/sim/commands.ts — applyCommand, tileIndex, validatePlaceMachine, validatePlaceBelts
 - src/sim/belts.ts — stepBelts, rebuildBelts, checkBelts, machineOutputTile
 - src/sim/crafters.ts — stepCrafter, offerToCrafter, stackCount, addToStacks
 - src/sim/research.ts — arbre : selectResearch, offerToLab, isMachineLocked, completeAllResearch
 - src/sim/market.ts — valeurs des objets (computeItemValues), cours (stepMarket, quotePrice), vente (sellItem)
-- src/sim/energy.ts — réseau électrique (stepPower, chargeAndRun), générateurs (offerToGenerator, fuelEnergy)
+- src/sim/energy.ts — réseaux de câbles (stepPower, createPowerQuery, chargeAndRun), générateurs (offerToGenerator, fuelEnergy)
+- src/sim/cables.ts — placeCables, removeCables, mixesSources
+- src/sim/economy.ts — or : machinePrice (extracteur de secours), refundOf, claimStartingGold, niveaux (upgradeMachine, speedOf, powerOf)
 - src/sim/data.ts — buildGameData (validation), findMachineDef, findRecipeDef, recipeTicks
 - src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
 - src/sim/rng.ts — createRng, rngInt
@@ -83,6 +86,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/render/belts.ts — createBeltsView
 - src/render/beltItems.ts — createBeltItemsView (objets interpolés)
 - src/render/beltPreview.ts — createBeltPreviewView
+- src/render/energy.ts — createEnergyView (vue énergie : grisé, câbles, réseaux)
 - src/render/beltTextures.ts — createBeltTextures (pastille des objets sans image)
 - src/render/color.ts — parseColor
 - src/ui/toolbar.ts — initToolbar, rotateDirection, sameTool
@@ -91,12 +95,14 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/admin.ts — initAdminPanel (`?admin`)
 - src/ui/market.ts — initMarket (solde, bouton et panneau Marché), marketRows, sparkline
 - src/ui/energy.ts — initEnergyIndicator (demande / production), hasPowerGrid
+- src/ui/energyView.ts — initEnergyView (bascule, outils de câble, fiche réseau), networkText
+- src/ui/machinePanel.ts — initMachinePanel (fiche d'une machine, amélioration)
 - src/ui/feedback.ts — initFeedback (showRefusal, showMessage), refusalMessage
 - src/ui/newGame.ts — initNewGame (bouton et confirmation)
 - src/ui/layout.ts — TOUCH_TARGET_PX, TOOLBAR_HEIGHT_PX, Z_TOOLBAR, Z_FEEDBACK, Z_SCREEN
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
 - tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone, MARKET), belts.ts (aides tapis), realData.ts (realFiles : vrais data/)
-- tests/sim/ — {admin,belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,energy,market,production,research,runner,terrain,world,worldgen}.test
-- tests/{input,render}/ — {beltPath,camera,controller}.test ; belts.test
-- tests/{ui,save}/ — {energy,feedback,market,research,researchTree,toolbar}.test, fakeDom.ts ; save.test
+- tests/sim/ — {admin,belts-commands,belts-flow,belts-segments,bench,cables,commands,crafters,determinism,economy,energy,levels,market,production,research,runner,sources,terrain,world,worldgen}.test
+- tests/{input,render}/ — {beltPath,cables,camera,controller}.test ; belts.test
+- tests/{ui,save}/ — {energy,energyView,feedback,market,research,researchTree,toolbar}.test, fakeDom.ts ; save.test
