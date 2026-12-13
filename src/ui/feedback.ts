@@ -44,6 +44,12 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Le tracé repasse sur une case';
     case 'locked':
       return 'Verrouillé : termine d’abord la recherche';
+    case 'unknownResearch':
+      return 'Recherche inconnue';
+    case 'researchDone':
+      return 'Recherche déjà acquise';
+    case 'researchLocked':
+      return 'Il manque un prérequis';
     case 'adminDisabled':
       return 'Réservé au mode admin';
     case 'invalidAmount':

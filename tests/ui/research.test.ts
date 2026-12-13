@@ -10,7 +10,7 @@ import { FakeElement, fakeDocument } from './fakeDom';
 
 function data(): GameData {
   const d = fixtureData();
-  d.research = [{ id: 'r1', name: 'Forage', unlocks: [MACHINE] }];
+  d.research = [{ id: 'r1', name: 'Forage', unlocks: [MACHINE], branch: 'production', symbol: 'F', requires: [] }];
   d.balance.research = { r1: [{ item: 'fer', count: 2 }] };
   return d;
 }
@@ -23,18 +23,21 @@ describe('ui/research (F1.4)', () => {
     const d = data();
     const w = handWorld();
     const seen: number[] = [];
-    const panel = initResearchPanel(new FakeElement('div') as unknown as HTMLElement, w, d, (n) => seen.push(n));
+    const host = new FakeElement('div') as unknown as HTMLElement;
+    const panel = initResearchPanel(host, w, d, (done) => seen.push(done.length), () => {});
+    expect(researchText(w, d)).toContain('choisir');
+    w.research.active = 'r1';
     expect(researchText(w, d)).toContain('Fer 0/2');
-    w.research.delivered = [{ item: 'fer', count: 1 }];
+    w.research.progress = { r1: [{ item: 'fer', count: 1 }] };
     panel.update();
     expect(researchText(w, d)).toContain('Fer 1/2');
-    w.research = { done: 1, delivered: [] };
+    w.research = { done: ['r1'], active: null, progress: {} };
     panel.update();
     panel.update();
-    expect(researchText(w, d)).toBe('');
+    expect(researchText(w, d)).toBe('🌳 Compétences 1/1');
     expect(seen).toEqual([0, 1]);
-    expect(lockedMachines(d, 0)).toEqual([MACHINE]);
-    expect(lockedMachines(d, 1)).toEqual([]);
+    expect(lockedMachines(d, [])).toEqual([MACHINE]);
+    expect(lockedMachines(d, ['r1'])).toEqual([]);
   });
 
   it('un bouton verrouillé ne choisit pas l’outil ; il le choisit une fois débloqué', () => {
@@ -59,9 +62,9 @@ describe('ui/research — partie chargée (F1.5)', () => {
 
   it('ne réaffiche pas l’écran de fin d’une partie déjà terminée', () => {
     const w = handWorld();
-    w.research = { done: 1, delivered: [] };
+    w.research = { done: ['r1'], active: null, progress: {} };
     const host = new FakeElement('div');
-    initResearchPanel(host as unknown as HTMLElement, w, data(), () => {});
+    initResearchPanel(host as unknown as HTMLElement, w, data(), () => {}, () => {});
     const end = host.all().find((e) => e.getAttribute('aria-label') === 'Prototype terminé')!;
     expect(end.style.display).toBe('none');
   });

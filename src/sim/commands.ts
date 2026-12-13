@@ -17,7 +17,7 @@ import type {
 } from '../core/types';
 import { rebuildBelts } from './belts';
 import { findMachineDef } from './data';
-import { isMachineLocked } from './research';
+import { completeAllResearch, isMachineLocked, selectResearch } from './research';
 import { depositAt, natureAt } from './terrain';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
@@ -191,6 +191,10 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       }
       return OK;
     }
+    case 'selectResearch': {
+      const reason = selectResearch(world, data, cmd.research);
+      return reason === null ? OK : reject(reason);
+    }
     case 'adminAddGold': {
       if (world.admin === undefined) return reject('adminDisabled');
       if (!Number.isInteger(cmd.amount) || cmd.amount < 1) return reject('invalidAmount');
@@ -200,8 +204,7 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
     }
     case 'adminUnlockResearch': {
       if (world.admin === undefined) return reject('adminDisabled');
-      world.research.done = data.research.length;
-      world.research.delivered.length = 0;
+      completeAllResearch(world, data);
       world.revision += 1;
       return OK;
     }

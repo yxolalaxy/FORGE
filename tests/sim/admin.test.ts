@@ -40,7 +40,7 @@ describe('sim — mode admin', () => {
     const w = createWorld(REAL, { size, admin: true });
     for (const cmd of COMMANDS) expect(applyCommand(w, cmd, REAL)).toEqual({ ok: true });
     expect(w.gold).toBe(500);
-    expect(w.research.done).toBe(REAL.research.length);
+    expect(w.research).toEqual({ done: REAL.research.map((r) => r.id), active: null, progress: {} });
     expect(w.admin).toEqual({ unlimitedPower: true });
     for (const amount of [0, -1, 1.5, Number.NaN]) {
       expect(applyCommand(w, { type: 'adminAddGold', amount }, REAL)).toEqual({ ok: false, reason: 'invalidAmount' });

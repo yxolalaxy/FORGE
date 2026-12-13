@@ -7,7 +7,7 @@
  * une seule Error lisible. Aucune valeur par défaut silencieuse. Le GameData
  * renvoyé est fait de copies : aucune référence aux objets d'entrée.
  */
-import { BELT_UNITS_PER_TILE, TICK_RATE, TICKS_PER_MINUTE } from '../core/types';
+import { BELT_UNITS_PER_TILE, TICK_RATE, TICKS_PER_MINUTE, RESEARCH_BRANCHES } from '../core/types';
 import type {
   BalanceDef,
   BeltBalance,
@@ -468,7 +468,7 @@ function validateResearch(p: Problems, raw: unknown, machines: MachineDef[]): Re
   const known = new Set(machines.map((m) => m.id));
   const labs = new Set(machines.filter((m) => m.kind === 'lab').map((m) => m.id));
   const unlocked = new Set<MachineId>();
-  return readArray(p, file, raw).map((rec, i) => {
+  const list: ResearchDef[] = readArray(p, file, raw).map((rec, i) => {
     const id = readId(p, `${file}[${i}]`, rec, seen);
     const where = label(file, i, id);
     const name = readName(p, where, rec);
@@ -484,8 +484,47 @@ function validateResearch(p: Problems, raw: unknown, machines: MachineDef[]): Re
         unlocks.push(ref);
       });
     }
-    return { id: id ?? '', name, unlocks };
+    const branch = RESEARCH_BRANCHES.find((b) => b === rec.branch);
+    if (branch === undefined) p.add(`${where} : branch doit être ${RESEARCH_BRANCHES.join(', ')}`);
+    if (!isNonEmptyString(rec.symbol)) p.add(`${where} : symbol doit être une chaîne non vide`);
+    const requires: string[] = [];
+    if (!Array.isArray(rec.requires)) p.add(`${where} : requires doit être un tableau de recherches`);
+    else requires.push(...rec.requires.map(String));
+    return {
+      id: id ?? '',
+      name,
+      unlocks,
+      branch: branch ?? 'production',
+      symbol: typeof rec.symbol === 'string' ? rec.symbol : '',
+      requires,
+    };
   });
+  checkResearchTree(p, list);
+  return list;
+}
+
+/** Prérequis connus, et chaque recherche atteignable (donc sans cycle). */
+function checkResearchTree(p: Problems, list: ResearchDef[]): void {
+  const ids = new Set(list.map((r) => r.id));
+  for (const r of list) {
+    for (const need of r.requires) {
+      if (!ids.has(need)) p.add(`research.json « ${r.id} » : requires « ${need} » inconnu`);
+    }
+  }
+  const reached = new Set<string>();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const r of list) {
+      if (!reached.has(r.id) && r.requires.every((n) => reached.has(n) || !ids.has(n))) {
+        reached.add(r.id);
+        grew = true;
+      }
+    }
+  }
+  for (const r of list) {
+    if (!reached.has(r.id)) p.add(`research.json « ${r.id} » : requires forme un cycle`);
+  }
 }
 
 function validateResearchBalance(

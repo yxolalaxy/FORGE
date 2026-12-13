@@ -231,9 +231,9 @@ describe('market — comptoir de vente (F2.1)', () => {
     expect(ids.slice(0, 4)).toEqual(['scierie', 'four', 'terre-cuite', 'usine']);
     const w = createWorld(d, { size: { width: 16, height: 16 } });
     const commerce = ids.indexOf('commerce');
-    w.research.done = commerce;
+    w.research.done = ids.slice(0, commerce);
     expect(isMachineLocked(w, d, 'comptoir')).toBe(true);
-    w.research.done = commerce + 1;
+    w.research.done = ids.slice(0, commerce + 1);
     expect(isMachineLocked(w, d, 'comptoir')).toBe(false);
   });
 });

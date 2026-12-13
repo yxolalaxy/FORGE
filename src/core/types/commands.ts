@@ -1,5 +1,5 @@
 /** Contrat partagé — commandes. Voir ./index.ts. */
-import type { MachineId } from './base';
+import type { MachineId, ResearchId } from './base';
 import type { BeltCell } from './belts';
 import type { Direction } from './grid';
 
@@ -93,6 +93,17 @@ export interface PlaceBeltsCommand {
 }
 
 /**
+ * Choisit la recherche que les labos alimentent. Les livraisons déjà faites à
+ * chaque recherche sont conservées. Acceptée : revision += 1 si le choix change.
+ * Refus : 'unknownResearch', 'researchDone' (déjà acquise), 'researchLocked'
+ * (un prérequis manque).
+ */
+export interface SelectResearchCommand {
+  type: 'selectResearch';
+  research: ResearchId;
+}
+
+/**
  * Admin : ajoute `amount` or au solde.
  * Refus : 'adminDisabled' (monde sans `admin`), 'invalidAmount' (pas un entier ≥ 1).
  */
@@ -122,6 +133,7 @@ export type Command =
   | RemoveTileCommand
   | PlaceMachineCommand
   | PlaceBeltsCommand
+  | SelectResearchCommand
   | AdminAddGoldCommand
   | AdminUnlockResearchCommand
   | AdminSetPowerCommand;
@@ -142,6 +154,10 @@ export type CommandRejectReason =
   | 'duplicateCell'
   // F1.4
   | 'locked'
+  // F2 (arbre des compétences)
+  | 'unknownResearch'
+  | 'researchDone'
+  | 'researchLocked'
   // Mode admin
   | 'adminDisabled'
   | 'invalidAmount';

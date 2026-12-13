@@ -72,9 +72,17 @@ export interface RecipeDef {
 }
 
 /**
- * data/research.json (F1.4). Les recherches se font une à une, dans l'ordre du
- * fichier. Un labo (kind 'lab') nourri par tapis n'accepte que les objets encore
- * demandés par la recherche en cours et les consomme aussitôt.
+ * Branches de l'arbre des compétences, de gauche à droite : Production au centre
+ * pour que ses liens vers les deux autres ne traversent aucun nœud.
+ */
+export const RESEARCH_BRANCHES = ['commerce', 'production', 'energie'] as const;
+export type ResearchBranch = (typeof RESEARCH_BRANCHES)[number];
+
+/**
+ * data/research.json (F1.4, arbre F2) : un nœud par recherche. Le joueur choisit
+ * (commande `selectResearch`) celle que les labos alimentent, parmi celles dont
+ * tous les prérequis sont acquis. Un labo (kind 'lab') nourri par tapis n'accepte
+ * que les objets encore demandés par elle et les consomme aussitôt.
  */
 export interface ResearchDef {
   id: ResearchId;
@@ -82,6 +90,11 @@ export interface ResearchDef {
   name: string;
   /** Machines débloquées à la fin (peut être vide). Jamais un labo. */
   unlocks: MachineId[];
+  branch: ResearchBranch;
+  /** Symbole affiché sur le nœud (emoji). */
+  symbol: string;
+  /** Recherches à acquérir avant de pouvoir choisir celle-ci ; sans cycle. */
+  requires: ResearchId[];
 }
 
 /** data/balance/research.json : objets à livrer, clé = ResearchId. */
@@ -292,7 +305,7 @@ export interface GameData {
   machines: MachineDef[];
   /** F1.3 */
   recipes: RecipeDef[];
-  /** F1.4, dans l'ordre de progression. */
+  /** F1.4 : nœuds de l'arbre, dans l'ordre du fichier (ordre d'affichage). */
   research: ResearchDef[];
   balance: BalanceDef;
   /**

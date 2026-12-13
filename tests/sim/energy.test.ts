@@ -76,11 +76,11 @@ describe('energy — données (F2.2)', () => {
     const ids = d.research.map((r) => r.id);
     expect(ids.slice(0, 5)).toEqual(['scierie', 'four', 'terre-cuite', 'usine', 'commerce']);
     const w = createWorld(d, { size: { width: 16, height: 16 } });
-    w.research.done = 5;
+    w.research.done = ids.slice(0, 5);
     for (const m of ['machine-a-vapeur', 'extracteur-electrique', 'scierie-electrique']) {
       expect(isMachineLocked(w, d, m)).toBe(true);
     }
-    w.research.done = d.research.length;
+    w.research.done = ids;
     for (const m of ['machine-a-vapeur', 'extracteur-electrique', 'scierie-electrique']) {
       expect(isMachineLocked(w, d, m)).toBe(false);
     }
@@ -230,7 +230,7 @@ describe('energy — simulation (F2.2)', () => {
   it('vraies données : scierie électrique deux fois plus rapide que l’artisanale quand l’énergie suffit', () => {
     const d = buildGameData(realFiles());
     const w = createWorld(d, { size: { width: 16, height: 16 } });
-    w.research.done = d.research.length;
+    w.research.done = d.research.map((r) => r.id);
     const g = place(w, d, 'machine-a-vapeur', 1, 1);
     g.progress = 1_000_000;
     const e = place(w, d, 'scierie-electrique', 5, 5);

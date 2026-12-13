@@ -1,5 +1,5 @@
 /** Contrat partagé — état du monde. Voir ./index.ts. */
-import type { EntityId, ItemId, ResourceId } from './base';
+import type { EntityId, ItemId, ResearchId, ResourceId } from './base';
 import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
 import type { CellMap, GridSize } from './grid';
@@ -9,19 +9,16 @@ import type { MachineState } from './machines';
 // État du monde
 // ---------------------------------------------------------------------------
 
-/**
- * État complet et sérialisable du monde. Doit rester du JSON pur
- * (pas de classes, pas de Map/Set, pas de TypedArray, pas de références au
- * rendu) : `JSON.parse(JSON.stringify(world))` doit redonner un monde égal.
- */
 export interface ResearchState {
-  /** Recherches terminées, dans l'ordre de `GameData.research` (0 = aucune). */
-  done: number;
+  /** Recherches acquises, dans l'ordre où elles ont été terminées. */
+  done: ResearchId[];
+  /** Recherche que les labos alimentent ; null : aucune (ils n'acceptent rien). */
+  active: ResearchId | null;
   /**
-   * Objets déjà livrés pour la recherche en cours (`research[done]`), même forme
-   * canonique que les tampons. Vidé quand elle se termine.
+   * Objets déjà livrés, par recherche entamée et pas terminée (même forme
+   * canonique que les tampons) : conservés quand on change de recherche.
    */
-  delivered: ItemStack[];
+  progress: Record<ResearchId, ItemStack[]>;
 }
 
 /**
@@ -77,6 +74,11 @@ export interface AdminState {
   unlimitedPower: boolean;
 }
 
+/**
+ * État complet et sérialisable du monde. Doit rester du JSON pur
+ * (pas de classes, pas de Map/Set, pas de TypedArray, pas de références au
+ * rendu) : `JSON.parse(JSON.stringify(world))` doit redonner un monde égal.
+ */
 export interface WorldState {
   /** Nombre de ticks écoulés depuis la création de la partie. */
   tick: number;

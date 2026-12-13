@@ -33,11 +33,12 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 - Les tests se lancent avec `npm run check`.
 - ne jamais ouvrir les images sauf demande explicite, ajouter les sprites via sprites.js
 ## État actuel
-Phases 0 et 1 terminées (prototype jouable de l'ère 1). En cours : phase 2 (économie, énergie) — faits : F2.1 argent, marché, comptoir de vente ; F2.2 énergie (générateur, machines électriques).
+Phases 0 et 1 terminées (prototype jouable de l'ère 1). En cours : phase 2 (économie, énergie) — faits : F2.1 argent, marché, comptoir de vente ; F2.2 énergie (générateur, machines électriques) ; mode admin ; arbre des compétences.
 Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le recopier ici).
 
 ## Phase 2 — lots (ne pas rouvrir le plan pour ça)
 - Faits : F2.1 or, marché, comptoir de vente · F2.2 machine à vapeur, machines électriques.
+- Faits : mode admin (`?admin`, sauvegarde séparée) · arbre des compétences (nœuds : data/research.json + coût dans data/balance/research.json).
 - F2.3 : 3 niveaux par machine (débit ×1, ×2, ×4), payés en or, consomment plus d'énergie.
 - F2.4 : splitter à 2 sorties, tapis souterrain.
 - F2.5 : âge du fer (fonte, acier, clous, engrenages, fil de cuivre), recettes à 2 intrants, fiches découverte, panneau de débit.
@@ -58,11 +59,11 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/index.ts — façade publique de la simulation
 - src/sim/world.ts — createWorld (option natural), step
 - src/sim/{terrain,deposits}.ts — terrain généré par blocs (createTerrain, natureAt, depositAt) ; generateDeposits
-- src/sim/runner.ts — createSimRunner (pas fixe), MAX_TICKS_PER_FRAME
+- src/sim/runner.ts — createSimRunner (pas fixe), MAX_TICKS_PER_FRAME, setSpeed (admin)
 - src/sim/commands.ts — applyCommand, tileIndex, validatePlaceMachine, validatePlaceBelts
 - src/sim/belts.ts — stepBelts, rebuildBelts, checkBelts, machineOutputTile
 - src/sim/crafters.ts — stepCrafter, offerToCrafter, stackCount, addToStacks
-- src/sim/research.ts — isMachineLocked, offerToLab
+- src/sim/research.ts — arbre : selectResearch, offerToLab, isMachineLocked, completeAllResearch
 - src/sim/market.ts — valeurs des objets (computeItemValues), cours (stepMarket, quotePrice), vente (sellItem)
 - src/sim/energy.ts — réseau électrique (stepPower, chargeAndRun), générateurs (offerToGenerator, fuelEnergy)
 - src/sim/data.ts — buildGameData (validation), findMachineDef, findRecipeDef, recipeTicks
@@ -85,15 +86,17 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/render/beltTextures.ts — createBeltTextures (pastille des objets sans image)
 - src/render/color.ts — parseColor
 - src/ui/toolbar.ts — initToolbar, rotateDirection, sameTool
-- src/ui/research.ts — initResearchPanel, lockedMachines, researchText
+- src/ui/research.ts — bandeau (ouvre l'arbre) : initResearchPanel, lockedMachines, researchText
+- src/ui/researchTree.ts — écran de l'arbre : initResearchTree, treeLayout, researchStatus, costLines
+- src/ui/admin.ts — initAdminPanel (`?admin`)
 - src/ui/market.ts — initMarket (solde, bouton et panneau Marché), marketRows, sparkline
 - src/ui/energy.ts — initEnergyIndicator (demande / production), hasPowerGrid
 - src/ui/feedback.ts — initFeedback (showRefusal, showMessage), refusalMessage
 - src/ui/newGame.ts — initNewGame (bouton et confirmation)
-- src/ui/layout.ts — TOUCH_TARGET_PX, TOOLBAR_HEIGHT_PX, Z_TOOLBAR, Z_FEEDBACK
+- src/ui/layout.ts — TOUCH_TARGET_PX, TOOLBAR_HEIGHT_PX, Z_TOOLBAR, Z_FEEDBACK, Z_SCREEN
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
 - tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone, MARKET), belts.ts (aides tapis), realData.ts (realFiles : vrais data/)
-- tests/sim/ — {belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,energy,market,production,research,runner,terrain,world,worldgen}.test
+- tests/sim/ — {admin,belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,energy,market,production,research,runner,terrain,world,worldgen}.test
 - tests/{input,render}/ — {beltPath,camera,controller}.test ; belts.test
-- tests/{ui,save}/ — {energy,feedback,market,research,toolbar}.test, fakeDom.ts ; save.test
+- tests/{ui,save}/ — {energy,feedback,market,research,researchTree,toolbar}.test, fakeDom.ts ; save.test

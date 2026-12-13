@@ -119,7 +119,13 @@ async function main(): Promise<void> {
     () => feedback.showRefusal('locked'),
     toolIcons(spriteLooks),
   );
-  const researchPanel = initResearchPanel(host, world, data, (done) => toolbar.setLocked(lockedMachines(data, done)));
+  const researchPanel = initResearchPanel(
+    host,
+    world,
+    data,
+    (done) => toolbar.setLocked(lockedMachines(data, done)),
+    (cmd) => runner.enqueue(cmd),
+  );
   const market = initMarket(host, world, data);
   const energy = initEnergyIndicator(market.hud, world, data);
   const adminPanel = admin

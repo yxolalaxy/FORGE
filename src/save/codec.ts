@@ -6,8 +6,8 @@
  * Champs ajoutés après F1.5 (même SAVE_VERSION) : absents, ils prennent leur
  * valeur de partie neuve (`withDefaults`) ; présents, ils sont vérifiés.
  */
-import { POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
-import type { Camera, SaveFile, WorldState } from '../core/types';
+import { LEGACY_RESEARCH_ORDER, POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
+import type { Camera, ResearchState, SaveFile, WorldState } from '../core/types';
 import { checkBelts, createMarket } from '../sim/index';
 
 /** Côté de grille au-delà duquel une sauvegarde est jugée corrompue. */
@@ -61,8 +61,34 @@ const isQuote = (q: unknown): boolean =>
 const isMarketOrAbsent = (m: unknown): boolean =>
   m === undefined || (isObj(m) && isInt(m.rng, 0, 0xffffffff) && isObj(m.quotes) && Object.values(m.quotes).every(isQuote));
 
+/** Forme actuelle (arbre) ou ancienne (linéaire : `done` numérique). */
+function isResearch(r: unknown): boolean {
+  if (!isObj(r)) return false;
+  if (isInt(r.done)) return isStacks(r.delivered);
+  return (
+    isArrayOf(r.done, isStr) &&
+    (r.active === null || isStr(r.active)) &&
+    isObj(r.progress) &&
+    Object.values(r.progress).every(isStacks)
+  );
+}
+
+/** Ancienne recherche linéaire → arbre : mêmes acquis, même livraison en cours. */
+function migrateResearch(r: Obj): ResearchState {
+  const count = r.done as number;
+  const delivered = r.delivered as ResearchState['progress'][string];
+  const active = LEGACY_RESEARCH_ORDER[count] ?? null;
+  return {
+    done: LEGACY_RESEARCH_ORDER.slice(0, count),
+    active,
+    progress: active !== null && delivered.length > 0 ? { [active]: delivered } : {},
+  };
+}
+
 /** Complète en place les champs absents d'une sauvegarde plus ancienne (formes déjà vérifiées). */
 function withDefaults(w: Obj): void {
+  const research = w.research as Obj;
+  if (typeof research.done === 'number') w.research = migrateResearch(research);
   if (w.gold === undefined) w.gold = 0;
   if (w.market === undefined) w.market = createMarket(w.seed as number);
   if (w.power === undefined) w.power = { capacityKw: 0, demandKw: 0, suppliedKw: 0 };
@@ -94,7 +120,7 @@ function isWorld(w: unknown): w is WorldState {
     isInt(s.next, -1) &&
     isInt(s.tailGap);
   if (!isArrayOf(w.belts, isSegment)) return false;
-  if (!isObj(w.research) || !isInt(w.research.done) || !isStacks(w.research.delivered)) return false;
+  if (!isResearch(w.research)) return false;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (!isMarketOrAbsent(w.market)) return false;
   if (!isPowerOrAbsent(w.power)) return false;

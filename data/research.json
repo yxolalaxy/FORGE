@@ -1,9 +1,9 @@
 [
-  { "id": "scierie", "name": "Scierie", "unlocks": ["scierie"] },
-  { "id": "four", "name": "Four", "unlocks": ["four"] },
-  { "id": "terre-cuite", "name": "Terre et feu", "unlocks": [] },
-  { "id": "usine", "name": "Usine", "unlocks": ["usine"] },
-  { "id": "commerce", "name": "Commerce", "unlocks": ["comptoir"] },
-  { "id": "vapeur", "name": "Machine à vapeur", "unlocks": ["machine-a-vapeur"] },
-  { "id": "electricite", "name": "Électricité", "unlocks": ["extracteur-electrique", "scierie-electrique"] }
+  { "id": "scierie", "name": "Scierie", "branch": "production", "symbol": "🪚", "requires": [], "unlocks": ["scierie"] },
+  { "id": "four", "name": "Four", "branch": "production", "symbol": "🔥", "requires": ["scierie"], "unlocks": ["four"] },
+  { "id": "terre-cuite", "name": "Terre et feu", "branch": "production", "symbol": "🏺", "requires": ["four"], "unlocks": [] },
+  { "id": "usine", "name": "Usine", "branch": "production", "symbol": "🏭", "requires": ["terre-cuite"], "unlocks": ["usine"] },
+  { "id": "commerce", "name": "Commerce", "branch": "commerce", "symbol": "💰", "requires": ["usine"], "unlocks": ["comptoir"] },
+  { "id": "vapeur", "name": "Machine à vapeur", "branch": "energie", "symbol": "♨️", "requires": ["terre-cuite"], "unlocks": ["machine-a-vapeur"] },
+  { "id": "electricite", "name": "Électricité", "branch": "energie", "symbol": "⚡", "requires": ["vapeur", "usine"], "unlocks": ["extracteur-electrique", "scierie-electrique"] }
 ]

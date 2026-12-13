@@ -19,6 +19,9 @@ const ALL: Record<CommandRejectReason, true> = {
   emptyPath: true,
   duplicateCell: true,
   locked: true,
+  unknownResearch: true,
+  researchDone: true,
+  researchLocked: true,
   adminDisabled: true,
   invalidAmount: true,
 };

@@ -137,7 +137,7 @@ export function handWorld(
     nextEntityId: 1,
     beltDirs: new Array<number>(n).fill(0),
     belts: [],
-    research: { done: 0, delivered: [] },
+    research: { done: [], active: null, progress: {} },
     gold: 0,
     market: { rng: 1, quotes: {} },
     power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },

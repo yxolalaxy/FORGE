@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 import type { GameData, WorldState } from '../../src/core/types';
 import { ADMIN_SAVE_KEY, BACKUP_PREFIX, createAutosave, decodeSave, encodeSave, loadGame, SAVE_KEY } from '../../src/save/index';
 import type { SaveStore } from '../../src/save/index';
-import { applyCommand, createMarket, createWorld, step } from '../../src/sim/index';
+import { applyCommand, buildGameData, createMarket, createWorld, step } from '../../src/sim/index';
 import { clone, fixtureData, lineCells, MACHINE } from '../fixtures/gameData';
+import { realFiles } from '../fixtures/realData';
 
 const CAMERA = { x: 100, y: 200, zoom: 1.5 };
 
@@ -176,5 +177,39 @@ describe('save — mode admin', () => {
     expect(store.map.get(SAVE_KEY)).toBe('vraie partie');
     await autosave.discard();
     expect([...store.map.keys()]).toEqual([SAVE_KEY]);
+  });
+});
+
+describe('save — recherche linéaire → arbre', () => {
+  const d = buildGameData(realFiles());
+  const order = ['scierie', 'four', 'terre-cuite', 'usine', 'commerce', 'vapeur', 'electricite'];
+
+  /** Sauvegarde à l'ancien format : `done` numérique et `delivered`. */
+  const legacy = (done: number, delivered: Array<{ item: string; count: number }>): string => {
+    const raw = JSON.parse(encodeSave(createWorld(d, { size: { width: 16, height: 16 } }), CAMERA));
+    raw.world.research = { done, delivered };
+    return JSON.stringify(raw);
+  };
+
+  it.each(order.map((id, n) => [n, id] as const))('%i recherches faites : mêmes acquis, « %s » en cours', (n, id) => {
+    const first = d.balance.research[id]![0]!;
+    const w = decodeSave(legacy(n, [{ item: first.item, count: 3 }]))!.world;
+    expect(w.research).toEqual({ done: order.slice(0, n), active: id, progress: { [id]: [{ item: first.item, count: 3 }] } });
+    // L'ordre ancien respecte les prérequis de l'arbre : la livraison reprend.
+    expect(applyCommand(w, { type: 'selectResearch', research: id }, d)).toEqual({ ok: true });
+    expect(decodeSave(encodeSave(w, CAMERA))!.world.research).toEqual(w.research);
+  });
+
+  it('tout terminé, ou rien livré', () => {
+    expect(decodeSave(legacy(order.length, []))!.world.research).toEqual({ done: order, active: null, progress: {} });
+    expect(decodeSave(legacy(0, []))!.world.research).toEqual({ done: [], active: 'scierie', progress: {} });
+  });
+
+  it('refuse une recherche mal formée', () => {
+    for (const research of [{ done: -1, delivered: [] }, { done: [1], active: null, progress: {} }, { done: [], active: 3, progress: {} }, { done: [], active: null, progress: { four: 1 } }]) {
+      const raw = JSON.parse(legacy(0, []));
+      raw.world.research = research;
+      expect(decodeSave(JSON.stringify(raw))).toBeNull();
+    }
   });
 });

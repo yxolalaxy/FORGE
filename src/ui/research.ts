@@ -1,33 +1,36 @@
 /**
- * Bandeau de recherche (F1.4) : objectif en cours en haut d'écran, puis écran
- * « Prototype terminé ». Lit `world.research` sans jamais l'écrire.
+ * Bandeau de recherche (F1.4) : objectif en cours en haut d'écran (un appui
+ * ouvre l'arbre des compétences), puis écran « Prototype terminé ». Lit
+ * `world.research` sans jamais l'écrire.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import type { GameData, MachineId, WorldState } from '../core/types';
+import type { Command, GameData, MachineId, ResearchId, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_FEEDBACK, Z_TOOLBAR } from './layout';
+import { costLines, initResearchTree } from './researchTree';
 
 export interface ResearchPanelHandle {
-  /** À chaque image : ne touche au DOM que si la recherche a avancé. */
+  /** À chaque image : ne touche au DOM que si la recherche a changé. */
   update(): void;
   destroy(): void;
 }
 
-/** Machines encore verrouillées après `done` recherches terminées. */
-export function lockedMachines(data: Readonly<GameData>, done: number): MachineId[] {
-  return data.research.slice(done).flatMap((r) => r.unlocks);
+/** Machines encore verrouillées avec les recherches `done` acquises. */
+export function lockedMachines(data: Readonly<GameData>, done: readonly ResearchId[]): MachineId[] {
+  return data.research.filter((r) => !done.includes(r.id)).flatMap((r) => r.unlocks);
 }
 
-/** Texte du bandeau pour la recherche en cours ; '' si tout est terminé. */
+/** Texte du bandeau ; '' s'il n'y a aucune recherche dans les données. */
 export function researchText(world: Readonly<WorldState>, data: Readonly<GameData>): string {
-  const { done, delivered } = world.research;
-  const def = data.research[done];
-  if (def === undefined) return '';
-  const parts = (data.balance.research[def.id] ?? []).map((s) => {
-    const name = data.items.find((i) => i.id === s.item)?.name ?? s.item;
-    const got = delivered.find((d) => d.item === s.item)?.count ?? 0;
-    return `${name} ${got}/${s.count}`;
-  });
-  return `Recherche ${done + 1}/${data.research.length} : ${def.name}\nÀ livrer au labo : ${parts.join(' · ')}`;
+  const { done, active } = world.research;
+  const total = data.research.length;
+  if (total === 0) return '';
+  const count = data.research.filter((r) => done.includes(r.id)).length;
+  const def = data.research.find((r) => r.id === active);
+  if (def === undefined) {
+    return count >= total ? `🌳 Compétences ${count}/${total}` : `🌳 Compétences ${count}/${total}\nTouche pour choisir une recherche`;
+  }
+  const parts = costLines(world, data, def.id).map((c) => `${c.name} ${c.got}/${c.need}`);
+  return `${def.symbol} ${def.name} (${count}/${total} acquises)\nÀ livrer au labo : ${parts.join(' · ')}`;
 }
 
 const FONT = '600 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -36,11 +39,13 @@ export function initResearchPanel(
   host: HTMLElement,
   world: Readonly<WorldState>,
   data: Readonly<GameData>,
-  onDoneChange: (done: number) => void,
+  onDoneChange: (done: readonly ResearchId[]) => void,
+  emit: (cmd: Command) => void,
 ): ResearchPanelHandle {
-  const banner = document.createElement('div');
+  const banner = document.createElement('button');
+  banner.type = 'button';
   banner.dataset.forgeResearch = '';
-  banner.setAttribute('role', 'status');
+  banner.setAttribute('aria-label', 'Ouvrir l’arbre des compétences');
   Object.assign(banner.style, {
     position: 'fixed',
     left: '50%',
@@ -49,14 +54,17 @@ export function initResearchPanel(
     zIndex: Z_TOOLBAR,
     width: 'max-content',
     maxWidth: 'calc(100vw - 32px)',
+    minHeight: `${TOUCH_TARGET_PX}px`,
     padding: '8px 14px',
+    border: '0',
     borderRadius: '10px',
     font: FONT,
     whiteSpace: 'pre-line',
     textAlign: 'center',
     color: '#e8e8e8',
     background: 'rgba(95, 63, 34, 0.94)',
-    pointerEvents: 'none',
+    touchAction: 'manipulation',
+    cursor: 'pointer',
     userSelect: 'none',
   } satisfies Partial<CSSStyleDeclaration>);
 
@@ -81,7 +89,7 @@ export function initResearchPanel(
     display: 'none',
   } satisfies Partial<CSSStyleDeclaration>);
   const title = document.createElement('p');
-  title.textContent = 'Prototype terminé ! Les recherches sont toutes faites.';
+  title.textContent = 'Prototype terminé ! Toutes les compétences sont acquises.';
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = 'Continuer';
@@ -104,24 +112,35 @@ export function initResearchPanel(
   host.appendChild(banner);
   host.appendChild(end);
 
+  const tree = initResearchTree(host, world, data, emit);
+  const openTree = (): void => tree.open();
+  banner.addEventListener('click', openTree);
+
   let shownDone = -1;
+  let shownActive: ResearchId | null = null;
   let shownTotal = -1;
 
   const update = (): void => {
-    const { done, delivered } = world.research;
+    const { done, active, progress } = world.research;
+    const delivered = active === null ? undefined : progress[active];
     let total = 0;
-    for (let i = 0; i < delivered.length; i += 1) total += delivered[i]?.count ?? 0;
-    if (done === shownDone && total === shownTotal) return;
+    if (delivered !== undefined) {
+      for (let i = 0; i < delivered.length; i += 1) total += delivered[i]?.count ?? 0;
+    }
+    if (done.length === shownDone && active === shownActive && total === shownTotal) return;
+    const doneChanged = done.length !== shownDone;
+    // Partie chargée déjà terminée (F1.5) : pas de nouvel écran de fin.
+    const justFinished =
+      doneChanged && shownDone >= 0 && data.research.length > 0 && done.length >= data.research.length;
+    shownDone = done.length;
+    shownActive = active;
     shownTotal = total;
     const text = researchText(world, data);
     banner.textContent = text;
     banner.style.visibility = text === '' ? 'hidden' : 'visible';
-    if (done === shownDone) return;
-    // Partie chargée déjà terminée (F1.5) : pas de nouvel écran de fin.
-    const justFinished = shownDone >= 0 && data.research.length > 0 && done >= data.research.length;
-    shownDone = done;
+    tree.refresh();
     if (justFinished) end.style.display = 'block';
-    onDoneChange(done);
+    if (doneChanged) onDoneChange(done);
   };
   update();
 
@@ -129,6 +148,8 @@ export function initResearchPanel(
     update,
     destroy: () => {
       close.removeEventListener('click', onClose);
+      banner.removeEventListener('click', openTree);
+      tree.destroy();
       banner.remove();
       end.remove();
     },
