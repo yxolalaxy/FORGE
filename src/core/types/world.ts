@@ -151,6 +151,10 @@ export interface WorldState {
    * sinon beltDirs[i] = 0 (forme canonique).
    */
   beltDirs: CellMap;
+  /** Tapis spéciaux : index de case → BELT_SPLITTER, BELT_TUNNEL_IN ou _OUT. Absent : aucun. */
+  beltKinds?: CellMap;
+  /** Souterrains : case d'entrée → case de sortie. */
+  tunnels?: CellMap;
   /**
    * Segments de tapis (F1.2) : décomposition canonique de la géométrie
    * (tiles + beltDirs + sorties des machines), triés par `tiles[0]` strictement

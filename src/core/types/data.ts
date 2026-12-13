@@ -272,6 +272,8 @@ export interface BeltBalance {
    * par case au plus).
    */
   spacing: number;
+  /** Nombre maximal de cases sous terre d'un tapis souterrain, entier ≥ 1. */
+  tunnelMaxHidden: number;
 }
 
 /**

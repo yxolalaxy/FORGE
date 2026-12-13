@@ -72,7 +72,7 @@ export const MARKET: Readonly<MarketBalance> = {
 };
 
 /** Réglages de tapis de la fixture (F1.2) : 10 u/tick, 30 u d'écart → saturé 1 objet / 3 ticks. */
-export const BELTS: Readonly<BeltBalance> = { speed: 10, spacing: 30 };
+export const BELTS: Readonly<BeltBalance> = { speed: 10, spacing: 30, tunnelMaxHidden: 4 };
 
 /** GameData de la fixture, construit à la main (sans passer par buildGameData). */
 export function fixtureData(

@@ -130,8 +130,13 @@ function isWorld(w: unknown): w is WorldState {
   if (!isCells(w.deposits, n, (k) => isInt(k, 0, resources))) return false;
   if (!isMachines(w.machines, w.tiles, width, height, w.nextEntityId)) return false;
   if (!isCells(w.beltDirs, n, (d) => isInt(d, 0, 3))) return false;
+  if (w.beltKinds !== undefined && !(isObj(w.beltKinds) && isCells(w.beltKinds, n, (k) => isInt(k, 1, 3)))) return false;
+  if (w.tunnels !== undefined && !(isObj(w.tunnels) && isCells(w.tunnels, n, (t) => isInt(t, 0, n - 1)))) return false;
   const isSegment = (s: unknown): boolean =>
     isObj(s) &&
+    (s.hidden === undefined || isInt(s.hidden, 1, MAX_GRID_SIDE)) &&
+    (s.outs === undefined || isArrayOf(s.outs, (o) => isInt(o))) &&
+    (s.turn === undefined || isInt(s.turn, 0, 1)) &&
     isArrayOf(s.tiles, (t) => isInt(t, 0, n - 1)) &&
     isArrayOf(s.items, isStr) &&
     isArrayOf(s.gaps, (g) => isInt(g), s.items.length) &&

@@ -17,7 +17,7 @@ import marketBalance from '../data/balance/market.json';
 import energyBalance from '../data/balance/energy.json';
 import economy from '../data/balance/economy.json';
 import spriteLooks from '../data/sprites.json';
-import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
+import { BELT_PLAIN, BELT_SPLITTER, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
 import { initInput, ISO_PROJECTION } from './input/index';
 import { initRenderer } from './render/index';
@@ -131,8 +131,14 @@ async function main(): Promise<void> {
         // tap a tourné la construction : l'outil reprend son nouveau sens.
         if (kind === TILE_MACHINE && tool.kind === 'none') machinePanel.open(tile.x, tile.y);
         else machinePanel.close();
-        if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'block') {
-          const dir = kind === TILE_MACHINE ? world.machines.find((m) => machineCovers(m, tile.x, tile.y))?.dir : kind === TILE_BELT ? world.beltDirs[i] : undefined;
+        if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'splitter' || tool.kind === 'block') {
+          // Seulement si le tap a bien tourné quelque chose : un splitter posé
+          // sur un tapis simple ou une machine sans sens ne tournent pas.
+          const machine = kind === TILE_MACHINE ? world.machines.find((m) => machineCovers(m, tile.x, tile.y)) : undefined;
+          const def = data.machines.find((d) => d.id === machine?.machine);
+          const beltKind = world.beltKinds?.[i] ?? BELT_PLAIN;
+          const turnedBelt = kind === TILE_BELT && (beltKind === BELT_SPLITTER || (beltKind === BELT_PLAIN && tool.kind !== 'splitter'));
+          const dir = def?.kind === 'extractor' || def?.kind === 'crafter' ? machine?.dir : turnedBelt ? world.beltDirs[i] : undefined;
           if (dir !== undefined) toolbar.setDirection(((dir + 1) % 4) as Direction);
         }
       },

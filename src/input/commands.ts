@@ -2,7 +2,7 @@
  * Traduction d'un tap ou d'un tracé en commande selon l'outil courant.
  * Fonctions pures : ni DOM, ni caméra ; `world` est seulement lu.
  */
-import { NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { BELT_PLAIN, NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type { BuildTool, Command, Direction, TileCoord, TileKind, WorldState } from '../core/types';
 import { beltCellsFromPath, type NatureAt } from './beltPath';
 
@@ -25,6 +25,8 @@ export function commandForTap(
   x: number,
   y: number,
   beltDir?: number,
+  /** Marque spéciale de la case tapis (BELT_*). */
+  beltKind: number = BELT_PLAIN,
 ): Command | null {
   const rotate: Command | null = kind === TILE_MACHINE || kind === TILE_BELT ? { type: 'rotate', x, y } : null;
   switch (tool.kind) {
@@ -39,10 +41,15 @@ export function commandForTap(
       return { type: 'placeMachine', machine: tool.machine, x, y, dir: tool.dir };
     case 'belt': {
       if (kind === TILE_EMPTY) return { type: 'placeBelts', cells: [{ x, y, dir: tool.dir }] };
-      if (kind !== TILE_BELT) return rotate;
+      if (kind !== TILE_BELT || beltKind !== BELT_PLAIN) return rotate;
       const current = toDirection(beltDir);
       return { type: 'placeBelts', cells: [{ x, y, dir: ((current + 1) % 4) as Direction }] };
     }
+    case 'splitter':
+      return kind === TILE_EMPTY || (kind === TILE_BELT && beltKind === BELT_PLAIN) ? { type: 'placeSplitter', x, y, dir: tool.dir } : rotate;
+    case 'tunnel':
+      // Se pose en glissant (`commandForTrace`) ; un tap ne fait que tourner.
+      return rotate;
     case 'demolish':
       return kind !== TILE_EMPTY ? { type: 'removeTile', x, y } : null;
     case 'cable':
@@ -87,7 +94,7 @@ export function commandForTile(
     return { type: 'removeTile', x: tile.x, y: tile.y };
   }
   const dir = kind === TILE_BELT ? world.beltDirs[i] : undefined;
-  return commandForTap(tool, kind, tile.x, tile.y, dir);
+  return commandForTap(tool, kind, tile.x, tile.y, dir, world.beltKinds?.[i]);
 }
 
 /**
@@ -103,6 +110,7 @@ export function commandForTrace(
   natureAt?: NatureAt,
 ): Command | null {
   if (path.length >= 2) {
+    if (tool.kind === 'tunnel') return { type: 'placeTunnel', from: path[0]!, to: path[path.length - 1]! };
     if (tool.kind === 'cable' || tool.kind === 'cableErase') {
       const cells = path.map((p) => ({ x: p.x, y: p.y }));
       return { type: tool.kind === 'cable' ? 'placeCables' : 'removeCables', cells };

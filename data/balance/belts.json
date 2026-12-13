@@ -1,1 +1,1 @@
-{ "speed": 10, "spacing": 40 }
+{ "speed": 10, "spacing": 40, "tunnelMaxHidden": 4 }

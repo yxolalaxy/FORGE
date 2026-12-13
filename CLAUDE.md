@@ -40,7 +40,8 @@ Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le reco
 - Faits : F2.1 or, marché, comptoir de vente · F2.2 machine à vapeur, machines électriques.
 - Faits : mode admin (`?admin`, sauvegarde séparée) · arbre des compétences (nœuds : data/research.json + coût dans data/balance/research.json).
 - Faits : F2.3 niveaux 2/3 (débit ×2, ×4) · tout se paie en or (tapis et blocs gratuits, démolir rend la moitié) · 5 sources d'énergie et rivières · câbles souterrains (un réseau = une sorte de source) · vue énergie.
-- F2.4 : splitter à 2 sorties, tapis souterrain.
+- Fait : F2.4 splitter à 2 sorties et tapis souterrain (recherche « Logistique », gratuits comme les tapis).
+- Faits : menu de construction (mode construction, rotation au tap) · emprises des machines (`size` dans data/machines.json, 1 à 3 cases de côté ; les machines d'anciennes sauvegardes restent en 1×1).
 - F2.5 : âge du fer (fonte, acier, clous, engrenages, fil de cuivre), recettes à 2 intrants, fiches découverte, panneau de débit.
 - Idée retenue, à explorer plus tard (ne pas faire sans demande) : branche « Rendement » dans l'arbre des compétences.
 - Idées proposées, pas encore validées : commandes clients, nouvelles du marché.
@@ -84,12 +85,13 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/render/sprites.ts — chargement des images (public/assets, correspondances dans data/sprites.json)
 - src/render/machines.ts — createMachinesView (corps, flèche, jauges)
 - src/render/belts.ts — createBeltsView
+- src/render/beltMarks.ts — createBeltMarksView (splitters, bouches de souterrain)
 - src/render/beltItems.ts — createBeltItemsView (objets interpolés)
 - src/render/beltPreview.ts — createBeltPreviewView
 - src/render/energy.ts — createEnergyView (vue énergie : grisé, câbles, réseaux)
 - src/render/beltTextures.ts — createBeltTextures (pastille des objets sans image)
 - src/render/color.ts — parseColor
-- src/ui/toolbar.ts — initToolbar, rotateDirection, sameTool
+- src/ui/toolbar.ts — initToolbar (barre + menu de construction), rotateDirection, sameTool
 - src/ui/research.ts — bandeau (ouvre l'arbre) : initResearchPanel, lockedMachines, researchText
 - src/ui/researchTree.ts — écran de l'arbre : initResearchTree, treeLayout, researchStatus, costLines
 - src/ui/admin.ts — initAdminPanel (`?admin`)
@@ -103,6 +105,6 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
 - tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone, MARKET), belts.ts (aides tapis), realData.ts (realFiles : vrais data/)
-- tests/sim/ — {admin,belts-commands,belts-flow,belts-segments,bench,cables,commands,crafters,determinism,economy,energy,levels,market,production,research,runner,sources,terrain,world,worldgen}.test
+- tests/sim/ — {admin,belts-commands,belts-flow,belts-segments,bench,cables,commands,crafters,determinism,economy,energy,footprint,levels,market,production,research,runner,sources,splitter-tunnel,terrain,world,worldgen}.test
 - tests/{input,render}/ — {beltPath,cables,camera,controller}.test ; belts.test
 - tests/{ui,save}/ — {energy,energyView,feedback,market,research,researchTree,toolbar}.test, fakeDom.ts ; save.test

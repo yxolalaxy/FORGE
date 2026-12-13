@@ -6,7 +6,7 @@
  * N'écrit jamais le monde : émet `selectResearch`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { RESEARCH_BRANCHES } from '../core/types';
+import { RESEARCH_BRANCHES, SPLITTER_ID, TUNNEL_ID } from '../core/types';
 import type { Command, GameData, ResearchBranch, ResearchDef, ResearchId, ResearchState, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 
@@ -17,6 +17,9 @@ export function researchStatus(state: Readonly<ResearchState>, def: Readonly<Res
   if (!def.requires.every((id) => state.done.includes(id))) return 'locked';
   return state.active === def.id ? 'active' : 'available';
 }
+
+/** Déblocages qui ne sont pas des machines. */
+const TRANSPORT_NAMES: Readonly<Record<string, string>> = { [SPLITTER_ID]: 'Splitter', [TUNNEL_ID]: 'Tapis souterrain' };
 
 /** Objets demandés par la recherche `id`, avec ce qui a déjà été livré. */
 export function costLines(
@@ -285,7 +288,7 @@ export function initResearchTree(
   const nameOf = (id: ResearchId): string => data.research.find((r) => r.id === id)?.name ?? id;
 
   const describe = (def: ResearchDef, status: ResearchStatus): string => {
-    const machines = def.unlocks.map((id) => data.machines.find((m) => m.id === id)?.name ?? id);
+    const machines = def.unlocks.map((id) => data.machines.find((m) => m.id === id)?.name ?? TRANSPORT_NAMES[id] ?? id);
     const next = data.research.filter((r) => r.requires.includes(def.id)).map((r) => r.name);
     const lines = [`${def.symbol} ${def.name} — ${BRANCH_NAMES[def.branch]} · ${STATUS_NAMES[status]}`];
     if (def.unlocksLevel !== undefined) lines.push(`Débloque : niveau ${def.unlocksLevel} des machines`);

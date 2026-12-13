@@ -7,7 +7,7 @@
  * une seule Error lisible. Aucune valeur par défaut silencieuse. Le GameData
  * renvoyé est fait de copies : aucune référence aux objets d'entrée.
  */
-import { BELT_UNITS_PER_TILE, MAX_MACHINE_SIZE, TICK_RATE, TICKS_PER_MINUTE, RESEARCH_BRANCHES } from '../core/types';
+import { BELT_UNITS_PER_TILE, MAX_MACHINE_SIZE, SPLITTER_ID, TICK_RATE, TUNNEL_ID, TICKS_PER_MINUTE, RESEARCH_BRANCHES } from '../core/types';
 import type {
   BalanceDef,
   BeltBalance,
@@ -524,7 +524,7 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
 
 function validateBeltBalance(p: Problems, raw: unknown): BeltBalance {
   const file = 'balance/belts.json';
-  const out: BeltBalance = { speed: 0, spacing: 0 };
+  const out: BeltBalance = { speed: 0, spacing: 0, tunnelMaxHidden: 1 };
   if (!isRecord(raw)) {
     p.add(`${file} : doit être un objet { speed, spacing }`);
     return out;
@@ -535,13 +535,16 @@ function validateBeltBalance(p: Problems, raw: unknown): BeltBalance {
       p.add(`${file} : ${key} doit être un entier dans [1, ${BELT_UNITS_PER_TILE}]`);
     } else out[key] = v;
   }
+  const hidden = raw.tunnelMaxHidden;
+  if (!isInt(hidden) || hidden < 1) p.add(`${file} : tunnelMaxHidden doit être un entier ≥ 1`);
+  else out.tunnelMaxHidden = hidden;
   return out;
 }
 
 function validateResearch(p: Problems, raw: unknown, machines: MachineDef[]): ResearchDef[] {
   const file = 'research.json';
   const seen = new Set<string>();
-  const known = new Set(machines.map((m) => m.id));
+  const known = new Set([...machines.map((m) => m.id), SPLITTER_ID, TUNNEL_ID]);
   const labs = new Set(machines.filter((m) => m.kind === 'lab').map((m) => m.id));
   const unlocked = new Set<MachineId>();
   const list: ResearchDef[] = readArray(p, file, raw).map((rec, i) => {

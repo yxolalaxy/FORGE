@@ -13,6 +13,7 @@
 import { Container, Sprite } from 'pixi.js';
 import {
   BELT_UNITS_PER_TILE,
+  segmentLength,
   TILE_SIZE,
   type GameData,
   type ItemId,
@@ -131,8 +132,9 @@ export function createBeltItemsView(
 
       const segTiles = seg.tiles;
       const gaps = seg.gaps;
-      const lastTile = segTiles.length - 1;
-      let p = segTiles.length * U;
+      const hidden = seg.hidden ?? 0;
+      const lastTile = segTiles.length + hidden - 1;
+      let p = segmentLength(seg);
       let moving = false;
       let ext = 0;
 
@@ -152,7 +154,9 @@ export function createBeltItemsView(
         if (c > lastTile) c = lastTile;
         else if (c < 0) c = 0;
         const o = pp - c * U;
-        const tile = segTiles[c] ?? 0;
+        // Souterrain : entrée, cases cachées (non dessinées), sortie.
+        if (hidden > 0 && c > 0 && c < lastTile) continue;
+        const tile = segTiles[hidden > 0 && c > 0 ? 1 : c] ?? 0;
         const tx = tile % width;
         const ty = (tile - tx) / width;
         let x = tx * TILE_SIZE + HALF_TILE;

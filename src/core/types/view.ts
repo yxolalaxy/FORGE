@@ -31,6 +31,9 @@ export type BuildTool =
   | { kind: 'block' }
   | { kind: 'machine'; machine: MachineId; dir: Direction }
   | { kind: 'belt'; dir: Direction }
+  | { kind: 'splitter'; dir: Direction }
+  /** Se pose en glissant de l'entrée à la sortie. */
+  | { kind: 'tunnel' }
   | { kind: 'demolish' }
   | { kind: 'inspect' }
   | { kind: 'cable' }

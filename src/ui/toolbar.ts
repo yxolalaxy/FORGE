@@ -10,6 +10,7 @@
  * N'émet jamais de commande et ne lit jamais le monde. N'importe ni pixi.js,
  * ni src/render/, ni src/sim/.
  */
+import { SPLITTER_ID, TUNNEL_ID } from '../core/types';
 import type { BuildTool, Direction, GameData, MachineDef, MachineId } from '../core/types';
 import {
   TOOL_BUTTON_HEIGHT_PX,
@@ -52,6 +53,7 @@ export function rotateDirection(dir: Direction): Direction {
 export function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolean {
   switch (a.kind) {
     case 'none':
+    case 'tunnel':
     case 'block':
     case 'demolish':
     case 'inspect':
@@ -61,7 +63,8 @@ export function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolea
     case 'machine':
       return b.kind === 'machine' && a.machine === b.machine && a.dir === b.dir;
     case 'belt':
-      return b.kind === 'belt' && a.dir === b.dir;
+    case 'splitter':
+      return b.kind === a.kind && a.dir === b.dir;
     default: {
       const never: never = a;
       return never;
@@ -100,7 +103,10 @@ interface Entry {
   name: string;
   /** Vrai si la pose a un sens (flèche affichée). */
   oriented: boolean;
+  /** Id de machine, sinon null (transport). */
   machine: MachineId | null;
+  /** Id cité par la recherche qui débloque la construction, sinon null. */
+  lock: string | null;
 }
 
 export function initToolbar(
@@ -119,14 +125,16 @@ export function initToolbar(
   let balance = 0;
 
   const transport: Entry[] = [
-    { key: 'belt', name: 'Tapis', oriented: true, machine: null },
-    { key: 'block', name: 'Bloc', oriented: false, machine: null },
+    { key: 'belt', name: 'Tapis', oriented: true, machine: null, lock: null },
+    { key: SPLITTER_ID, name: 'Splitter', oriented: true, machine: null, lock: SPLITTER_ID },
+    { key: TUNNEL_ID, name: 'Souterrain\n(glisser)', oriented: false, machine: null, lock: TUNNEL_ID },
+    { key: 'block', name: 'Bloc', oriented: false, machine: null, lock: null },
   ];
   const sections: Array<{ title: string; entries: Entry[] }> = [{ title: 'Transport', entries: transport }];
   for (const cat of CATEGORIES) {
     const entries = data.machines
       .filter((d) => cat.kinds.includes(d.kind))
-      .map((d): Entry => ({ key: d.id, name: d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter', machine: d.id }));
+      .map((d): Entry => ({ key: d.id, name: d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter', machine: d.id, lock: d.id }));
     if (entries.length > 0) sections.push({ title: cat.title, entries });
   }
   const byKey = new Map(sections.flatMap((s) => s.entries).map((e) => [e.key, e]));
@@ -135,6 +143,8 @@ export function initToolbar(
     t.kind === 'machine' ? t.machine : byKey.has(t.kind) ? t.kind : null;
   const toolOf = (e: Entry): BuildTool => {
     if (e.machine !== null) return { kind: 'machine', machine: e.machine, dir };
+    if (e.key === SPLITTER_ID) return { kind: 'splitter', dir };
+    if (e.key === TUNNEL_ID) return { kind: 'tunnel' };
     return e.key === 'block' ? { kind: 'block' } : { kind: 'belt', dir };
   };
   /** Raccourcis (position stable) et leur ordre d'usage, du plus ancien au plus récent. */
@@ -192,7 +202,7 @@ export function initToolbar(
   const dress = (b: HTMLButtonElement, e: Entry): void => {
     const active = keyOf(tool) === e.key;
     paint(b, active);
-    const isLocked = e.machine !== null && locked.has(e.machine);
+    const isLocked = e.lock !== null && locked.has(e.lock);
     const price = e.machine === null ? undefined : prices[e.machine];
     const arrow = active && e.oriented ? ` ${DIRECTION_ARROWS[dir]}` : '';
     const tag = price === undefined ? '' : `\n${price === 0 ? 'gratuit' : formatGold(price)}`;
@@ -244,7 +254,7 @@ export function initToolbar(
     if (changed) onToolChange({ ...tool });
   };
   const choose = (e: Entry): void => {
-    if (e.machine !== null && locked.has(e.machine)) {
+    if (e.lock !== null && locked.has(e.lock)) {
       onLockedPress();
       return;
     }
@@ -336,7 +346,7 @@ export function initToolbar(
     getTool: () => ({ ...tool }),
     setDirection: (next) => {
       dir = next;
-      if (tool.kind === 'machine' || tool.kind === 'belt') select({ ...tool, dir });
+      if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'splitter') select({ ...tool, dir });
     },
     setVisible: (next) => {
       visible = next;

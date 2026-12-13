@@ -200,12 +200,19 @@ export function initInput(
   const traceable = (x: number, y: number): boolean =>
     isCableTool() || isBeltPlaceable(world, x, y, natureAt);
 
+  /** Sens du souterrain en cours de tracé, de l'entrée vers la sortie. */
+  const tunnelDir = (): 0 | 1 | 2 | 3 => {
+    const a = tracePath[0]!;
+    const b = tracePath[tracePath.length - 1]!;
+    return b.x > a.x ? 1 : b.x < a.x ? 3 : b.y > a.y ? 2 : 0;
+  };
+
   const sendPreview = (): void => {
     if (!onPreview) return;
     previewShown = true;
     const cmd = commandForTrace(tool, world, tracePath, natureAt);
-    const cells = isCableTool()
-      ? tracePath.map((p) => ({ x: p.x, y: p.y, dir: 0 as const }))
+    const cells = isCableTool() || tool.kind === 'tunnel'
+      ? tracePath.map((p) => ({ x: p.x, y: p.y, dir: tool.kind === 'tunnel' ? tunnelDir() : (0 as const) }))
       : cmd && cmd.type === 'placeBelts'
         ? cmd.cells
         : [];
@@ -235,9 +242,17 @@ export function initInput(
   const sameCoord = (a: TileCoord | null, b: TileCoord | null): boolean =>
     a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y);
 
+  /** Souterrain : entrée et sortie seulement, sur l'axe dominant du glissé. */
+  const straightTo = (to: TileCoord): { path: TileCoord[]; blocked: TileCoord | null } => {
+    const from = tracePath[0]!;
+    const flat = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y);
+    const end = flat ? { x: to.x, y: from.y } : { x: from.x, y: to.y };
+    return { path: end.x === from.x && end.y === from.y ? [from] : [from, end], blocked: null };
+  };
+
   /** Prolonge le tracé vers la case sous le doigt ; aperçu seulement s'il change. */
   const updateTrace = (screen: Vec2): void => {
-    const next = extendBeltPath(tracePath, clampedTileAt(screen), world, natureAt, traceable);
+    const next = tool.kind === 'tunnel' ? straightTo(clampedTileAt(screen)) : extendBeltPath(tracePath, clampedTileAt(screen), world, natureAt, traceable);
     const changed = !samePath(next.path, tracePath) || !sameCoord(next.blocked, traceBlocked);
     tracePath = next.path;
     traceBlocked = next.blocked;
@@ -272,7 +287,7 @@ export function initInput(
         tapStart = p;
         tapCandidate = true;
         mode = 'pan';
-        if (tool.kind === 'belt' || isCableTool()) {
+        if (tool.kind === 'belt' || tool.kind === 'tunnel' || isCableTool()) {
           const tile = screenToTile(camera, viewport, p, grid, projection);
           if (tile && traceable(tile.x, tile.y)) {
             mode = 'trace';

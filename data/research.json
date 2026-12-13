@@ -11,5 +11,6 @@
   { "id": "roue-a-eau", "name": "Roue à eau", "branch": "energie", "symbol": "💧", "requires": ["terre-cuite"], "unlocks": ["roue-a-eau"] },
   { "id": "eolienne", "name": "Éolienne", "branch": "energie", "symbol": "🌬️", "requires": ["roue-a-eau"], "unlocks": ["eolienne"] },
   { "id": "centrale-charbon", "name": "Centrale à charbon", "branch": "energie", "symbol": "🏭", "requires": ["electricite"], "unlocks": ["centrale-charbon"] },
-  { "id": "solaire", "name": "Solaire", "branch": "energie", "symbol": "☀️", "requires": ["eolienne", "electricite"], "unlocks": ["panneau-solaire"] }
+  { "id": "solaire", "name": "Solaire", "branch": "energie", "symbol": "☀️", "requires": ["eolienne", "electricite"], "unlocks": ["panneau-solaire"] },
+  { "id": "logistique", "name": "Logistique", "branch": "production", "symbol": "🔀", "requires": ["four"], "unlocks": ["splitter", "tunnel"] }
 ]

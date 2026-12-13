@@ -141,10 +141,34 @@ export interface UpgradeMachineCommand {
 }
 
 /**
+ * Pose (ou réoriente) un splitter en (x, y), sur une case vide ou un tapis
+ * simple. Refus : 'locked', 'invalidDirection', 'invalidCoord', 'outOfBounds',
+ * 'occupied'.
+ */
+export interface PlaceSplitterCommand {
+  type: 'placeSplitter';
+  x: number;
+  y: number;
+  dir: Direction;
+}
+
+/**
+ * Pose un tapis souterrain de `from` (entrée) à `to` (sortie), en ligne droite,
+ * avec au moins une case entre les deux ; chaque extrémité sur une case vide ou
+ * un tapis simple. Refus : 'locked', 'invalidCoord', 'outOfBounds',
+ * 'tunnelShape', 'tunnelTooLong', 'occupied'.
+ */
+export interface PlaceTunnelCommand {
+  type: 'placeTunnel';
+  from: TileCoord;
+  to: TileCoord;
+}
+
+/**
  * Tourne d'un quart (sens horaire) ce qui occupe la case : machine à sortie
  * (extracteur, machine à recette) ou tapis. Refus, dans l'ordre :
  * 'invalidCoord', 'outOfBounds', 'empty' (ni machine ni tapis), 'noRotation'
- * (la construction n'a pas de sens).
+ * (la construction n'a pas de sens, ou extrémité de souterrain).
  */
 export interface RotateCommand {
   type: 'rotate';
@@ -194,6 +218,8 @@ export type Command =
   | PlaceMachineCommand
   | PlaceBeltsCommand
   | RotateCommand
+  | PlaceSplitterCommand
+  | PlaceTunnelCommand
   | UpgradeMachineCommand
   | PlaceCablesCommand
   | RemoveCablesCommand
@@ -217,6 +243,9 @@ export type CommandRejectReason =
   // F1.2
   | 'emptyPath'
   | 'duplicateCell'
+  // F2.4
+  | 'tunnelShape'
+  | 'tunnelTooLong'
   // Rotation
   | 'noRotation'
   // F1.4

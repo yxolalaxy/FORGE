@@ -20,6 +20,7 @@ import {
   type WorldState,
 } from '../core/types';
 import { createBeltItemsView } from './beltItems';
+import { createBeltMarksView } from './beltMarks';
 import { createBeltPreviewView } from './beltPreview';
 import { createBeltsView } from './belts';
 import { createBeltTextures } from './beltTextures';
@@ -97,6 +98,7 @@ export async function initRenderer(
   const tiles = createTilesView(world, objects);
   const machines = createMachinesView(world, data, sprites, looks, objects);
   const belts = createBeltsView(world, sprites);
+  const beltMarks = createBeltMarksView(world, objects);
   const beltItems = createBeltItemsView(world, data, belts, beltTextures, sprites);
   const beltPreview = createBeltPreviewView(world.grid, sprites);
   const energy = createEnergyView(world, data, power);
@@ -143,6 +145,7 @@ export async function initRenderer(
     scenery.sync();
     tiles.sync();
     belts.sync();
+    beltMarks.sync();
     belts.animate(performance.now());
     machines.syncStructure();
     machines.update();
@@ -180,6 +183,7 @@ export async function initRenderer(
       tiles.destroy();
       scenery.destroy();
       beltItems.destroy();
+      beltMarks.destroy();
       belts.destroy();
       beltPreview.destroy();
       energy.destroy();

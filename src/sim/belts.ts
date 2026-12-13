@@ -10,10 +10,15 @@
  *   libre ne modifie qu'un écart par tick (O(1) amorti par segment).
  */
 import {
+  BELT_PLAIN,
+  BELT_SPLITTER,
+  BELT_TUNNEL_IN,
+  BELT_TUNNEL_OUT,
   BELT_UNITS_PER_TILE,
   DIRECTION_DX,
   DIRECTION_DY,
   portOffset,
+  segmentLength,
   TILE_BELT,
   TILE_MACHINE,
 } from '../core/types';
@@ -50,22 +55,53 @@ export function machineOutputTile(world: Readonly<WorldState>, m: Readonly<Machi
   return outTile(width, height, m.x + dx, m.y + dy, m.dir);
 }
 
+const kindOf = (world: Readonly<WorldState>, t: number): number => world.beltKinds?.[t] ?? BELT_PLAIN;
+
+/** Sorties d'un splitter : au plus deux cases, devant, droite puis gauche (voir le contrat). */
+function splitterOutputs(world: Readonly<WorldState>, t: number): number[] {
+  const { width, height } = world.grid;
+  const d = world.beltDirs[t] ?? 0;
+  const x = t % width;
+  const y = (t - x) / width;
+  const out: number[] = [];
+  for (const turn of [0, 1, 3]) {
+    const side = (d + turn) % 4;
+    const o = outTile(width, height, x, y, side);
+    if (o < 0 || world.tiles[o] !== TILE_BELT || out.length >= 2) continue;
+    const od = world.beltDirs[o] ?? 0;
+    const k = kindOf(world, o);
+    if (k === BELT_TUNNEL_OUT) continue;
+    // Splitter ou entrée de souterrain : seulement par leur arrière.
+    const leaves = turn === 0 && k === BELT_PLAIN ? od !== (d + 2) % 4 : od === side;
+    if (leaves) out.push(o);
+  }
+  return out;
+}
+
 /** succ(t) de la segmentation canonique, ou −1. Suppose tiles[t] = TILE_BELT. */
 function succOf(world: Readonly<WorldState>, t: number): number {
   const { width, height } = world.grid;
+  const kind = kindOf(world, t);
+  if (kind === BELT_SPLITTER) return -1; // ses sorties : `splitterOutputs`
+  if (kind === BELT_TUNNEL_IN) return world.tunnels?.[t] ?? -1;
   const d = world.beltDirs[t] ?? 0;
   const x = t % width;
   const y = (t - x) / width;
   const o = outTile(width, height, x, y, d);
   if (o < 0 || world.tiles[o] !== TILE_BELT) return -1;
-  if ((world.beltDirs[o] ?? 0) === (d + 2) % 4) return -1;
-  return o;
+  const od = world.beltDirs[o] ?? 0;
+  const ok = kindOf(world, o);
+  if (ok === BELT_TUNNEL_OUT) return -1;
+  if (ok !== BELT_PLAIN) return od === d ? o : -1;
+  return od === (d + 2) % 4 ? -1 : o;
 }
 
 /** Topologie d'un segment (sans objets). */
 interface SegmentShape {
   tiles: number[];
   next: number;
+  hidden?: number;
+  outs?: number[];
 }
 
 /**
@@ -100,7 +136,19 @@ function computeSegmentation(world: Readonly<WorldState>): SegmentShape[] {
     const o = machineOutputTile(world, m);
     if (o >= 0) machineFeeders.add(o);
   }
-  const isStart = (t: number): boolean => !(beltFeeders.get(t) === 1 && !machineFeeders.has(t));
+  // Débuts imposés : sorties de splitters et case qui suit un souterrain.
+  const forced = new Set<number>();
+  for (const t of cells) {
+    const k = kindOf(world, t);
+    if (k === BELT_SPLITTER) for (const o of splitterOutputs(world, t)) forced.add(o);
+    else if (k === BELT_TUNNEL_OUT) forced.add(succ.get(t) ?? -1);
+  }
+  const isStart = (t: number): boolean => {
+    const k = kindOf(world, t);
+    if (k === BELT_SPLITTER || k === BELT_TUNNEL_IN) return true;
+    if (k === BELT_TUNNEL_OUT) return false;
+    return forced.has(t) || !(beltFeeders.get(t) === 1 && !machineFeeders.has(t));
+  };
 
   const visited = new Set<number>();
   const shapes: SegmentShape[] = [];
@@ -141,6 +189,15 @@ function computeSegmentation(world: Readonly<WorldState>): SegmentShape[] {
     const head = sh.tiles[sh.tiles.length - 1] as number;
     const s = succ.get(head) ?? -1;
     sh.next = s >= 0 ? (segAtStart.get(s) ?? -1) : -1;
+    const first = sh.tiles[0] as number;
+    const kind = kindOf(world, first);
+    if (kind === BELT_SPLITTER) {
+      sh.outs = splitterOutputs(world, first).map((o) => segAtStart.get(o) ?? -1).filter((k) => k >= 0);
+    } else if (kind === BELT_TUNNEL_IN && sh.tiles.length === 2) {
+      const gap = (sh.tiles[1] as number) - first;
+      const { width } = world.grid;
+      sh.hidden = (Math.abs(gap) < width ? Math.abs(gap) : Math.abs(gap) / width) - 1;
+    }
   }
   return shapes;
 }
@@ -169,27 +226,40 @@ export function rebuildBelts(world: WorldState): void {
   // (ancien segment, ancien index).
   const pos: number[][] = shapes.map(() => []);
   const its: ItemId[][] = shapes.map(() => []);
+  const turns = new Map<number, number>();
   for (const old of world.belts) {
-    const L = old.tiles.length;
+    const L = old.tiles.length + (old.hidden ?? 0);
+    if (old.turn !== undefined) turns.set(old.tiles[0] as number, old.turn);
     let p = L * U;
     for (let k = 0; k < old.items.length; k += 1) {
       p -= old.gaps[k] ?? 0;
       let c = Math.floor(p / U);
       if (c > L - 1) c = L - 1;
       if (c < 0) c = 0;
-      const o = p - c * U;
-      const tile = old.tiles[c] as number;
+      // Sous terre : l'objet est rattaché à l'entrée, sa position gardée.
+      let tile = old.tiles[0] as number;
+      let o = p;
+      if (old.hidden === undefined) {
+        tile = old.tiles[c] as number;
+        o = p - c * U;
+      } else if (c === L - 1) {
+        tile = old.tiles[1] as number;
+        o = p - c * U;
+      }
       if (world.tiles[tile] !== TILE_BELT) continue;
       const s = segOf.get(tile) ?? -1;
       if (s < 0) continue;
-      (pos[s] as number[]).push((idxOf.get(tile) ?? 0) * U + o);
+      const sh = shapes[s] as SegmentShape;
+      const idx = idxOf.get(tile) ?? 0;
+      const np = (sh.hidden !== undefined && idx === 1 ? sh.hidden + 1 : idx) * U + o;
+      (pos[s] as number[]).push(Math.min(np, (sh.tiles.length + (sh.hidden ?? 0)) * U));
       (its[s] as ItemId[]).push(old.items[k] as ItemId);
     }
   }
   const belts: BeltSegment[] = [];
   for (let s = 0; s < shapes.length; s += 1) {
     const sh = shapes[s] as SegmentShape;
-    const len = sh.tiles.length * U;
+    const len = (sh.tiles.length + (sh.hidden ?? 0)) * U;
     const ps = pos[s] as number[];
     const is = its[s] as ItemId[];
     const order = ps.map((_, i) => i);
@@ -203,7 +273,13 @@ export function rebuildBelts(world: WorldState): void {
       items.push(is[i] as ItemId);
       prev = p;
     }
-    belts.push({ tiles: sh.tiles, next: sh.next, items, gaps, tailGap: prev });
+    const seg: BeltSegment = { tiles: sh.tiles, next: sh.next, items, gaps, tailGap: prev };
+    if (sh.hidden !== undefined) seg.hidden = sh.hidden;
+    if (sh.outs !== undefined) {
+      seg.outs = sh.outs;
+      seg.turn = turns.get(sh.tiles[0] as number) ?? 0;
+    }
+    belts.push(seg);
   }
   world.belts = belts;
 }
@@ -297,6 +373,15 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   return offerToCrafter(m, item, bal, data);
 }
 
+/** Retire et renvoie l'objet arrivé en tête (segment non vide). */
+function takeHead(seg: BeltSegment): ItemId {
+  const item = seg.items.shift() as ItemId;
+  seg.gaps.shift();
+  const c = mobileCache.get(seg);
+  if (c !== undefined) mobileCache.set(seg, c > 2 ? c - 1 : 1);
+  return item;
+}
+
 /** Pousse un objet en queue du segment (si tailGap ≥ spacing, vérifié par l'appelant). */
 function pushTail(seg: BeltSegment, item: ItemId): void {
   seg.items.push(item);
@@ -362,21 +447,26 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
   for (let s = 0; s < nb; s += 1) {
     const seg = belts[s] as BeltSegment;
     if (seg.items.length === 0 || seg.gaps[0] !== 0) continue;
+    const outs = seg.outs;
+    if (outs !== undefined && outs.length > 0) {
+      // Splitter : la sortie dont c'est le tour, sinon l'autre si elle a la place.
+      for (let k = 0; k < outs.length; k += 1) {
+        const at = ((seg.turn ?? 0) + k) % outs.length;
+        const dst = belts[outs[at] as number];
+        if (dst === undefined || dst.tailGap < spacing) continue;
+        pushTail(dst, takeHead(seg));
+        seg.turn = (at + 1) % outs.length;
+        break;
+      }
+      continue;
+    }
     if (seg.next < 0) {
-      if (!feedMachine(world, data, seg, seg.items[0] as ItemId)) continue;
-      seg.items.shift();
-      seg.gaps.shift();
-      const c = mobileCache.get(seg);
-      if (c !== undefined) mobileCache.set(seg, c > 2 ? c - 1 : 1);
+      if (feedMachine(world, data, seg, seg.items[0] as ItemId)) takeHead(seg);
       continue;
     }
     const dst = belts[seg.next];
     if (dst === undefined || dst.tailGap < spacing) continue;
-    const item = seg.items.shift() as ItemId;
-    seg.gaps.shift();
-    const c = mobileCache.get(seg);
-    if (c !== undefined) mobileCache.set(seg, c > 2 ? c - 1 : 1);
-    pushTail(dst, item);
+    pushTail(dst, takeHead(seg));
   }
 
   // Phase 4 : sorties des machines.
@@ -462,8 +552,8 @@ export function checkBelts(world: Readonly<WorldState>): string[] {
     if (!Number.isInteger(seg.tailGap) || seg.tailGap < 0) {
       errs.push(`belts[${s}].tailGap = ${seg.tailGap} (entier ≥ 0 attendu)`);
     }
-    if (sum + seg.tailGap !== L * U) {
-      errs.push(`belts[${s}] : Σ gaps + tailGap = ${sum + seg.tailGap} ≠ ${L * U}`);
+    if (sum + seg.tailGap !== segmentLength(seg)) {
+      errs.push(`belts[${s}] : Σ gaps + tailGap = ${sum + seg.tailGap} ≠ ${segmentLength(seg)}`);
     }
   });
   for (const i of cells) {
@@ -478,6 +568,7 @@ export function checkBelts(world: Readonly<WorldState>): string[] {
       const seg = world.belts[s] as BeltSegment;
       const same = c.tiles.length === seg.tiles.length && c.tiles.every((t, k) => seg.tiles[k] === t);
       if (!same) errs.push(`belts[${s}].tiles ≠ segmentation canonique [${c.tiles.join(',')}]`);
+      if (seg.hidden !== c.hidden || String(seg.outs) !== String(c.outs)) errs.push(`belts[${s}] : souterrain ou sorties non canoniques`);
       if (seg.next !== c.next) errs.push(`belts[${s}].next = ${seg.next} au lieu de ${c.next}`);
     });
   }

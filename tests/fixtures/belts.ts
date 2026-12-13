@@ -3,7 +3,7 @@
  * `placeLine` qui passe par `applyCommand` (jamais d'écriture directe).
  */
 import { expect } from 'vitest';
-import { BELT_UNITS_PER_TILE } from '../../src/core/types';
+import { BELT_UNITS_PER_TILE, segmentLength } from '../../src/core/types';
 import type { BeltCell, CommandResult, GameData, ItemId, WorldState } from '../../src/core/types';
 import { applyCommand, checkBelts } from '../../src/sim/index';
 
@@ -70,7 +70,7 @@ export function segmentOf(world: Readonly<WorldState>, x: number, y: number): nu
 export function injectItems(world: WorldState, seg: number, items: ItemId[], positions: number[]): void {
   const s = world.belts[seg];
   if (!s) throw new Error(`segment ${seg} absent`);
-  const len = s.tiles.length * U;
+  const len = segmentLength(s);
   const gaps: number[] = [];
   let prev = len;
   for (const p of positions) {

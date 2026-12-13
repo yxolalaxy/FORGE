@@ -58,7 +58,7 @@ describe('sim/belts — critère 3 : débit d’un extracteur sur un tapis libre
 
   it('vraies données (data/balance : speed 10, spacing 40 ; extracteur r de machines.json)', () => {
     const r = REAL.balance.machines['extracteur']!.ratePerMin;
-    expect(REAL.balance.belts).toEqual({ speed: 10, spacing: 40 });
+    expect(REAL.balance.belts).toEqual({ speed: 10, spacing: 40, tunnelMaxHidden: 4 });
     const w = lineWorld(REAL, 20, true);
     for (let t = 0; t < TICKS_PER_MINUTE; t += 1) step(w, REAL);
     expect(beltItemCount(w)).toBe(r);

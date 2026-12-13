@@ -135,13 +135,13 @@ describe('data — la fixture est valide', () => {
   it('buildGameData(fixtureFiles()) passe', () => {
     const d = buildGameData(fixtureFiles());
     expect(d.balance.machines[MACHINE]).toEqual({ ratePerMin: 60, bufferCapacity: 3 });
-    expect(d.balance.belts).toEqual({ speed: 10, spacing: 30 });
+    expect(d.balance.belts).toEqual({ speed: 10, spacing: 30, tunnelMaxHidden: 4 });
   });
 
   it('belts : limites 1 et BELT_UNITS_PER_TILE acceptées ; clé en trop tolérée ; copie', () => {
     for (const v of [1, BELT_UNITS_PER_TILE]) {
       const f = fixtureFiles() as unknown as Raw;
-      f.beltBalance = { speed: v, spacing: v, note: 'ignorée' };
+      f.beltBalance = { speed: v, spacing: v, tunnelMaxHidden: 4, note: 'ignorée' };
       const d = buildGameData(f as unknown as GameDataFiles);
       expect(d.balance.belts.speed).toBe(v);
       expect(d.balance.belts).not.toBe(f.beltBalance);

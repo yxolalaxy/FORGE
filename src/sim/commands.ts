@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { DEPOSIT_NONE, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DEPOSIT_NONE, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -155,6 +155,34 @@ export function validatePlaceBelts(
   return out;
 }
 
+/** Index de la case si elle peut recevoir un splitter ou un bout de souterrain. */
+function beltEnd(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number | CommandRejectReason {
+  const i = tileIndex(world, x, y);
+  if (typeof i === 'string') return i;
+  const t = world.tiles[i] ?? TILE_EMPTY;
+  if (t !== TILE_EMPTY && t !== TILE_BELT) return 'occupied';
+  return natureAt(world, data, x, y) === NATURE_NONE ? i : 'occupied';
+}
+
+/** Oublie la marque spéciale du tapis démoli ; un souterrain part en entier. */
+function removeSpecial(world: WorldState, i: number): void {
+  const kind = world.beltKinds?.[i];
+  if (kind === undefined || world.beltKinds === undefined) return;
+  delete world.beltKinds[i];
+  if (kind !== BELT_TUNNEL_IN && kind !== BELT_TUNNEL_OUT) return;
+  const tunnels = world.tunnels ?? {};
+  for (const key in tunnels) {
+    const from = Number(key);
+    const to = tunnels[key] as number;
+    if (from !== i && to !== i) continue;
+    const other = from === i ? to : from;
+    delete tunnels[from];
+    delete world.beltKinds[other];
+    world.tiles[other] = TILE_EMPTY;
+    world.beltDirs[other] = 0;
+  }
+}
+
 /** Applique une commande au monde (mutation en place) et renvoie un résultat explicite. */
 export function applyCommand(world: WorldState, cmd: Command, data: Readonly<GameData>): CommandResult {
   switch (cmd.type) {
@@ -192,6 +220,7 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       }
       world.tiles[i] = TILE_EMPTY;
       world.beltDirs[i] = 0;
+      if (t === TILE_BELT) removeSpecial(world, i);
       world.revision += 1;
       // Objets de la case démolie perdus par la migration (case plus tapis).
       if (t === TILE_MACHINE || t === TILE_BELT) rebuildBelts(world);
@@ -229,6 +258,8 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       for (let c = 0; c < idx.length; c += 1) {
         const i = idx[c] as number;
         const dir = (cmd.cells[c] as { dir: number }).dir;
+        // Un tracé qui passe sur un splitter ou un souterrain ne les change pas.
+        if (world.beltKinds?.[i]) continue;
         if (world.tiles[i] === TILE_BELT && world.beltDirs[i] === dir) continue;
         world.tiles[i] = TILE_BELT;
         world.beltDirs[i] = dir;
@@ -238,6 +269,50 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         world.revision += 1;
         rebuildBelts(world);
       }
+      return OK;
+    }
+    case 'placeSplitter': {
+      if (isMachineLocked(world, data, SPLITTER_ID)) return reject('locked');
+      if (!isDirection(cmd.dir)) return reject('invalidDirection');
+      const i = beltEnd(world, data, cmd.x, cmd.y);
+      if (typeof i === 'string') return reject(i);
+      const kind = world.beltKinds?.[i] ?? BELT_PLAIN;
+      if (kind !== BELT_PLAIN && kind !== BELT_SPLITTER) return reject('occupied');
+      if (kind === BELT_SPLITTER && world.beltDirs[i] === cmd.dir) return OK;
+      world.tiles[i] = TILE_BELT;
+      world.beltDirs[i] = cmd.dir;
+      (world.beltKinds ??= {})[i] = BELT_SPLITTER;
+      world.revision += 1;
+      rebuildBelts(world);
+      return OK;
+    }
+    case 'placeTunnel': {
+      if (isMachineLocked(world, data, TUNNEL_ID)) return reject('locked');
+      for (const c of [cmd.from, cmd.to]) {
+        const i = tileIndex(world, c.x, c.y);
+        if (typeof i === 'string') return reject(i);
+      }
+      const dx = cmd.to.x - cmd.from.x;
+      const dy = cmd.to.y - cmd.from.y;
+      const length = Math.abs(dx) + Math.abs(dy);
+      if ((dx !== 0 && dy !== 0) || length < 2) return reject('tunnelShape');
+      if (length - 1 > data.balance.belts.tunnelMaxHidden) return reject('tunnelTooLong');
+      const from = beltEnd(world, data, cmd.from.x, cmd.from.y);
+      const to = beltEnd(world, data, cmd.to.x, cmd.to.y);
+      if (typeof from === 'string') return reject(from);
+      if (typeof to === 'string') return reject(to);
+      if (world.beltKinds?.[from] || world.beltKinds?.[to]) return reject('occupied');
+      const dir = dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0;
+      const kinds = (world.beltKinds ??= {});
+      for (const i of [from, to]) {
+        world.tiles[i] = TILE_BELT;
+        world.beltDirs[i] = dir;
+      }
+      kinds[from] = BELT_TUNNEL_IN;
+      kinds[to] = BELT_TUNNEL_OUT;
+      (world.tunnels ??= {})[from] = to;
+      world.revision += 1;
+      rebuildBelts(world);
       return OK;
     }
     case 'rotate': {
@@ -251,6 +326,8 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         if (kind !== 'extractor' && kind !== 'crafter') return reject('noRotation');
         m.dir = ((m.dir + 1) % 4) as Direction;
       } else if (t === TILE_BELT) {
+        const special = world.beltKinds?.[i];
+        if (special === BELT_TUNNEL_IN || special === BELT_TUNNEL_OUT) return reject('noRotation');
         world.beltDirs[i] = ((world.beltDirs[i] ?? 0) + 1) % 4;
       } else return reject('empty');
       world.revision += 1;
