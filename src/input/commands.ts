@@ -13,7 +13,9 @@ import { beltCellsFromPath, type NatureAt } from './beltPath';
  * - belt     : vide → placeBelts([{x, y, tool.dir}]) ; TILE_BELT →
  *              placeBelts([{x, y, (beltDir + 1) % 4}]) (rotation horaire d'un
  *              quart ; beltDir absent ou invalide → 0) ; autre → rien ;
- * - demolish : occupée (bloc, machine ou tapis) → removeTile ; vide → rien.
+ * - demolish : occupée (bloc, machine ou tapis) → removeTile ; vide → rien ;
+ * - cable / cableErase : quel que soit le contenu de la case (les câbles sont
+ *   dessous) → placeCables / removeCables d'une case ; inspect → rien.
  * Pure : renvoie la commande à émettre, ou null.
  */
 export function commandForTap(
@@ -39,6 +41,12 @@ export function commandForTap(
     }
     case 'demolish':
       return kind !== TILE_EMPTY ? { type: 'removeTile', x, y } : null;
+    case 'cable':
+      return { type: 'placeCables', cells: [{ x, y }] };
+    case 'cableErase':
+      return { type: 'removeCables', cells: [{ x, y }] };
+    case 'inspect':
+      return null;
     default: {
       const never: never = tool;
       return never;
@@ -63,6 +71,12 @@ export function commandForTile(
   natureAt?: NatureAt,
 ): Command | null {
   const i = tile.y * world.grid.width + tile.x;
+  // Vue énergie : le décor et les constructions ne comptent pas.
+  if (tool.kind === 'inspect') return null;
+  if (tool.kind === 'cable' || tool.kind === 'cableErase') {
+    const wired = Boolean(world.cables[i]);
+    return wired === (tool.kind === 'cable') ? null : commandForTap(tool, TILE_EMPTY, tile.x, tile.y);
+  }
   const kind = world.tiles[i] ?? TILE_EMPTY;
   // Un tap sur un décor (buisson, lac…) le retire, quel que soit l'outil.
   if (kind === TILE_EMPTY && natureAt && natureAt(tile.x, tile.y) !== NATURE_NONE) {
@@ -85,6 +99,10 @@ export function commandForTrace(
   natureAt?: NatureAt,
 ): Command | null {
   if (path.length >= 2) {
+    if (tool.kind === 'cable' || tool.kind === 'cableErase') {
+      const cells = path.map((p) => ({ x: p.x, y: p.y }));
+      return { type: tool.kind === 'cable' ? 'placeCables' : 'removeCables', cells };
+    }
     return { type: 'placeBelts', cells: beltCellsFromPath(path, tool.kind === 'belt' ? tool.dir : 0) };
   }
   const only = path[0];

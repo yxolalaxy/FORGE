@@ -18,12 +18,21 @@ import type { Direction } from './grid';
  *                placeBelts au relâcher (voir f1.2-tapis.md, « Geste de tracé »).
  *                `dir` sert à la pose d'une case isolée.
  * - 'demolish' : case occupée (bloc, machine ou tapis) → removeTile ; vide → rien.
+ *
+ * Outils de la vue énergie (seuls utilisés quand elle est active) :
+ * - 'inspect'    : aucune commande (le tap affiche le réseau) ; glissé = pan.
+ * - 'cable'      : tap sur case sans câble → placeCables ; glissé = tracé, UNE
+ *                  commande placeCables au relâcher, sans obstacle.
+ * - 'cableErase' : tap sur un câble → removeCables ; glissé = tracé de retrait.
  */
 export type BuildTool =
   | { kind: 'block' }
   | { kind: 'machine'; machine: MachineId; dir: Direction }
   | { kind: 'belt'; dir: Direction }
-  | { kind: 'demolish' };
+  | { kind: 'demolish' }
+  | { kind: 'inspect' }
+  | { kind: 'cable' }
+  | { kind: 'cableErase' };
 
 // ---------------------------------------------------------------------------
 // Vue (caméra) — état d'affichage, HORS WorldState, jamais une commande

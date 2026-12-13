@@ -4,7 +4,7 @@
  *
  * Ordre des couches : herbe (motif répété) → sol (eau, terre, minerai, grille)
  * → tapis → objets sur tapis → décor, blocs et machines (triés en profondeur)
- * → aperçu. La caméra est en pixels de grille ; la projection est appliquée
+ * → aperçu → vue énergie (grisé, câbles, réseaux ; masquée en temps normal). La caméra est en pixels de grille ; la projection est appliquée
  * ici (./iso.ts).
  *
  * N'importe que des types/constantes de ../core/types (ni src/input, ni src/sim).
@@ -15,6 +15,7 @@ import {
   type BeltPreview,
   type Camera,
   type GameData,
+  type PowerQuery,
   type TerrainQuery,
   type WorldState,
 } from '../core/types';
@@ -22,6 +23,7 @@ import { createBeltItemsView } from './beltItems';
 import { createBeltPreviewView } from './beltPreview';
 import { createBeltsView } from './belts';
 import { createBeltTextures } from './beltTextures';
+import { createEnergyView, type EnergyMode } from './energy';
 import { gridX, gridY, isoX, isoY } from './iso';
 import { createMachinesView } from './machines';
 import { createSceneryView } from './scenery';
@@ -43,6 +45,8 @@ export interface RendererHandle {
   setAlpha(alpha: number): void;
   /** Aperçu du tracé en cours (null = aucun). Copié, la référence n'est pas gardée. */
   setBeltPreview(preview: Readonly<BeltPreview> | null): void;
+  /** Ouvre (et choisit le mode) ou ferme (null) la vue énergie. */
+  setEnergyView(mode: EnergyMode): void;
   destroy(): void;
 }
 
@@ -52,6 +56,7 @@ export async function initRenderer(
   data: Readonly<GameData>,
   terrain: TerrainQuery,
   looks: Readonly<SpriteLooks>,
+  power: PowerQuery,
 ): Promise<RendererHandle> {
   const app = new Application();
   await app.init({
@@ -94,7 +99,8 @@ export async function initRenderer(
   const belts = createBeltsView(world, sprites);
   const beltItems = createBeltItemsView(world, data, belts, beltTextures, sprites);
   const beltPreview = createBeltPreviewView(world.grid, sprites);
-  worldLayer.addChild(scenery.ground, belts.layer, beltItems.layer, objects, beltPreview.layer);
+  const energy = createEnergyView(world, data, power);
+  worldLayer.addChild(scenery.ground, belts.layer, beltItems.layer, objects, beltPreview.layer, energy.layer);
   app.stage.addChild(grass, worldLayer);
 
   let camera: Camera | null = null;
@@ -117,6 +123,7 @@ export async function initRenderer(
     const halfW = width / 2 / zoom;
     const halfH = height / 2 / zoom;
     scenery.setView(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
+    energy.setView(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
     // Objets sur tapis : rectangle de grille englobant l'écran.
     const corners = [
       [cx - halfW, cy - halfH],
@@ -140,6 +147,7 @@ export async function initRenderer(
     machines.syncStructure();
     machines.update();
     beltItems.update(alpha);
+    energy.sync();
   };
   syncView();
   app.ticker.add(syncView, undefined, UPDATE_PRIORITY.HIGH);
@@ -156,7 +164,12 @@ export async function initRenderer(
       alpha = next >= 0 ? (next < 1 ? next : ALPHA_MAX) : 0;
     },
     setBeltPreview(preview: Readonly<BeltPreview> | null): void {
-      beltPreview.set(preview);
+      if (energy.active()) energy.setPreview(preview?.cells ?? null);
+      else beltPreview.set(preview);
+    },
+    setEnergyView(mode: EnergyMode): void {
+      beltPreview.set(null);
+      energy.setMode(mode);
     },
     destroy(): void {
       if (destroyed) return;
@@ -169,6 +182,7 @@ export async function initRenderer(
       beltItems.destroy();
       belts.destroy();
       beltPreview.destroy();
+      energy.destroy();
       app.destroy({ removeView: true }, { children: true });
       beltTextures.destroy();
     },

@@ -17,6 +17,8 @@ import { formatGold } from './market';
 
 export interface ToolbarHandle {
   getTool(): BuildTool;
+  /** Masque la barre (vue énergie : elle a ses propres outils). */
+  setVisible(visible: boolean): void;
   /** Machines verrouillées (F1.4) : bouton grisé, un appui ne les choisit pas. */
   setLocked(ids: readonly MachineId[]): void;
   /** Prix affiché sous chaque machine (0 : gratuit) ; en rouge si le solde `gold` ne suffit pas. */
@@ -43,6 +45,9 @@ export function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolea
   switch (a.kind) {
     case 'block':
     case 'demolish':
+    case 'inspect':
+    case 'cable':
+    case 'cableErase':
       return b.kind === a.kind;
     case 'machine':
       return b.kind === 'machine' && a.machine === b.machine && a.dir === b.dir;
@@ -223,6 +228,9 @@ export function initToolbar(
 
   return {
     getTool: () => ({ ...tool }),
+    setVisible: (visible) => {
+      bar.style.display = visible ? 'flex' : 'none';
+    },
     setLocked: (ids) => {
       locked = new Set(ids);
       refresh();

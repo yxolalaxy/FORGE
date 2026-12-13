@@ -27,6 +27,7 @@ import {
   benchExtractorCommands,
   benchPlaceCommands,
   buildGameData,
+  createPowerQuery,
   machinePrice,
   createSimRunner,
   createTerrain,
@@ -39,6 +40,7 @@ import { initDebugOverlay } from './ui/debug';
 import { initFeedback } from './ui/feedback';
 import { initMachinePanel } from './ui/machinePanel';
 import { initEnergyIndicator } from './ui/energy';
+import { initEnergyView } from './ui/energyView';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
 import { initResearchPanel, lockedMachines } from './ui/research';
@@ -99,7 +101,8 @@ async function main(): Promise<void> {
   const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin, ...(benching ? { gold: Number.MAX_SAFE_INTEGER } : {}) });
   const terrain = createTerrain(world, data);
 
-  const renderer = await initRenderer(host, world, data, terrain, spriteLooks);
+  const power = createPowerQuery(world, data);
+  const renderer = await initRenderer(host, world, data, terrain, spriteLooks, power);
   const feedback = initFeedback(host);
   const runner = createSimRunner(world, data, (cmd, result, tick) => {
     if (result.ok) return;
@@ -118,6 +121,10 @@ async function main(): Promise<void> {
       projection: ISO_PROJECTION,
       natureAt: terrain.natureAt,
       onTap: (tile, tool) => {
+        if (energyView.isOpen()) {
+          energyView.inspect(tile);
+          return;
+        }
         const occupied = world.tiles[tile.y * world.grid.width + tile.x] === TILE_MACHINE;
         if (occupied && tool.kind !== 'demolish') machinePanel.open(tile.x, tile.y);
         else machinePanel.close();
@@ -140,6 +147,12 @@ async function main(): Promise<void> {
   );
   const market = initMarket(host, world, data);
   const energy = initEnergyIndicator(market.hud, world, data);
+  const energyView = initEnergyView(host, market.hud, world, data, power, (mode) => {
+    machinePanel.close();
+    toolbar.setVisible(mode === null);
+    renderer.setEnergyView(mode);
+    input.setTool(mode === null ? toolbar.getTool() : { kind: mode });
+  });
   const adminPanel = admin
     ? initAdminPanel(host, world, (cmd) => runner.enqueue(cmd), (speed) => runner.setSpeed(speed))
     : null;
@@ -211,6 +224,7 @@ async function main(): Promise<void> {
     researchPanel.update();
     market.update();
     energy.update();
+    energyView.update();
     machinePanel.update();
     updatePrices();
     adminPanel?.update();

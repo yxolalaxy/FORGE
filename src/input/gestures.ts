@@ -195,11 +195,20 @@ export function initInput(
     };
   };
 
+  const isCableTool = (): boolean => tool.kind === 'cable' || tool.kind === 'cableErase';
+  /** Cases où un tracé peut passer : partout pour un câble, sinon la règle des tapis. */
+  const traceable = (x: number, y: number): boolean =>
+    isCableTool() || isBeltPlaceable(world, x, y, natureAt);
+
   const sendPreview = (): void => {
     if (!onPreview) return;
     previewShown = true;
     const cmd = commandForTrace(tool, world, tracePath, natureAt);
-    const cells = cmd && cmd.type === 'placeBelts' ? cmd.cells : [];
+    const cells = isCableTool()
+      ? tracePath.map((p) => ({ x: p.x, y: p.y, dir: 0 as const }))
+      : cmd && cmd.type === 'placeBelts'
+        ? cmd.cells
+        : [];
     onPreview({ cells, blocked: traceBlocked });
   };
 
@@ -228,7 +237,7 @@ export function initInput(
 
   /** Prolonge le tracé vers la case sous le doigt ; aperçu seulement s'il change. */
   const updateTrace = (screen: Vec2): void => {
-    const next = extendBeltPath(tracePath, clampedTileAt(screen), world, natureAt);
+    const next = extendBeltPath(tracePath, clampedTileAt(screen), world, natureAt, traceable);
     const changed = !samePath(next.path, tracePath) || !sameCoord(next.blocked, traceBlocked);
     tracePath = next.path;
     traceBlocked = next.blocked;
@@ -263,9 +272,9 @@ export function initInput(
         tapStart = p;
         tapCandidate = true;
         mode = 'pan';
-        if (tool.kind === 'belt') {
+        if (tool.kind === 'belt' || isCableTool()) {
           const tile = screenToTile(camera, viewport, p, grid, projection);
-          if (tile && isBeltPlaceable(world, tile.x, tile.y, natureAt)) {
+          if (tile && traceable(tile.x, tile.y)) {
             mode = 'trace';
             tracePath = [{ x: tile.x, y: tile.y }];
             traceBlocked = null;

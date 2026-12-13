@@ -52,13 +52,15 @@ export function extendBeltPath(
   target: TileCoord,
   world: Readonly<WorldState>,
   natureAt?: NatureAt,
+  /** Cases acceptées (défaut : règle des tapis ; les câbles passent partout). */
+  placeable: (x: number, y: number) => boolean = (x, y) => isBeltPlaceable(world, x, y, natureAt),
 ): { path: TileCoord[]; blocked: TileCoord | null } {
   const out: TileCoord[] = path.map((p) => ({ x: p.x, y: p.y }));
   const tx = target.x;
   const ty = target.y;
 
   if (out.length === 0) {
-    if (isBeltPlaceable(world, tx, ty, natureAt)) return { path: [{ x: tx, y: ty }], blocked: null };
+    if (placeable(tx, ty)) return { path: [{ x: tx, y: ty }], blocked: null };
     return { path: out, blocked: { x: tx, y: ty } };
   }
 
@@ -80,7 +82,7 @@ export function extendBeltPath(
     else if (cy !== ty) ny += ty > cy ? 1 : -1;
     else break;
 
-    if (!isBeltPlaceable(world, nx, ny, natureAt)) {
+    if (!placeable(nx, ny)) {
       return { path: out, blocked: { x: nx, y: ny } };
     }
     const again = indexOfCoord(out, nx, ny);
