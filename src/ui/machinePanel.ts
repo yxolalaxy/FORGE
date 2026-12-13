@@ -3,8 +3,8 @@
  * d'amélioration. Lit le monde sans l'écrire : émet `upgradeMachine`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { capacityOf, expandCost, machineCovers } from '../core/types';
-import type { Command, GameData, MachineState, WorldState } from '../core/types';
+import { capacityOf, expandCost, expandPieces, machineCovers } from '../core/types';
+import type { Command, GameData, MachineState, PieceCost, WorldState } from '../core/types';
 import { TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK } from './layout';
 import { formatGold } from './market';
 
@@ -35,6 +35,24 @@ function isWired(world: Readonly<WorldState>, m: Readonly<MachineState>): boolea
     for (let dx = 0; dx < size; dx += 1) if (world.cables[(m.y + dy) * world.grid.width + m.x + dx]) return true;
   }
   return false;
+}
+
+/** « 100 or · 2 🔩 » et ce qui manque (chaîne vide : rien). */
+function costText(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  gold: number,
+  pieces: Readonly<PieceCost> = {},
+): { price: string; missing: string } {
+  const icon = (id: string): string => data.pieces?.find((p) => p.id === id)?.icone ?? id;
+  const price = [formatGold(gold)];
+  const missing = gold > world.gold ? [formatGold(gold - world.gold)] : [];
+  for (const [id, n] of Object.entries(pieces)) {
+    price.push(`${n} ${icon(id)}`);
+    const lack = n - (world.pieces?.[id] ?? 0);
+    if (lack > 0) missing.push(`${lack} ${icon(id)}`);
+  }
+  return { price: price.join(' · '), missing: missing.length > 0 ? `\nManque : ${missing.join(' · ')}` : '' };
 }
 
 export function machineSheet(
@@ -80,18 +98,20 @@ export function machineSheet(
   const rotatable = def?.kind === 'extractor' || def?.kind === 'crafter' || def?.kind === 'storage';
   if (bal?.expand) {
     const cost = expandCost(bal.expand, level);
-    const upgrade = `Agrandir (+${bal.expand.capacity}) — ${formatGold(cost)}`;
-    return { text: lines.join('\n'), upgrade, ready: world.gold >= cost, rotatable };
+    const { price, missing } = costText(world, data, cost, expandPieces(bal.expand, level));
+    const upgrade = `Agrandir (+${bal.expand.capacity}) — ${price}${missing}`;
+    return { text: lines.join('\n'), upgrade, ready: missing === '', rotatable };
   }
   if (next === undefined) return { text: lines.join('\n'), upgrade: null, ready: false, rotatable };
   const locked = data.research.some((r) => r.unlocksLevel === level + 1 && !world.research.done.includes(r.id));
   const gain = `×${next.speed}, ${next.powerKw} kW`;
+  const { price, missing } = costText(world, data, next.cost, next.pieces);
   return {
     text: lines.join('\n'),
     upgrade: locked
       ? `🔒 Niveau ${level + 1} (${gain}) — à rechercher`
-      : `Niveau ${level + 1} (${gain}) — ${formatGold(next.cost)}`,
-    ready: !locked && world.gold >= next.cost,
+      : `Niveau ${level + 1} (${gain}) — ${price}${missing}`,
+    ready: !locked && missing === '',
     rotatable,
   };
 }
@@ -135,6 +155,7 @@ export function initMachinePanel(
       width: '100%',
       minHeight: `${TOUCH_TARGET_PX}px`,
       marginTop: '8px',
+      whiteSpace: 'pre-line',
       padding: '0 10px',
       border: '2px solid #3d2a14',
       borderRadius: '10px',
@@ -188,6 +209,7 @@ export function initMachinePanel(
     info.textContent = sheet.text;
     upgrade.textContent = sheet.upgrade ?? '';
     upgrade.style.display = sheet.upgrade === null ? 'none' : 'block';
+    upgrade.disabled = !sheet.ready;
     upgrade.style.opacity = sheet.ready ? '1' : '0.55';
     rotate.style.display = sheet.rotatable ? 'block' : 'none';
   };

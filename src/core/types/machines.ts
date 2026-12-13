@@ -1,6 +1,6 @@
 /** Contrat partagé — machines posées. Voir ./index.ts. */
 import type { EntityId, MachineId, RecipeId } from './base';
-import type { ItemStack, MachineBalance, StorageExpansion } from './data';
+import type { ItemStack, MachineBalance, PieceCost, StorageExpansion } from './data';
 import type { Direction } from './grid';
 
 // ---------------------------------------------------------------------------
@@ -80,6 +80,13 @@ export function capacityOf(bal: Readonly<MachineBalance>, level = 1): number {
 /** Prix du prochain agrandissement depuis le niveau `level` : il est multiplié à chaque fois. */
 export function expandCost(expand: Readonly<StorageExpansion>, level = 1): number {
   return expand.cost * expand.costFactor ** (level - 1);
+}
+
+/** Pièces du prochain agrandissement depuis le niveau `level`. */
+export function expandPieces(expand: Readonly<StorageExpansion>, level = 1): PieceCost {
+  const out: PieceCost = {};
+  for (const [id, n] of Object.entries(expand.pieces ?? {})) out[id] = n * expand.costFactor ** (level - 1);
+  return out;
 }
 
 export interface MachineState {

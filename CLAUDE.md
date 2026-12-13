@@ -57,6 +57,16 @@ Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le reco
 - Agents : seulement sur demande, pour un gros lot ; sinon coder directement.
 - Ignorer les doublons « … 2.ext » (copies iCloud).
 
+## Repères rapides (spec île : ile.md)
+- Boucle de jeu : `frame` dans src/main.ts ; pas fixe dans src/sim/runner.ts ; `step` dans src/sim/world.ts.
+- Rendu de la grille : src/render/index.ts (couches, caméra), tiles.ts, scenery.ts (sol par blocs visibles), iso.ts.
+- Sauvegarde : src/save/{index,codec,storage}.ts ; état du monde : src/core/types/{world,save}.ts.
+- Recherche : src/sim/research.ts, src/ui/{research,researchTree}.ts, data/research.json + data/balance/research.json.
+- Machines : src/sim/{commands,crafters,economy,energy}.ts, src/render/machines.ts, data/machines.json + data/balance/machines.json.
+- Entrepôts (`kind: "storage"`) : dépôt dans src/sim/belts.ts, agrandissement dans src/sim/economy.ts, `expandCost` dans src/core/types/machines.ts.
+- Interface : src/ui/ (fiche machine et entrepôt : machinePanel.ts ; barre : toolbar.ts), gestes dans src/input/.
+- Données : data/*.json (contenus), data/balance/*.json (équilibrage), chargées et validées par src/sim/data.ts.
+
 ## Carte du code
 Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à la tâche.
 - src/main.ts — composition : charge data/, sauvegarde, rendu, entrée, UI, boucle
@@ -74,6 +84,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/cables.ts — placeCables, removeCables, mixesSources
 - src/sim/economy.ts — or : machinePrice (extracteur de secours), refundOf, claimStartingGold, niveaux (upgradeMachine, speedOf, powerOf)
 - src/sim/data.ts — buildGameData (validation), findMachineDef, findRecipeDef, recipeTicks
+- src/sim/islandData.ts — validation de data/pieces.json et data/ile.json (types : src/core/types/island.ts)
 - src/ui/discovery.ts — fiche découverte : initDiscovery ; src/ui/flow.ts — panneau de débit : initFlowPanel, flowRows
 - src/sim/history.ts — annulation (takeSnapshot, undo, canUndo) ; src/sim/blueprint.ts — captureBlueprint
 - src/sim/orders.ts — commandes clients (stepOrders, deliverToOrder)
@@ -103,6 +114,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/research.ts — bandeau (ouvre l'arbre) : initResearchPanel, lockedMachines, researchText
 - src/ui/researchTree.ts — écran de l'arbre : initResearchTree, treeLayout, researchStatus, costLines
 - src/ui/admin.ts — initAdminPanel (`?admin`)
+- src/sim/pieces.ts — tirage des pièces rares (rollPiece) ; src/ui/pieces.ts — compteur et envol (initPieces)
 - src/ui/market.ts — initMarket (solde, bouton et panneau Marché), marketRows, sparkline
 - src/ui/energy.ts — initEnergyIndicator (demande / production), hasPowerGrid
 - src/ui/energyView.ts — initEnergyView (bascule, outils de câble, fiche réseau), networkText

@@ -16,6 +16,7 @@ function world(gold: number): WorldState {
   const w: WorldState = handWorld({ width: 16, height: 8 }, Array.from({ length: 16 }, (_, x) => ({ x, y: 1, k: 1 })));
   w.depositResources = ['foret'];
   w.gold = gold;
+  w.pieces = { rivet: 1_000 };
   return w;
 }
 

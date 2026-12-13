@@ -29,6 +29,8 @@ import { chargeAndRun, isElectric, stepPower } from './energy';
 import { findMachineDef, findRecipeDef, findResourceDef } from './data';
 import { levelOf, speedOf } from './economy';
 import { generateDeposits } from './deposits';
+import { rollPiece } from './pieces';
+import type { PieceListener } from './pieces';
 import { createMarket, stepMarket } from './market';
 import { stepNews } from './news';
 import { extractableResource } from './terrain';
@@ -166,7 +168,7 @@ function count(world: WorldState, side: 'made' | 'used', item: ItemId, n: number
  * Ne touche ni `revision`, ni `tiles`, ni `deposits`. Une machine dont la
  * définition ou l'équilibrage a disparu des données est ignorée.
  */
-export function step(world: WorldState, data: Readonly<GameData>): void {
+export function step(world: WorldState, data: Readonly<GameData>, onPiece?: PieceListener): void {
   stepNews(world, data);
   stepMarket(world, data);
   const q = stepPower(world, data, machineWantsWork);
@@ -193,6 +195,7 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
           if (m.progress >= TICKS_PER_MINUTE) {
             pushItem(m, item);
             count(world, 'made', item, 1);
+            rollPiece(world, data, m, def, bal, onPiece);
             m.progress -= TICKS_PER_MINUTE;
           }
         } else {

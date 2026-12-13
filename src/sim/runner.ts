@@ -10,6 +10,7 @@ import { TICK_MS } from '../core/types';
 import type { Command, CommandResult, GameData, WorldState } from '../core/types';
 import { applyCommand } from './commands';
 import { step } from './world';
+import type { PieceListener } from './pieces';
 
 /** Plafond de rattrapage par appel à `advance` ; l'excédent de temps est jeté. */
 export const MAX_TICKS_PER_FRAME = 5;
@@ -33,6 +34,7 @@ export function createSimRunner(
   world: WorldState,
   data: Readonly<GameData>,
   onResult?: (cmd: Command, result: CommandResult, tick: number) => void,
+  onPiece?: PieceListener,
 ): SimRunner {
   // Double tampon : aucune allocation par tick. `enqueue` pousse toujours dans
   // `queue` ; pendant l'application, `queue` est le tampon vide, donc une
@@ -54,7 +56,7 @@ export function createSimRunner(
       }
       pending.length = 0;
     }
-    step(world, data);
+    step(world, data, onPiece);
   }
 
   return {

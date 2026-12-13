@@ -135,7 +135,7 @@ describe('data — les vrais fichiers de data/', () => {
 describe('data — la fixture est valide', () => {
   it('buildGameData(fixtureFiles()) passe', () => {
     const d = buildGameData(fixtureFiles());
-    expect(d.balance.machines[MACHINE]).toEqual({ ratePerMin: 60, bufferCapacity: 3 });
+    expect(d.balance.machines[MACHINE]).toEqual({ ratePerMin: 60, bufferCapacity: 3, tauxPiece: 0.02 });
     expect(d.balance.belts).toEqual({ speed: 10, spacing: 30, tunnelMaxHidden: 4 });
   });
 

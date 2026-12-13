@@ -95,7 +95,7 @@ export function fixtureData(
     recipes: [],
     research: [],
     balance: {
-      machines: { [MACHINE]: { ratePerMin: 60, bufferCapacity: 3, ...balance } },
+      machines: { [MACHINE]: { ratePerMin: 60, bufferCapacity: 3, tauxPiece: 0.02, ...balance } },
       worldgen: {
         startRadius: 2,
         deposits: [

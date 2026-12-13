@@ -12,6 +12,7 @@ function world(): WorldState {
   const w: WorldState = handWorld({ width: 16, height: 16 }, [{ x: 1, y: 1, k: 1 }]);
   w.depositResources = ['foret'];
   w.gold = 1_000_000;
+  w.pieces = { rivet: 1_000 };
   w.research.done = REAL.research.map((r) => r.id);
   return w;
 }

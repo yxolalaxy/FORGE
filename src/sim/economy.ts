@@ -4,7 +4,7 @@
  *
  * - N'importe que `../core/types` et `./x`.
  */
-import { expandCost, machineCovers } from '../core/types';
+import { expandCost, expandPieces, machineCovers } from '../core/types';
 import type {
   CommandRejectReason,
   GameData,
@@ -12,6 +12,7 @@ import type {
   MachineId,
   MachineLevel,
   MachineState,
+  PieceCost,
   WorldState,
 } from '../core/types';
 import { findMachineDef } from './data';
@@ -105,6 +106,16 @@ export function claimStartingGold(world: WorldState, data: Readonly<GameData>): 
   return null;
 }
 
+/** Débite l'or et les pièces, tout ou rien (mutation). */
+function pay(world: WorldState, gold: number, pieces: Readonly<PieceCost> = {}): CommandRejectReason | null {
+  if (world.gold < gold) return 'notEnoughGold';
+  const cost = Object.entries(pieces);
+  if (cost.some(([id, n]) => (world.pieces?.[id] ?? 0) < n)) return 'notEnoughPieces';
+  world.gold -= gold;
+  for (const [id, n] of cost) world.pieces![id]! -= n;
+  return null;
+}
+
 /** Améliore la machine en (x, y) (mutation) ; renvoie la raison du refus, ou null. */
 export function upgradeMachine(
   world: WorldState,
@@ -118,8 +129,8 @@ export function upgradeMachine(
   const level = levelOf(m);
   if (bal?.expand !== undefined) {
     const cost = expandCost(bal.expand, level);
-    if (world.gold < cost) return 'notEnoughGold';
-    world.gold -= cost;
+    const refused = pay(world, cost, expandPieces(bal.expand, level));
+    if (refused !== null) return refused;
     m.level = level + 1;
     m.paid = (m.paid ?? 0) + cost;
     world.revision += 1;
@@ -128,8 +139,8 @@ export function upgradeMachine(
   const next = bal === undefined ? undefined : nextLevel(bal, level);
   if (next === undefined) return 'noUpgrade';
   if (isLevelLocked(world, data, level + 1)) return 'locked';
-  if (world.gold < next.cost) return 'notEnoughGold';
-  world.gold -= next.cost;
+  const refused = pay(world, next.cost, next.pieces);
+  if (refused !== null) return refused;
   m.level = level + 1;
   m.paid = (m.paid ?? 0) + next.cost;
   world.revision += 1;

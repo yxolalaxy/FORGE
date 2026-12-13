@@ -143,7 +143,7 @@ export interface ClaimStartingGoldCommand {
  * F2.3 — passe la machine en (x, y) au niveau suivant, contre de l'or.
  * Refus, dans l'ordre : 'invalidCoord', 'outOfBounds', 'empty' (aucune machine),
  * 'noUpgrade' (machine sans niveaux ou déjà au dernier), 'locked' (niveau pas
- * encore recherché), 'notEnoughGold'.
+ * encore recherché), 'notEnoughGold', 'notEnoughPieces'.
  */
 export interface UpgradeMachineCommand {
   type: 'upgradeMachine';
@@ -323,6 +323,7 @@ export type CommandRejectReason =
   // F2.3
   | 'noUpgrade'
   | 'notEnoughGold'
+  | 'notEnoughPieces'
   | 'alreadyGranted'
   // Eau
   | 'water'

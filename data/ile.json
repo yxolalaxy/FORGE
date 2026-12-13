@@ -1,0 +1,38 @@
+{
+  "graine": 1969,
+  "taille": 15,
+  "tailleParcelle": 12,
+  "anneaux": [
+    {
+      "anneau": 7,
+      "ere": "artisanat",
+      "obstacles": [
+        { "type": "souche", "poids": 3 },
+        { "type": "rocher", "poids": 2 }
+      ],
+      "gisements": [
+        { "ressource": "foret", "poids": 4 },
+        { "ressource": "roche", "poids": 3 },
+        { "ressource": "glaisiere", "poids": 2 }
+      ],
+      "coutDefrichage": { "objets": { "planche": 20 }, "pieces": { "rivet": 5 }, "outil": "hache" }
+    },
+    {
+      "anneau": 6,
+      "ere": "fer",
+      "obstacles": [
+        { "type": "souche", "poids": 1 },
+        { "type": "rocher", "poids": 3 }
+      ],
+      "gisements": [
+        { "ressource": "mine-fer", "poids": 3 },
+        { "ressource": "mine-cuivre", "poids": 2 }
+      ],
+      "coutDefrichage": { "objets": { "brique": 30, "planche": 30 }, "pieces": { "rivet": 10, "engrenage": 3 }, "outil": "pioche-fer" }
+    }
+  ],
+  "speciales": [
+    { "x": 0, "y": 7, "type": "depart", "donnees": {}, "indice": "L'épave sur la côte" },
+    { "x": 7, "y": 7, "type": "pasDeTir", "donnees": {}, "indice": "Une grande structure au cœur de l'île" }
+  ]
+}

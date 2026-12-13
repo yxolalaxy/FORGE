@@ -10,6 +10,7 @@ function setup(): { world: WorldState; run: (cmd: Command) => boolean } {
   const world = createWorld(data, { size: { width: 16, height: 16 }, natural: false, admin: true, gold: 100_000 });
   const run = (cmd: Command): boolean => applyCommand(world, cmd, data).ok;
   run({ type: 'adminUnlockResearch' });
+  world.pieces = { rivet: 100 };
   return { world, run };
 }
 
@@ -72,6 +73,21 @@ describe('stockage', () => {
     run({ type: 'upgradeMachine', x: 2, y: 2 });
     expect(world.gold).toBe(gold - 300);
     expect(capacityOf(data.balance.machines.entrepot!, world.machines[0]!.level)).toBe(180);
+    expect(world.pieces?.rivet).toBe(94); // 2 puis 4 rivets
+  });
+
+  it('refuse sans assez de pièces, et l’annulation les rend', () => {
+    const { world, run } = setup();
+    run({ type: 'placeMachine', machine: 'entrepot', x: 2, y: 2, dir: 1 });
+    world.pieces = { rivet: 1 };
+    const gold = world.gold;
+    expect(applyCommand(world, { type: 'upgradeMachine', x: 2, y: 2 }, data)).toEqual({ ok: false, reason: 'notEnoughPieces' });
+    expect([world.gold, world.pieces.rivet, world.machines[0]!.level]).toEqual([gold, 1, undefined]);
+    world.pieces.rivet = 5;
+    expect(run({ type: 'upgradeMachine', x: 2, y: 2 })).toBe(true);
+    world.pieces.rivet! += 1; // pièce tombée depuis : conservée
+    expect(run({ type: 'undo' })).toBe(true);
+    expect([world.gold, world.pieces.rivet]).toEqual([gold, 6]);
   });
 });
 

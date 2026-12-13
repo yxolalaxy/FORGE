@@ -22,6 +22,7 @@ const ALL: Record<CommandRejectReason, true> = {
   researchLocked: true,
   noUpgrade: true,
   notEnoughGold: true,
+  notEnoughPieces: true,
   alreadyGranted: true,
   water: true,
   noWater: true,

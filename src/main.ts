@@ -18,9 +18,12 @@ import energyBalance from '../data/balance/energy.json';
 import economy from '../data/balance/economy.json';
 import orders from '../data/balance/orders.json';
 import news from '../data/balance/news.json';
+import pieces from '../data/pieces.json';
+import island from '../data/ile.json';
 import spriteLooks from '../data/sprites.json';
-import { BELT_PLAIN, BELT_SPLITTER, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
+import { BELT_PLAIN, BELT_SPLITTER, TILE_SIZE, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
+import { worldToScreen } from './input/camera';
 import { initInput, ISO_PROJECTION } from './input/index';
 import { initRenderer } from './render/index';
 import {
@@ -52,6 +55,7 @@ import { initEnergyView } from './ui/energyView';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
 import { initOrders } from './ui/orders';
+import { initPieces } from './ui/pieces';
 import { initUndoButton } from './ui/undo';
 import { initResearchPanel, lockedMachines } from './ui/research';
 import { initToolbar } from './ui/toolbar';
@@ -93,7 +97,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news });
+  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const bench = readIntParam(params, 'bench', 1, 0);
   const benchx = readIntParam(params, 'benchx', 1, 0);
@@ -124,6 +128,11 @@ async function main(): Promise<void> {
     }
     feedback.showRefusal(result.reason);
     if (import.meta.env.DEV) logRefusal(cmd, result, tick);
+  }, (piece, m) => {
+    const half = (m.size ?? 1) / 2;
+    const center = { x: (m.x + half) * TILE_SIZE, y: (m.y + half) * TILE_SIZE };
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    pieceCounter.fly(piece, worldToScreen(input.getCamera(), view, center, ISO_PROJECTION));
   });
   const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd), (m) => isBarrenExtractor(world, data, m));
   const input = initInput(
@@ -191,6 +200,7 @@ async function main(): Promise<void> {
   );
   const market = initMarket(host, world, data, (text) => feedback.showMessage(text));
   const energy = initEnergyIndicator(market.hud, world, data);
+  const pieceCounter = initPieces(market.hud, world, data);
   const customers = initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
   const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
   const discoveryCards = initDiscovery(host, world, data);
@@ -272,6 +282,7 @@ async function main(): Promise<void> {
     researchPanel.update();
     market.update();
     energy.update();
+    pieceCounter.update();
     energyView.update();
     machinePanel.update();
     discoveryCards.update();

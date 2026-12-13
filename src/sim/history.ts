@@ -5,7 +5,7 @@
  *
  * - N'importe que `../core/types` et `./x`.
  */
-import type { CellMap, CommandRejectReason, MachineState, WorldState } from '../core/types';
+import type { CellMap, CommandRejectReason, MachineState, PieceCost, WorldState } from '../core/types';
 import { rebuildBelts } from './belts';
 
 const MAPS = ['tiles', 'beltDirs', 'beltKinds', 'tunnels', 'cables', 'cleared'] as const;
@@ -18,6 +18,7 @@ export interface Snapshot {
   maps: Record<MapName, CellMap>;
   machines: MachineState[];
   gold: number;
+  pieces: PieceCost;
 }
 
 export interface Change {
@@ -30,6 +31,8 @@ export interface Change {
   modified: Array<Pick<MachineState, 'id' | 'dir' | 'level' | 'paid'>>;
   /** Or dépensé par la commande (négatif : or reçu). */
   gold: number;
+  /** Pièces dépensées par la commande. */
+  pieces: PieceCost;
 }
 
 const copyStacks = (list: MachineState['buffer']): MachineState['buffer'] => list.map((s) => ({ ...s }));
@@ -41,7 +44,7 @@ export function takeSnapshot(world: Readonly<WorldState>): Snapshot {
     const map = world[name];
     maps[name] = Array.isArray(map) ? (map as number[]).slice() : { ...(map ?? {}) };
   }
-  return { maps, machines: world.machines.map(copyMachine), gold: world.gold };
+  return { maps, machines: world.machines.map(copyMachine), gold: world.gold, pieces: { ...world.pieces } };
 }
 
 export function changeSince(before: Readonly<Snapshot>, world: Readonly<WorldState>): Change {
@@ -63,13 +66,22 @@ export function changeSince(before: Readonly<Snapshot>, world: Readonly<WorldSta
     }
     current.delete(m.id);
   }
-  return { cells, added: [...current.keys()], removed, modified, gold: before.gold - world.gold };
+  const pieces: PieceCost = {};
+  for (const [id, n] of Object.entries(before.pieces)) {
+    const spent = n - (world.pieces?.[id] ?? 0);
+    if (spent !== 0) pieces[id] = spent;
+  }
+  return { cells, added: [...current.keys()], removed, modified, gold: before.gold - world.gold, pieces };
 }
 
 /** Défait un changement (mutation) ; renvoie la raison du refus, ou null. */
 export function revert(world: WorldState, change: Readonly<Change>): CommandRejectReason | null {
   if (world.gold + change.gold < 0) return 'notEnoughGold';
   world.gold += change.gold;
+  for (const [id, n] of Object.entries(change.pieces)) {
+    const inventory = (world.pieces ??= {});
+    inventory[id] = (inventory[id] ?? 0) + n;
+  }
   for (const [name, key, value] of change.cells) {
     const map = (world[name] ??= {});
     if (value === undefined) delete map[key];

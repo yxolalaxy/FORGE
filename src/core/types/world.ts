@@ -167,6 +167,10 @@ export interface WorldState {
   news?: NewsState;
   /** Absent tant que rien n'a été produit. */
   stats?: FlowStats;
+  /** Pièces rares possédées, clé = PieceId (data/pieces.json). Absent : aucune. */
+  pieces?: Record<string, number>;
+  /** État du générateur des pièces (entier 32 bits non signé). Absent avant le 1er tirage. */
+  pieceRng?: number;
   /** Nombre de ticks écoulés depuis la création de la partie. */
   tick: number;
   /** Dimensions de la grille (F0.2). */

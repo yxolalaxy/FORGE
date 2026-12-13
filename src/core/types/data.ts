@@ -1,5 +1,6 @@
 /** Contrat partagé — schéma des données (data/*.json). Voir ./index.ts. */
 import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
+import type { IslandDef, PieceDef } from './island';
 
 // ---------------------------------------------------------------------------
 // Schéma des données (data/*.json)
@@ -152,6 +153,9 @@ export interface EraDef {
 // --- Équilibrage (data/balance/, possédé par economie) ----------------------
 
 /** Valeurs d'équilibrage d'une machine. */
+/** Pièces rares demandées, clé = PieceId (data/pieces.json). */
+export type PieceCost = Record<string, number>;
+
 /** Agrandissement d'un stockage, sans limite de niveau. */
 export interface StorageExpansion {
   /** Prix du premier agrandissement, en or. */
@@ -160,9 +164,13 @@ export interface StorageExpansion {
   costFactor: number;
   /** Objets de capacité ajoutés par agrandissement. */
   capacity: number;
+  /** Pièces rares du premier agrandissement, multipliées comme l'or. */
+  pieces?: PieceCost;
 }
 
 export interface MachineBalance {
+  /** Extracteur seulement : chance de pièce rare par objet extrait, dans [0, 1]. */
+  tauxPiece?: number;
   /** Stockage seulement : agrandissements payés en or. */
   expand?: StorageExpansion;
   /** Prix de pose en or, entier ≥ 0. Absent : gratuit. */
@@ -206,6 +214,8 @@ export interface MachineLevel {
   speed: number;
   /** Prix du passage à ce niveau depuis le précédent, en or (entier ≥ 1, croissant). */
   cost: number;
+  /** Pièces rares du passage à ce niveau, en plus de l'or. */
+  pieces?: PieceCost;
   /** Puissance demandée à ce niveau quand elle travaille, kW (entier, croissant). */
   powerKw: number;
 }
@@ -435,6 +445,10 @@ export interface GameData {
    * jamais écrite dans les fichiers.
    */
   itemValues: Record<ItemId, number>;
+  /** data/pieces.json : pièces rares (facultatif). */
+  pieces?: PieceDef[];
+  /** data/ile.json : carte de l'île (facultatif). */
+  island?: IslandDef;
 }
 
 /**
@@ -470,4 +484,8 @@ export interface GameDataFiles {
   orders?: unknown;
   /** data/balance/news.json (facultatif). */
   news?: unknown;
+  /** data/pieces.json (facultatif). */
+  pieces?: unknown;
+  /** data/ile.json (facultatif). */
+  island?: unknown;
 }

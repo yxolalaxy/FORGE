@@ -179,6 +179,8 @@ function isWorld(w: unknown): w is WorldState {
   if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;
   if (!isPowerOrAbsent(w.power)) return false;
+  if (w.pieces !== undefined && !(isObj(w.pieces) && Object.values(w.pieces).every((n) => isInt(n)))) return false;
+  if (w.pieceRng !== undefined && !isInt(w.pieceRng, 0, 0xffffffff)) return false;
   if (w.admin !== undefined && !(isObj(w.admin) && typeof w.admin.unlimitedPower === 'boolean')) return false;
   // Simple compteur d'affichage : illisible, il repart de zéro sans perdre la partie.
   const isCounts = (v: unknown): boolean => isObj(v) && Object.values(v).every((n) => isInt(n));

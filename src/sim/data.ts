@@ -28,6 +28,7 @@ import type {
   MachineId,
   MachineKind,
   MachineLevel,
+  PieceCost,
   MarketBalance,
   RecipeDef,
   RecipeId,
@@ -38,6 +39,7 @@ import type {
   RiverGenDef,
   WorldGenDef,
 } from '../core/types';
+import { validateIsland, validatePieces } from './islandData';
 import { computeItemValues } from './market';
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -45,6 +47,9 @@ const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Familles de machine connues (doit couvrir MachineKind). */
 const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true, seller: true, generator: true, storage: true };
+
+/** tauxPiece d'un extracteur qui n'en précise pas. */
+const DEFAULT_PIECE_RATE = 0.02;
 
 /** Durée maximale d'une recette, en secondes. */
 const MAX_RECIPE_S = 10;
@@ -343,7 +348,7 @@ function checkCrafterCapacities(p: Problems, recipes: RecipeDef[], table: Machin
   }
 }
 
-function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineDef[]): MachineBalanceTable {
+function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineDef[], pieceIds: ReadonlySet<string>): MachineBalanceTable {
   const machineIds = machineDefs.map((m) => m.id).filter((id) => id !== '');
   const kindOf = new Map(machineDefs.map((m) => [m.id, m.kind]));
   const renewable = new Set(machineDefs.filter((m) => m.renewable).map((m) => m.id));
@@ -375,6 +380,9 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       if (!isInt(e.ratePerMin) || e.ratePerMin < 1 || e.ratePerMin > TICKS_PER_MINUTE) {
         p.add(`${where} : ratePerMin doit être un entier dans [1, ${TICKS_PER_MINUTE}]`);
       } else b.ratePerMin = e.ratePerMin;
+      const rate = e.tauxPiece ?? DEFAULT_PIECE_RATE;
+      if (typeof rate !== 'number' || !(rate >= 0 && rate <= 1)) p.add(`${where} : tauxPiece doit être dans [0, 1]`);
+      else b.tauxPiece = rate;
       if (e.inputCapacity !== undefined) p.add(`${where} : inputCapacity réservé aux machines à recette`);
     } else if (kind === 'crafter') {
       b.inputCapacity = 0;
@@ -383,6 +391,7 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       } else b.inputCapacity = e.inputCapacity;
       if (e.ratePerMin !== undefined) p.add(`${where} : ratePerMin réservé aux extracteurs`);
     }
+    if (kind !== 'extractor' && e.tauxPiece !== undefined) p.add(`${where} : tauxPiece réservé aux extracteurs`);
     if (e.cost !== undefined) {
       if (!isInt(e.cost) || e.cost < 0) p.add(`${where} : cost doit être un entier ≥ 0`);
       else b.cost = e.cost;
@@ -398,10 +407,11 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       const x = isRecord(e.expand) ? e.expand : {};
       if (kind === 'storage' && isInt(x.cost) && x.cost >= 1 && isInt(x.costFactor) && x.costFactor >= 1 && isInt(x.capacity) && x.capacity >= 1) {
         b.expand = { cost: x.cost, costFactor: x.costFactor, capacity: x.capacity };
+        if (x.pieces !== undefined) b.expand.pieces = readPieceCost(p, where, x.pieces, pieceIds);
       } else p.add(`${where} : expand (stockage seulement) attend { cost, costFactor, capacity } entiers ≥ 1`);
     }
     if (e.levels !== undefined) {
-      if (kind === 'extractor' || kind === 'crafter') b.levels = readLevels(p, where, e.levels, b);
+      if (kind === 'extractor' || kind === 'crafter') b.levels = readLevels(p, where, e.levels, b, pieceIds);
       else p.add(`${where} : levels réservé aux extracteurs et machines à recette`);
     }
     if (kind !== 'generator' && e.outputKw !== undefined) p.add(`${where} : outputKw réservé aux générateurs`);
@@ -430,8 +440,21 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
   return out;
 }
 
+/** Coût en pièces : quantités entières ≥ 1 de pièces connues. */
+function readPieceCost(p: Problems, where: string, raw: unknown, known: ReadonlySet<string>): PieceCost {
+  const out: PieceCost = {};
+  if (!isRecord(raw)) p.add(`${where} : pieces doit être un objet { id: quantité }`);
+  else {
+    for (const [id, n] of Object.entries(raw)) {
+      if (!known.has(id) || !isInt(n) || n < 1) p.add(`${where} : pieces « ${id} » : pièce connue et entier ≥ 1 attendus`);
+      else out[id] = n;
+    }
+  }
+  return out;
+}
+
 /** F2.3 : niveaux strictement croissants en débit, prix et puissance. */
-function readLevels(p: Problems, where: string, raw: unknown, base: Readonly<MachineBalance>): MachineLevel[] {
+function readLevels(p: Problems, where: string, raw: unknown, base: Readonly<MachineBalance>, pieceIds: ReadonlySet<string>): MachineLevel[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     p.add(`${where} : levels doit être un tableau non vide de { speed, cost, powerKw }`);
     return [];
@@ -454,7 +477,9 @@ function readLevels(p: Problems, where: string, raw: unknown, base: Readonly<Mac
     if ((base.ratePerMin ?? 0) * speed > TICKS_PER_MINUTE) {
       p.add(`${w} : ratePerMin × speed dépasse ${TICKS_PER_MINUTE}`);
     }
-    return { speed, cost, powerKw };
+    const level: MachineLevel = { speed, cost, powerKw };
+    if (rec.pieces !== undefined) level.pieces = readPieceCost(p, w, rec.pieces, pieceIds);
+    return level;
   });
 }
 
@@ -863,8 +888,10 @@ export function buildGameData(files: GameDataFiles): GameData {
   const machines = validateMachines(p, files.machines, eraIds, new Set(resourceIds), itemIds);
   const recipes = validateRecipes(p, files.recipes, machines, itemIds);
   const research = validateResearch(p, files.research, machines);
+  const pieces = validatePieces(p, files.pieces, eraIds);
+  const pieceIds = new Set((pieces ?? []).map((x) => x.id));
   const balance: BalanceDef = {
-    machines: validateMachineBalance(p, files.machineBalance, machines),
+    machines: validateMachineBalance(p, files.machineBalance, machines, pieceIds),
     worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== '')),
     belts: validateBeltBalance(p, files.beltBalance),
     research: validateResearchBalance(p, files.researchBalance, research, itemIds),
@@ -876,13 +903,17 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (orders !== undefined) balance.orders = orders;
   const news = validateNews(p, files.news, itemIds);
   if (news !== undefined) balance.news = news;
+  const island = validateIsland(p, files.island, { eras: eraIds, items: itemIds, resources: new Set(resourceIds) }, pieces ?? []);
   checkCrafterCapacities(p, recipes, balance.machines);
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);
 
   if (p.list.length > 0) {
     throw new Error(`Données de jeu invalides (${p.list.length}) :\n- ${p.list.join('\n- ')}`);
   }
-  return { eras, items, resources, machines, recipes, research, balance, itemValues };
+  const data: GameData = { eras, items, resources, machines, recipes, research, balance, itemValues };
+  if (pieces !== undefined) data.pieces = pieces;
+  if (island !== undefined) data.island = island;
+  return data;
 }
 
 export function findRecipeDef(data: Readonly<GameData>, id: RecipeId): RecipeDef | undefined {

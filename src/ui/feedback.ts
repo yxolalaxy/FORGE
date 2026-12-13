@@ -50,6 +50,8 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Pas d’amélioration possible';
     case 'notEnoughGold':
       return 'Pas assez d’or';
+    case 'notEnoughPieces':
+      return 'Pas assez de pièces';
     case 'alreadyGranted':
       return 'Capital déjà reçu';
     case 'tunnelShape':
