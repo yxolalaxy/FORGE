@@ -15,6 +15,17 @@ function expectRefusal(world: DenseWorld, cmd: Command, reason: CommandRejectRea
 }
 
 describe('sim/commands — applyCommand', () => {
+  it('rotate : tourne un tapis d’un quart ; refus sur case vide ou bloc', () => {
+    const w = createWorld({ width: 8, height: 4 });
+    applyCommand(w, { type: 'placeBelts', cells: [{ x: 1, y: 1, dir: 3 }] });
+    expect(applyCommand(w, { type: 'rotate', x: 1, y: 1 })).toEqual({ ok: true });
+    expect(w.beltDirs[9]).toBe(0);
+    expect(w.revision).toBe(2);
+    expectRefusal(w, { type: 'rotate', x: 2, y: 2 }, 'empty');
+    applyCommand(w, { type: 'placeTile', x: 3, y: 2 });
+    expectRefusal(w, { type: 'rotate', x: 3, y: 2 }, 'empty');
+  });
+
   it('pose puis suppression : case et revision', () => {
     const w = createWorld({ width: 8, height: 4 });
     expect(applyCommand(w, { type: 'placeTile', x: 3, y: 2 })).toEqual({ ok: true });

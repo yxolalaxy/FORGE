@@ -52,108 +52,96 @@ describe('ui/toolbar — initToolbar (doublure DOM)', () => {
     return { h, buttons, find };
   }
 
-  it('boutons : Bloc, Tapis, une machine par MachineDef (libellé = name), Tourner, Démolir ; ≥ 44 px', () => {
+  const bar = () => host.all().find((e) => e.dataset.forgeToolbar !== undefined)!;
+  const menu = () => host.all().find((e) => e.dataset.forgeBuildMenu !== undefined)!;
+  const inBar = (re: RegExp) => bar().children.find((b) => re.test(b.textContent) && b.style.display !== 'none');
+  const inMenu = (re: RegExp) => menu().all().find((e) => e.tagName === 'BUTTON' && re.test(e.textContent))!;
+
+  it('menu : toutes les constructions, rangées par catégorie ; cibles ≥ 44 px', () => {
     const two = fixtureData();
     two.machines.push({ id: 'pompe', name: 'Pompe', era: 'test', kind: 'extractor', extracts: ['sable'] });
-    const { buttons, find } = start(two);
-    expect(buttons).toHaveLength(6);
-    find(/^Bloc/);
-    find(/^Tapis/);
-    find(/^Foreuse/);
-    find(/^Pompe/);
-    find(/^Tourner/);
-    find(/^Démolir/);
+    const { buttons } = start(two);
+    for (const re of [/^Tapis/, /^Bloc/, /^Foreuse/, /^Pompe/]) expect(inMenu(re)).toBeDefined();
+    expect(menu().all().map((e) => e.textContent)).toEqual(expect.arrayContaining(['Transport', 'Extraction']));
     for (const b of buttons) {
       expect(parseFloat(b.style.minWidth ?? '0')).toBeGreaterThanOrEqual(44);
       expect(parseFloat(b.style.minHeight ?? '0')).toBeGreaterThanOrEqual(44);
     }
   });
 
-  it('outil initial = bloc, Bloc pressé ; aucune émission à l’init', () => {
-    const { h, find } = start();
-    expect(h.getTool()).toEqual({ kind: 'block' });
-    expect(find(/^Bloc/).getAttribute('aria-pressed')).toBe('true');
+  it('départ hors mode construction, menu fermé, ni émission ni « Terminer »', () => {
+    const { h } = start();
+    expect(h.getTool()).toEqual({ kind: 'none' });
+    expect(menu().style.display).toBe('none');
+    expect(inBar(/Terminer/)).toBeUndefined();
     expect(emitted).toEqual([]);
   });
 
-  it('émet les bons BuildTool, y compris la rotation', () => {
-    const { h, find } = start();
-    find(/^Foreuse/).click();
-    expect(emitted.at(-1)).toEqual({ kind: 'machine', machine: MACHINE, dir: 1 });
-    expect(find(/^Foreuse/).getAttribute('aria-pressed')).toBe('true');
-    expect(find(/^Bloc/).getAttribute('aria-pressed')).toBe('false');
-    find(/^Tourner/).click();
-    expect(emitted.at(-1)).toEqual({ kind: 'machine', machine: MACHINE, dir: 2 });
-    find(/^Tourner/).click();
-    find(/^Tourner/).click();
-    find(/^Tourner/).click();
-    expect(emitted.map((t) => (t.kind === 'machine' ? t.dir : -1))).toEqual([1, 2, 3, 0, 1]);
+  it('choisir dans le menu : un appui, le menu se ferme, raccourci ajouté, mode construction', () => {
+    const { h } = start();
+    inBar(/Construire/)!.click();
+    expect(menu().style.display).toBe('block');
+    inMenu(/^Foreuse/).click();
+    expect(menu().style.display).toBe('none');
     expect(h.getTool()).toEqual({ kind: 'machine', machine: MACHINE, dir: 1 });
-    find(/^Démolir/).click();
-    expect(emitted.at(-1)).toEqual({ kind: 'demolish' });
-    find(/^Bloc/).click();
-    expect(emitted.at(-1)).toEqual({ kind: 'block' });
+    expect(inBar(/^Foreuse/)!.getAttribute('aria-pressed')).toBe('true');
+    expect(inBar(/Terminer/)).toBeDefined();
+    inBar(/Terminer/)!.click();
+    expect(h.getTool()).toEqual({ kind: 'none' });
+    inBar(/^Foreuse/)!.click();
+    expect(h.getTool().kind).toBe('machine');
   });
 
-  it('Tourner hors outil machine : n’émet rien, mais l’orientation est mémorisée', () => {
-    const { find } = start();
-    find(/^Tourner/).click();
-    expect(emitted).toEqual([]);
-    find(/^Foreuse/).click();
-    expect(emitted).toEqual([{ kind: 'machine', machine: MACHINE, dir: 2 }]);
+  it('rappuyer sur le raccourci ou Démolir actif sort du mode', () => {
+    const { h } = start();
+    inBar(/^Tapis/)!.click();
+    expect(h.getTool()).toEqual({ kind: 'belt', dir: 1 });
+    inBar(/^Tapis/)!.click();
+    expect(h.getTool()).toEqual({ kind: 'none' });
+    inBar(/^Démolir/)!.click();
+    expect(h.getTool()).toEqual({ kind: 'demolish' });
+    inBar(/^Démolir/)!.click();
+    expect(h.getTool()).toEqual({ kind: 'none' });
   });
 
-  it('re-sélectionner l’outil courant n’émet pas', () => {
-    const { find } = start();
-    find(/^Bloc/).click();
-    expect(emitted).toEqual([]);
-    find(/^Démolir/).click();
-    find(/^Démolir/).click();
-    expect(emitted).toHaveLength(1);
+  it('au-delà de 3 raccourcis, le moins récemment utilisé est remplacé', () => {
+    const many = fixtureData();
+    for (const id of ['a', 'b', 'c']) many.machines.push({ id, name: `M-${id}`, era: 'test', kind: 'lab' });
+    start(many);
+    inMenu(/^M-a/).click();
+    inMenu(/^M-b/).click();
+    inBar(/^Tapis/)!.click();
+    inMenu(/^M-c/).click();
+    expect(inBar(/^M-a/)).toBeUndefined();
+    for (const re of [/^Tapis/, /^M-b/, /^M-c/]) expect(inBar(re)).toBeDefined();
+  });
+
+  it('setDirection garde l’outil au sens de la dernière rotation', () => {
+    const { h } = start();
+    inBar(/^Tapis/)!.click();
+    h.setDirection(2);
+    expect(emitted.at(-1)).toEqual({ kind: 'belt', dir: 2 });
+    expect(inBar(/^Tapis/)!.textContent).toContain('↓');
+    inMenu(/^Foreuse/).click();
+    expect(h.getTool()).toEqual({ kind: 'machine', machine: MACHINE, dir: 2 });
+  });
+
+  it('une machine verrouillée ne se choisit pas', () => {
+    const { h } = start();
+    h.setLocked([MACHINE]);
+    inMenu(/^Foreuse/).click();
+    expect(h.getTool()).toEqual({ kind: 'none' });
   });
 
   it('l’outil émis est une copie : le muter ne change pas la barre', () => {
-    const { h, find } = start();
-    find(/^Foreuse/).click();
-    const t = emitted[0] as { dir: number };
-    t.dir = 3;
+    const { h } = start();
+    inMenu(/^Foreuse/).click();
+    (emitted[0] as { dir: number }).dir = 3;
     expect(h.getTool()).toEqual({ kind: 'machine', machine: MACHINE, dir: 1 });
   });
 
-  it('Tapis émet { kind: belt, dir } avec l’orientation courante, aria-pressed, flèche', () => {
-    const { h, find } = start();
-    find(/^Tapis/).click();
-    expect(emitted).toEqual([{ kind: 'belt', dir: 1 }]);
-    expect(h.getTool()).toEqual({ kind: 'belt', dir: 1 });
-    expect(find(/^Tapis/).getAttribute('aria-pressed')).toBe('true');
-    expect(find(/^Bloc/).getAttribute('aria-pressed')).toBe('false');
-    expect(find(/^Tapis/).textContent).toContain('→');
-    find(/^Tapis/).click(); // re-sélection : rien
-    expect(emitted).toHaveLength(1);
-  });
-
-  it('Tourner agit sur l’outil Tapis (cycle horaire) et l’orientation passe à la machine', () => {
-    const { h, find } = start();
-    find(/^Tapis/).click();
-    find(/^Tourner/).click();
-    expect(emitted.at(-1)).toEqual({ kind: 'belt', dir: 2 });
-    expect(find(/^Tapis/).textContent).toContain('↓');
-    find(/^Tourner/).click();
-    find(/^Tourner/).click();
-    find(/^Tourner/).click();
-    expect(emitted.map((t) => (t.kind === 'belt' ? t.dir : -1))).toEqual([1, 2, 3, 0, 1]);
-    find(/^Tourner/).click();
-    find(/^Foreuse/).click();
-    expect(emitted.at(-1)).toEqual({ kind: 'machine', machine: MACHINE, dir: 2 });
-    expect(find(/^Tapis/).getAttribute('aria-pressed')).toBe('false');
-    expect(find(/^Tapis/).textContent).toBe('Tapis');
-    find(/^Tapis/).click();
-    expect(h.getTool()).toEqual({ kind: 'belt', dir: 2 });
-  });
-
-  it('destroy retire la barre et les écouteurs', () => {
+  it('destroy retire barre, menu et écouteurs', () => {
     const { h, buttons } = start();
-    expect(host.children).toHaveLength(1);
     h.destroy();
     expect(host.children).toHaveLength(0);
     for (const b of buttons) expect(b.listenerCount()).toBe(0);

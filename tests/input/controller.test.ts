@@ -528,10 +528,10 @@ describe('input/index — commandForTap : matrice outil × case', () => {
   it.each<[string, BuildTool, TileKind, Command | null]>([
     ['bloc / vide', BLOCK, TILE_EMPTY, { type: 'placeTile', x: 4, y: 7 }],
     ['bloc / bloc', BLOCK, TILE_BLOCK, { type: 'removeTile', x: 4, y: 7 }],
-    ['bloc / machine', BLOCK, TILE_MACHINE, null],
+    ['bloc / machine', BLOCK, TILE_MACHINE, { type: 'rotate', x: 4, y: 7 }],
     ['machine / vide', machine(2), TILE_EMPTY, { type: 'placeMachine', machine: 'foreuse', x: 4, y: 7, dir: 2 }],
     ['machine / bloc', machine(2), TILE_BLOCK, null],
-    ['machine / machine', machine(2), TILE_MACHINE, null],
+    ['machine / machine', machine(2), TILE_MACHINE, { type: 'rotate', x: 4, y: 7 }],
     ['démolir / vide', DEMOLISH, TILE_EMPTY, null],
     ['démolir / bloc', DEMOLISH, TILE_BLOCK, { type: 'removeTile', x: 4, y: 7 }],
     ['démolir / machine', DEMOLISH, TILE_MACHINE, { type: 'removeTile', x: 4, y: 7 }],
@@ -579,7 +579,7 @@ describe('input/index — setTool appliqué au tap', () => {
     expect(commands).toEqual([{ type: 'placeTile', x: t.x, y: t.y }]);
   });
 
-  it('outil machine : case vide → placeMachine avec dir ; case machine → rien', () => {
+  it('outil machine : case vide → placeMachine avec dir ; case machine → rotate', () => {
     const h = start();
     const t = centerTile(h);
     h.setTool({ kind: 'machine', machine: 'foreuse', dir: 3 });
@@ -587,20 +587,23 @@ describe('input/index — setTool appliqué au tap', () => {
     expect(commands).toEqual([{ type: 'placeMachine', machine: 'foreuse', x: t.x, y: t.y, dir: 3 }]);
     world.tiles[t.y * 64 + t.x] = TILE_MACHINE;
     tapTile(h, t.x, t.y);
-    expect(commands).toHaveLength(1);
+    expect(commands[1]).toEqual({ type: 'rotate', x: t.x, y: t.y });
   });
 
-  it('outil bloc sur machine → rien ; démolir sur machine → removeTile ; démolir sur vide → rien', () => {
+  it('outil bloc sur machine → rotate ; démolir sur machine → removeTile ; démolir sur vide → rien', () => {
     const h = start();
     const t = centerTile(h);
     world.tiles[t.y * 64 + t.x] = TILE_MACHINE;
     tapTile(h, t.x, t.y);
-    expect(commands).toEqual([]);
+    expect(commands).toEqual([{ type: 'rotate', x: t.x, y: t.y }]);
     h.setTool({ kind: 'demolish' });
     tapTile(h, t.x, t.y);
-    expect(commands).toEqual([{ type: 'removeTile', x: t.x, y: t.y }]);
+    expect(commands.at(-1)).toEqual({ type: 'removeTile', x: t.x, y: t.y });
     tapTile(h, t.x + 1, t.y);
-    expect(commands).toHaveLength(1);
+    expect(commands).toHaveLength(2);
+    h.setTool({ kind: 'none' });
+    tapTile(h, t.x, t.y);
+    expect(commands).toHaveLength(2);
   });
 
   it('setTool copie l’outil : muter l’objet passé après coup n’a pas d’effet', () => {
@@ -697,14 +700,14 @@ describe('input/index — outil Tapis (F1.2)', () => {
     expect(commands).toEqual([{ type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 0 }] }]);
   });
 
-  it('tap sur un bloc ou une machine → rien', () => {
+  it('tap sur un bloc → rien ; sur une machine → rotate', () => {
     const h = startBelt();
     const t = center(h);
     world.tiles[t.y * 64 + t.x] = TILE_BLOCK;
     world.tiles[t.y * 64 + t.x + 1] = TILE_MACHINE;
     tapAt(h, t.x, t.y);
     tapAt(h, t.x + 1, t.y);
-    expect(commands).toEqual([]);
+    expect(commands).toEqual([{ type: 'rotate', x: t.x + 1, y: t.y }]);
   });
 
   it('glissé → UNE seule commande placeBelts au relâcher, cases et sens du tracé (coin), caméra immobile', () => {

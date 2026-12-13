@@ -141,6 +141,18 @@ export interface UpgradeMachineCommand {
 }
 
 /**
+ * Tourne d'un quart (sens horaire) ce qui occupe la case : machine à sortie
+ * (extracteur, machine à recette) ou tapis. Refus, dans l'ordre :
+ * 'invalidCoord', 'outOfBounds', 'empty' (ni machine ni tapis), 'noRotation'
+ * (la construction n'a pas de sens).
+ */
+export interface RotateCommand {
+  type: 'rotate';
+  x: number;
+  y: number;
+}
+
+/**
  * Choisit la recherche que les labos alimentent. Les livraisons déjà faites à
  * chaque recherche sont conservées. Acceptée : revision += 1 si le choix change.
  * Refus : 'unknownResearch', 'researchDone' (déjà acquise), 'researchLocked'
@@ -181,6 +193,7 @@ export type Command =
   | RemoveTileCommand
   | PlaceMachineCommand
   | PlaceBeltsCommand
+  | RotateCommand
   | UpgradeMachineCommand
   | PlaceCablesCommand
   | RemoveCablesCommand
@@ -204,6 +217,8 @@ export type CommandRejectReason =
   // F1.2
   | 'emptyPath'
   | 'duplicateCell'
+  // Rotation
+  | 'noRotation'
   // F1.4
   | 'locked'
   // F2 (arbre des compétences)

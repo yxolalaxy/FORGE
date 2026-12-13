@@ -2,17 +2,18 @@
  * Traduction d'un tap ou d'un tracé en commande selon l'outil courant.
  * Fonctions pures : ni DOM, ni caméra ; `world` est seulement lu.
  */
-import { NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY } from '../core/types';
+import { NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type { BuildTool, Command, Direction, TileCoord, TileKind, WorldState } from '../core/types';
 import { beltCellsFromPath, type NatureAt } from './beltPath';
 
 /**
  * Matrice outil × case (règle de `BuildTool`, src/core/types/view.ts) :
- * - block    : vide → placeTile ; TILE_BLOCK → removeTile ; autre (machine) → rien ;
- * - machine  : vide → placeMachine(machine, dir) ; occupée → rien ;
+ * - none     : rien (hors mode construction) ;
+ * - block    : vide → placeTile ; TILE_BLOCK → removeTile ; machine / tapis → rotate ;
+ * - machine  : vide → placeMachine(machine, dir) ; machine / tapis → rotate ;
  * - belt     : vide → placeBelts([{x, y, tool.dir}]) ; TILE_BELT →
  *              placeBelts([{x, y, (beltDir + 1) % 4}]) (rotation horaire d'un
- *              quart ; beltDir absent ou invalide → 0) ; autre → rien ;
+ *              quart ; beltDir absent ou invalide → 0) ; machine → rotate ;
  * - demolish : occupée (bloc, machine ou tapis) → removeTile ; vide → rien ;
  * - cable / cableErase : quel que soit le contenu de la case (les câbles sont
  *   dessous) → placeCables / removeCables d'une case ; inspect → rien.
@@ -25,17 +26,20 @@ export function commandForTap(
   y: number,
   beltDir?: number,
 ): Command | null {
+  const rotate: Command | null = kind === TILE_MACHINE || kind === TILE_BELT ? { type: 'rotate', x, y } : null;
   switch (tool.kind) {
+    case 'none':
+      return null;
     case 'block':
       if (kind === TILE_EMPTY) return { type: 'placeTile', x, y };
       if (kind === TILE_BLOCK) return { type: 'removeTile', x, y };
-      return null;
+      return rotate;
     case 'machine':
-      if (kind !== TILE_EMPTY) return null;
+      if (kind !== TILE_EMPTY) return rotate;
       return { type: 'placeMachine', machine: tool.machine, x, y, dir: tool.dir };
     case 'belt': {
       if (kind === TILE_EMPTY) return { type: 'placeBelts', cells: [{ x, y, dir: tool.dir }] };
-      if (kind !== TILE_BELT) return null;
+      if (kind !== TILE_BELT) return rotate;
       const current = toDirection(beltDir);
       return { type: 'placeBelts', cells: [{ x, y, dir: ((current + 1) % 4) as Direction }] };
     }

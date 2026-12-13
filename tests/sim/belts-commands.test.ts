@@ -316,9 +316,9 @@ describe('input/commandForTap — outil Tapis et autres outils sur un tapis', ()
     ['tapis / tapis sens 0', BELT(2), TILE_BELT, 0, { type: 'placeBelts', cells: [{ x: 4, y: 7, dir: 1 }] }],
     ['tapis / tapis sens 3', BELT(2), TILE_BELT, 3, { type: 'placeBelts', cells: [{ x: 4, y: 7, dir: 0 }] }],
     ['tapis / bloc', BELT(2), TILE_BLOCK, undefined, null],
-    ['tapis / machine', BELT(2), TILE_MACHINE, undefined, null],
-    ['bloc / tapis', { kind: 'block' }, TILE_BELT, 1, null],
-    ['machine / tapis', { kind: 'machine', machine: MACHINE, dir: 1 }, TILE_BELT, 1, null],
+    ['tapis / machine', BELT(2), TILE_MACHINE, undefined, { type: 'rotate', x: 4, y: 7 }],
+    ['bloc / tapis', { kind: 'block' }, TILE_BELT, 1, { type: 'rotate', x: 4, y: 7 }],
+    ['machine / tapis', { kind: 'machine', machine: MACHINE, dir: 1 }, TILE_BELT, 1, { type: 'rotate', x: 4, y: 7 }],
     ['démolir / tapis', { kind: 'demolish' }, TILE_BELT, 1, { type: 'removeTile', x: 4, y: 7 }],
   ])('%s', (_l, tool, kind, dir, expected) => {
     expect(commandForTap(tool, kind, 4, 7, dir)).toEqual(expected);

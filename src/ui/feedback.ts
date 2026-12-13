@@ -56,6 +56,8 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Pas assez d’or';
     case 'alreadyGranted':
       return 'Capital déjà reçu';
+    case 'noRotation':
+      return 'Cette construction n’a pas de sens';
     case 'water':
       return 'Rien ne se construit sur l’eau';
     case 'noWater':

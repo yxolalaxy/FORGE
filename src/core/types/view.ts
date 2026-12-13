@@ -26,6 +26,8 @@ import type { Direction } from './grid';
  * - 'cableErase' : tap sur un câble → removeCables ; glissé = tracé de retrait.
  */
 export type BuildTool =
+  /** Hors mode construction : aucun tap ne construit (le décor se retire encore). */
+  | { kind: 'none' }
   | { kind: 'block' }
   | { kind: 'machine'; machine: MachineId; dir: Direction }
   | { kind: 'belt'; dir: Direction }

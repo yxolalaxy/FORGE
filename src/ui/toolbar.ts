@@ -1,23 +1,31 @@
 /**
- * Barre d'outils (F1.1, F1.2) : HTML/CSS fixé en bas d'écran, au-dessus du
- * canvas, jouable au pouce. Boutons : Bloc, Tapis, une machine par `MachineDef`
- * (depuis les données), Tourner, Démolir. Tourner règle le sens de l'outil
- * Tapis (case posée seule) comme celui de l'outil machine. Choisit l'outil courant (`BuildTool`, état de
- * vue) et le transmet par `onToolChange` ; n'émet jamais de commande et ne lit
- * jamais le monde. N'importe ni pixi.js, ni src/render/, ni src/sim/.
+ * Barre de construction (HTML/CSS en bas d'écran, jouable au pouce).
+ * - Barre : « Construire » (menu), jusqu'à 3 constructions récentes, Démolir,
+ *   et « Terminer » en mode construction.
+ * - Menu : toutes les constructions sur un seul écran, rangées par catégories ;
+ *   un appui choisit et referme.
+ * Choisir une construction ouvre le mode construction ; la rappuyer ou
+ * « Terminer » en sort (outil `none`). La rotation se fait en tapant la
+ * construction posée (src/input) : `setDirection` garde l'outil au même sens.
+ * N'émet jamais de commande et ne lit jamais le monde. N'importe ni pixi.js,
+ * ni src/render/, ni src/sim/.
  */
-import type { BuildTool, Direction, GameData, MachineId } from '../core/types';
+import type { BuildTool, Direction, GameData, MachineDef, MachineId } from '../core/types';
 import {
   TOOL_BUTTON_HEIGHT_PX,
+  TOOLBAR_HEIGHT_PX,
   TOOLBAR_PADDING_PX,
   TOUCH_TARGET_PX,
+  Z_MENU,
   Z_TOOLBAR,
 } from './layout';
 import { formatGold } from './market';
 
 export interface ToolbarHandle {
   getTool(): BuildTool;
-  /** Masque la barre (vue énergie : elle a ses propres outils). */
+  /** Sens de la prochaine pose (suit la dernière rotation faite sur la carte). */
+  setDirection(dir: Direction): void;
+  /** Masque la barre et le menu (vue énergie : elle a ses propres outils). */
   setVisible(visible: boolean): void;
   /** Machines verrouillées (F1.4) : bouton grisé, un appui ne les choisit pas. */
   setLocked(ids: readonly MachineId[]): void;
@@ -43,6 +51,7 @@ export function rotateDirection(dir: Direction): Direction {
 /** Vrai si deux outils sont identiques. */
 export function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolean {
   switch (a.kind) {
+    case 'none':
     case 'block':
     case 'demolish':
     case 'inspect':
@@ -74,6 +83,26 @@ const COLOR_TOO_EXPENSIVE = '#a01818';
 /** Hauteur réservée à l'image dans un bouton (px CSS). */
 const ICON_HEIGHT_PX = 40;
 
+/** Nombre de raccourcis (constructions récentes) dans la barre. */
+export const QUICK_SLOTS = 3;
+
+/** Catégories du menu, dans l'ordre d'affichage. */
+const CATEGORIES: ReadonlyArray<{ title: string; kinds: ReadonlyArray<MachineDef['kind']> }> = [
+  { title: 'Extraction', kinds: ['extractor'] },
+  { title: 'Fabrication', kinds: ['crafter'] },
+  { title: 'Énergie', kinds: ['generator'] },
+  { title: 'Commerce et science', kinds: ['seller', 'lab'] },
+];
+
+/** Une construction proposée : clé = 'belt', 'block' ou id de machine. */
+interface Entry {
+  key: string;
+  name: string;
+  /** Vrai si la pose a un sens (flèche affichée). */
+  oriented: boolean;
+  machine: MachineId | null;
+}
+
 export function initToolbar(
   host: HTMLElement,
   data: Readonly<GameData>,
@@ -82,10 +111,163 @@ export function initToolbar(
   /** Image de chaque bouton : clés 'block', 'belt', 'demolish' ou id de machine. */
   icons: Readonly<Record<string, string>> = {},
 ): ToolbarHandle {
-  let tool: BuildTool = { kind: 'block' };
-  /** Orientation mémorisée, conservée quand on change de machine. */
+  let tool: BuildTool = { kind: 'none' };
+  /** Orientation de la prochaine pose, conservée d'une construction à l'autre. */
   let dir: Direction = DEFAULT_TOOL_DIRECTION;
+  let locked: ReadonlySet<MachineId> = new Set();
+  let prices: Readonly<Record<MachineId, number>> = {};
+  let balance = 0;
 
+  const transport: Entry[] = [
+    { key: 'belt', name: 'Tapis', oriented: true, machine: null },
+    { key: 'block', name: 'Bloc', oriented: false, machine: null },
+  ];
+  const sections: Array<{ title: string; entries: Entry[] }> = [{ title: 'Transport', entries: transport }];
+  for (const cat of CATEGORIES) {
+    const entries = data.machines
+      .filter((d) => cat.kinds.includes(d.kind))
+      .map((d): Entry => ({ key: d.id, name: d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter', machine: d.id }));
+    if (entries.length > 0) sections.push({ title: cat.title, entries });
+  }
+  const byKey = new Map(sections.flatMap((s) => s.entries).map((e) => [e.key, e]));
+
+  const keyOf = (t: BuildTool): string | null =>
+    t.kind === 'machine' ? t.machine : byKey.has(t.kind) ? t.kind : null;
+  const toolOf = (e: Entry): BuildTool => {
+    if (e.machine !== null) return { kind: 'machine', machine: e.machine, dir };
+    return e.key === 'block' ? { kind: 'block' } : { kind: 'belt', dir };
+  };
+  /** Raccourcis (position stable) et leur ordre d'usage, du plus ancien au plus récent. */
+  const quick: string[] = ['belt'];
+  const usage: string[] = ['belt'];
+  const remember = (key: string): void => {
+    if (!quick.includes(key)) {
+      if (quick.length < QUICK_SLOTS) quick.push(key);
+      else quick[quick.indexOf(usage.find((k) => quick.includes(k)) as string)] = key;
+    }
+    const at = usage.indexOf(key);
+    if (at >= 0) usage.splice(at, 1);
+    usage.push(key);
+  };
+
+  const listeners: Array<{ el: HTMLElement; fn: () => void }> = [];
+  const makeButton = (parent: HTMLElement, onPress: () => void): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    Object.assign(b.style, {
+      flex: '1 1 0',
+      minWidth: `${TOUCH_TARGET_PX}px`,
+      minHeight: `${TOOL_BUTTON_HEIGHT_PX}px`,
+      backgroundRepeat: 'no-repeat',
+      backgroundPosition: 'center 4px',
+      backgroundSize: `auto ${ICON_HEIGHT_PX - 4}px`,
+      border: '2px solid #3d2a14',
+      borderRadius: '12px',
+      boxShadow: '0 3px 0 #3d2a14',
+      font: '700 12px/1.15 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      color: COLOR_TEXT,
+      backgroundColor: COLOR_BUTTON,
+      touchAction: 'manipulation',
+      whiteSpace: 'pre-line',
+      overflowWrap: 'anywhere',
+      textAlign: 'center',
+      cursor: 'pointer',
+    } satisfies Partial<CSSStyleDeclaration>);
+    b.addEventListener('click', onPress);
+    listeners.push({ el: b, fn: onPress });
+    parent.appendChild(b);
+    return b;
+  };
+  const setIcon = (b: HTMLButtonElement, key: string): void => {
+    const icon = icons[key];
+    b.style.backgroundImage = icon ? `url("${icon}")` : 'none';
+    b.style.padding = `${icon ? ICON_HEIGHT_PX : 0}px ${BUTTON_SIDE_PADDING_PX}px 4px`;
+  };
+  const paint = (b: HTMLButtonElement, pressed: boolean): void => {
+    b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    b.style.backgroundColor = pressed ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON;
+    b.style.color = pressed ? COLOR_TEXT_ACTIVE : COLOR_TEXT;
+  };
+  /** Libellé, prix, verrou et état d'un bouton de construction. */
+  const dress = (b: HTMLButtonElement, e: Entry): void => {
+    const active = keyOf(tool) === e.key;
+    paint(b, active);
+    const isLocked = e.machine !== null && locked.has(e.machine);
+    const price = e.machine === null ? undefined : prices[e.machine];
+    const arrow = active && e.oriented ? ` ${DIRECTION_ARROWS[dir]}` : '';
+    const tag = price === undefined ? '' : `\n${price === 0 ? 'gratuit' : formatGold(price)}`;
+    b.textContent = `${e.name}${isLocked ? ' 🔒' : ''}${arrow}${tag}`;
+    setIcon(b, e.key);
+    if (price !== undefined && price > balance) b.style.color = COLOR_TOO_EXPENSIVE;
+    b.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+    b.style.opacity = isLocked ? '0.55' : '1';
+  };
+
+  // --- Menu ----------------------------------------------------------------
+  const menu = document.createElement('div');
+  menu.dataset.forgeBuildMenu = '';
+  menu.setAttribute('role', 'dialog');
+  menu.setAttribute('aria-label', 'Construire');
+  Object.assign(menu.style, {
+    position: 'fixed',
+    left: '0',
+    right: '0',
+    bottom: `calc(${TOOLBAR_HEIGHT_PX}px + env(safe-area-inset-bottom, 0px))`,
+    zIndex: Z_MENU,
+    display: 'none',
+    maxHeight: '65vh',
+    overflowY: 'auto',
+    padding: `${TOOLBAR_PADDING_PX}px`,
+    background: 'rgba(95, 63, 34, 0.97)',
+    borderTop: '3px solid #3d2a14',
+    boxSizing: 'border-box',
+    touchAction: 'pan-y',
+    overscrollBehavior: 'contain',
+    userSelect: 'none',
+    font: '700 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    color: '#f3e3c3',
+  } satisfies Partial<CSSStyleDeclaration>);
+  const hint = document.createElement('div');
+  hint.textContent = 'Astuce : tape une construction posée pour la tourner.';
+  hint.style.fontWeight = '600';
+  menu.appendChild(hint);
+
+  let menuOpen = false;
+  let visible = true;
+  const menuButtons: Array<{ entry: Entry; button: HTMLButtonElement }> = [];
+
+  const select = (next: BuildTool): void => {
+    const changed = !sameTool(tool, next);
+    tool = next;
+    menuOpen = false;
+    refresh();
+    if (changed) onToolChange({ ...tool });
+  };
+  const choose = (e: Entry): void => {
+    if (e.machine !== null && locked.has(e.machine)) {
+      onLockedPress();
+      return;
+    }
+    remember(e.key);
+    select(toolOf(e));
+  };
+
+  for (const section of sections) {
+    const title = document.createElement('div');
+    title.textContent = section.title;
+    title.style.margin = '8px 0 4px';
+    menu.appendChild(title);
+    const grid = document.createElement('div');
+    Object.assign(grid.style, {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))',
+      gap: '6px',
+    } satisfies Partial<CSSStyleDeclaration>);
+    menu.appendChild(grid);
+    for (const entry of section.entries) menuButtons.push({ entry, button: makeButton(grid, () => choose(entry)) });
+  }
+
+  // --- Barre ---------------------------------------------------------------
   const bar = document.createElement('div');
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Outils de construction');
@@ -99,137 +281,67 @@ export function initToolbar(
     display: 'flex',
     gap: `${TOOLBAR_GAP_PX}px`,
     alignItems: 'center',
-    justifyContent: 'safe center',
-    overflowX: 'auto',
-    overflowY: 'hidden',
     padding: `${TOOLBAR_PADDING_PX}px`,
     paddingLeft: `calc(${TOOLBAR_SIDE_PADDING_PX}px + env(safe-area-inset-left, 0px))`,
     paddingRight: `calc(${TOOLBAR_SIDE_PADDING_PX}px + env(safe-area-inset-right, 0px))`,
     paddingBottom: `calc(${TOOLBAR_PADDING_PX}px + env(safe-area-inset-bottom, 0px))`,
     background: COLOR_BG,
-    // Défilement horizontal autorisé si beaucoup de machines ; aucun geste
-    // ne remonte au canvas (la barre n'en est pas un descendant).
-    touchAction: 'pan-x',
-    overscrollBehavior: 'contain',
     userSelect: 'none',
     boxSizing: 'border-box',
   } satisfies Partial<CSSStyleDeclaration>);
 
-  const listeners: Array<{ el: HTMLElement; fn: () => void }> = [];
-
-  const makeButton = (label: string, onPress: () => void, icon?: string): HTMLButtonElement => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    // Compact pour tenir à 360 px : les boutons partagent la largeur
-    // (flex 1 1 auto) et un libellé trop long passe sur deux lignes (le
-    // bouton garde sa hauteur de cible tactile) ; défilement horizontal en
-    // dernier recours seulement (beaucoup de machines).
-    Object.assign(b.style, {
-      flex: '1 1 auto',
-      minWidth: `${TOUCH_TARGET_PX}px`,
-      minHeight: `${TOOL_BUTTON_HEIGHT_PX}px`,
-      padding: `${icons[icon ?? ''] ? ICON_HEIGHT_PX : 0}px ${BUTTON_SIDE_PADDING_PX}px 4px`,
-      backgroundImage: icons[icon ?? ''] ? `url("${icons[icon ?? '']}")` : 'none',
-      backgroundRepeat: 'no-repeat',
-      backgroundPosition: 'center 4px',
-      backgroundSize: `auto ${ICON_HEIGHT_PX - 4}px`,
-      border: '2px solid #3d2a14',
-      borderRadius: '12px',
-      boxShadow: '0 3px 0 #3d2a14',
-      font: '700 13px/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-      color: COLOR_TEXT,
-      backgroundColor: COLOR_BUTTON,
-      touchAction: 'manipulation',
-      whiteSpace: 'pre-line',
-      overflowWrap: 'normal',
-      textAlign: 'center',
-      cursor: 'pointer',
-    } satisfies Partial<CSSStyleDeclaration>);
-    b.addEventListener('click', onPress);
-    listeners.push({ el: b, fn: onPress });
-    bar.appendChild(b);
-    return b;
-  };
-
-  const select = (next: BuildTool): void => {
-    if (sameTool(tool, next)) return;
-    tool = next;
+  const openButton = makeButton(bar, () => {
+    menuOpen = !menuOpen;
     refresh();
-    onToolChange({ ...tool });
-  };
-
-  const blockButton = makeButton('Bloc', () => select({ kind: 'block' }), 'block');
-  const beltButton = makeButton('Tapis', () => select({ kind: 'belt', dir }), 'belt');
-
-  let locked: ReadonlySet<MachineId> = new Set();
-  let prices: Readonly<Record<MachineId, number>> = {};
-  let balance = 0;
-  const machineButtons: Array<{ id: MachineId; name: string; oriented: boolean; button: HTMLButtonElement }> = [];
-  for (const def of data.machines) {
-    const id = def.id;
-    const button = makeButton(def.name, () => {
-      if (locked.has(id)) onLockedPress();
-      else select({ kind: 'machine', machine: id, dir });
-    }, id);
-    // Labo et comptoir n'ont pas de côté de sortie : ni flèche, ni rotation.
-    machineButtons.push({ id, name: def.name, oriented: def.kind === 'extractor' || def.kind === 'crafter', button });
-  }
-
-  const rotateButton = makeButton('', () => {
-    dir = rotateDirection(dir);
-    if (tool.kind === 'machine') {
-      select({ kind: 'machine', machine: tool.machine, dir });
-    } else if (tool.kind === 'belt') {
-      select({ kind: 'belt', dir });
-    } else {
-      refresh();
-    }
   });
-
-  const demolishButton = makeButton('Démolir', () => select({ kind: 'demolish' }), 'demolish');
-
-  const setPressed = (b: HTMLButtonElement, pressed: boolean): void => {
-    b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-    b.style.backgroundColor = pressed ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON;
-    b.style.color = pressed ? COLOR_TEXT_ACTIVE : COLOR_TEXT;
-  };
+  openButton.textContent = '🔨\nConstruire';
+  openButton.setAttribute('aria-haspopup', 'dialog');
+  const quickButtons = Array.from({ length: QUICK_SLOTS }, (_, slot) =>
+    makeButton(bar, () => {
+      const e = byKey.get(quick[slot] ?? '');
+      if (e === undefined) return;
+      if (keyOf(tool) === e.key) select({ kind: 'none' });
+      else choose(e);
+    }),
+  );
+  const demolishButton = makeButton(bar, () => select(tool.kind === 'demolish' ? { kind: 'none' } : { kind: 'demolish' }));
+  demolishButton.textContent = 'Démolir';
+  setIcon(demolishButton, 'demolish');
+  setIcon(openButton, '');
+  const doneButton = makeButton(bar, () => select({ kind: 'none' }));
+  doneButton.textContent = '✓\nTerminer';
+  setIcon(doneButton, '');
 
   function refresh(): void {
-    setPressed(blockButton, tool.kind === 'block');
-    setPressed(demolishButton, tool.kind === 'demolish');
-    const beltActive = tool.kind === 'belt';
-    setPressed(beltButton, beltActive);
-    beltButton.textContent = beltActive ? `Tapis ${DIRECTION_ARROWS[dir]}` : 'Tapis';
-    for (const m of machineButtons) {
-      const active = tool.kind === 'machine' && tool.machine === m.id;
-      setPressed(m.button, active);
-      const isLocked = locked.has(m.id);
-      const name = isLocked ? `${m.name} 🔒` : m.name;
-      const price = prices[m.id];
-      const tag = price === undefined ? '' : `\n${price === 0 ? 'gratuit' : formatGold(price)}`;
-      m.button.textContent = `${active && m.oriented ? `${name} ${DIRECTION_ARROWS[dir]}` : name}${tag}`;
-      if (price !== undefined && price > balance) m.button.style.color = COLOR_TOO_EXPENSIVE;
-      m.button.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
-      m.button.style.opacity = isLocked ? '0.55' : '1';
-    }
-    const arrow = DIRECTION_ARROWS[dir];
-    rotateButton.textContent = `Tourner ${arrow}`;
-    rotateButton.setAttribute('aria-label', `Tourner (sens vers ${DIRECTION_NAMES[dir]})`);
-    // Tourner ne s'applique qu'aux outils machine et Tapis : atténué ailleurs,
-    // mais reste pressable pour régler l'orientation à l'avance.
-    const rotates =
-      tool.kind === 'belt' || machineButtons.some((m) => tool.kind === 'machine' && m.id === tool.machine && m.oriented);
-    rotateButton.style.opacity = rotates ? '1' : '0.55';
+    menu.style.display = visible && menuOpen ? 'block' : 'none';
+    bar.style.display = visible ? 'flex' : 'none';
+    for (const m of menuButtons) dress(m.button, m.entry);
+    quickButtons.forEach((b, slot) => {
+      const e = byKey.get(quick[slot] ?? '');
+      b.style.display = e === undefined ? 'none' : 'block';
+      if (e !== undefined) dress(b, e);
+    });
+    paint(openButton, menuOpen);
+    openButton.setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+    paint(demolishButton, tool.kind === 'demolish');
+    paint(doneButton, false);
+    doneButton.style.display = tool.kind === 'none' ? 'none' : 'block';
   }
 
   refresh();
+  host.appendChild(menu);
   host.appendChild(bar);
 
   return {
     getTool: () => ({ ...tool }),
-    setVisible: (visible) => {
-      bar.style.display = visible ? 'flex' : 'none';
+    setDirection: (next) => {
+      dir = next;
+      if (tool.kind === 'machine' || tool.kind === 'belt') select({ ...tool, dir });
+    },
+    setVisible: (next) => {
+      visible = next;
+      menuOpen = false;
+      refresh();
     },
     setLocked: (ids) => {
       locked = new Set(ids);
@@ -243,6 +355,7 @@ export function initToolbar(
     destroy: () => {
       for (const { el, fn } of listeners) el.removeEventListener('click', fn);
       listeners.length = 0;
+      menu.remove();
       bar.remove();
     },
   };

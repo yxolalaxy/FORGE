@@ -18,5 +18,7 @@ export const TOOLBAR_HEIGHT_PX = TOOL_BUTTON_HEIGHT_PX + 2 * TOOLBAR_PADDING_PX;
 /** Ordre d'empilement des couches HTML au-dessus du canvas. */
 export const Z_TOOLBAR = '20';
 export const Z_FEEDBACK = '21';
+/** Menu de construction, au-dessus des boutons flottants. */
+export const Z_MENU = '25';
 /** Écrans plein écran (arbre des compétences). */
 export const Z_SCREEN = '30';

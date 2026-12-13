@@ -10,6 +10,7 @@ import type {
   Command,
   CommandRejectReason,
   CommandResult,
+  Direction,
   GameData,
   PlaceBeltsCommand,
   PlaceMachineCommand,
@@ -18,7 +19,7 @@ import type {
 import { rebuildBelts } from './belts';
 import { mixesSources, placeCables, removeCables } from './cables';
 import { findMachineDef } from './data';
-import { claimStartingGold, machinePrice, refundOf, upgradeMachine } from './economy';
+import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch } from './research';
 import { depositAt, natureAt } from './terrain';
 
@@ -213,6 +214,23 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         world.revision += 1;
         rebuildBelts(world);
       }
+      return OK;
+    }
+    case 'rotate': {
+      const i = tileIndex(world, cmd.x, cmd.y);
+      if (typeof i === 'string') return reject(i);
+      const t = world.tiles[i] ?? TILE_EMPTY;
+      if (t === TILE_MACHINE) {
+        const m = machineAt(world, cmd.x, cmd.y);
+        if (m === undefined) return reject('empty');
+        const kind = findMachineDef(data, m.machine)?.kind;
+        if (kind !== 'extractor' && kind !== 'crafter') return reject('noRotation');
+        m.dir = ((m.dir + 1) % 4) as Direction;
+      } else if (t === TILE_BELT) {
+        world.beltDirs[i] = ((world.beltDirs[i] ?? 0) + 1) % 4;
+      } else return reject('empty');
+      world.revision += 1;
+      rebuildBelts(world);
       return OK;
     }
     case 'upgradeMachine': {
