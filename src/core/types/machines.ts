@@ -32,7 +32,9 @@ import type { Direction } from './grid';
  * - `recipe` redevient null quand la machine est au repos, `input` vide.
  */
 /**
- * Énergie (F2.2), réseau global. À chaque tick, avant la production :
+ * Énergie (F2.2), par réseau de câbles (`PowerNetwork`). Une machine électrique
+ * non reliée ne travaille pas (sauf énergie illimitée du mode admin). À chaque
+ * tick, avant la production, pour chaque réseau :
  * - demande D = Σ powerKw des machines électriques qui travailleraient ce tick
  *   (extracteur au tampon non plein ; machine à recette en cycle, ou au repos
  *   avec tous ses intrants, et pas bloquée sortie pleine) ;

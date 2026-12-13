@@ -312,7 +312,7 @@ export interface MarketBalance {
 }
 
 /**
- * data/balance/energy.json (F2.2). Réseau électrique global, sans câbles.
+ * data/balance/energy.json (F2.2). Combustibles des générateurs.
  * Énergie d'un combustible dans un générateur = burnS · TICK_RATE · outputKw
  * (kW·tick) : la durée de combustion vaut à pleine charge ; à charge partielle
  * il dure plus longtemps, et rien ne brûle sans demande.
@@ -329,6 +329,8 @@ export interface EnergyBalance {
 export interface EconomyBalance {
   /** Capital d'une partie neuve, reçu aussi une fois par les parties d'avant l'or payant (entier ≥ 0). */
   startingGold: number;
+  /** Prix d'une case de câble (entier ≥ 0) ; le retrait en rembourse la moitié. */
+  cableCost: number;
 }
 
 /** Équilibrage regroupé. */

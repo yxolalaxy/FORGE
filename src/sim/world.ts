@@ -71,6 +71,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
       machines: [],
       nextEntityId: 1,
       beltDirs: {},
+      cables: {},
       belts: [],
       research: { done: [], active: null, progress: {} },
       gold,
@@ -95,6 +96,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     machines: [],
     nextEntityId: 1,
     beltDirs: new Array<number>(width * height).fill(0),
+    cables: {},
     belts: [],
     research: { done: [], active: null, progress: {} },
     gold,
@@ -147,7 +149,7 @@ function machineWantsWork(
 /**
  * Avance la simulation d'un tick (mutation en place), ordre figé :
  * 0) cotation du marché si `tick` est un multiple de la période (F2.1), puis
- * bilan électrique (F2.2 : demande, prélèvement sur les générateurs, satisfaction) ;
+ * bilan électrique (F2.2 : par réseau de câbles, demande, prélèvement, satisfaction) ;
  * 1) production des machines dans l'ordre de `machines` (extraction, cycles
  * des machines à recette ; une machine électrique ne travaille que si son
  * crédit d'énergie le permet) ; 2) tapis (`stepBelts` : mouvement, transferts de
@@ -168,7 +170,7 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
     const bal = data.balance.machines[m.machine];
     if (bal === undefined) continue;
     const level = levelOf(m);
-    if (isElectric(bal, level) && (!machineWantsWork(world, data, m, def, bal) || !chargeAndRun(m, q))) continue;
+    if (isElectric(bal, level) && (!machineWantsWork(world, data, m, def, bal) || !chargeAndRun(m, q[i] ?? 0))) continue;
     switch (def.kind) {
       case 'extractor': {
         const item = extractedItem(world, data, m);

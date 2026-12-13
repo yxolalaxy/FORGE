@@ -1,15 +1,25 @@
 /**
- * FORGE — énergie (F2.2) : générateurs à combustible, réseau global, machines
- * électriques ralenties en sous-production. Règles : `POWER_SCALE` et
+ * FORGE — énergie (F2.2) : générateurs, réseaux de câbles indépendants,
+ * machines électriques ralenties en sous-production. Règles : `POWER_SCALE` et
  * `MachineState` (src/core/types/machines.ts), `EnergyBalance` (data.ts).
  *
  * - N'importe que `../core/types` et `./x`.
- * - Arithmétique entière, aucune allocation en régime établi : l'index des
- *   machines concernées (hors monde) n'est recalculé que si `revision`, le
- *   nombre de machines ou les données changent.
+ * - Arithmétique entière, aucune allocation en régime établi : les réseaux
+ *   (hors monde) ne sont recalculés que si `revision`, le nombre de machines ou
+ *   les données changent.
  */
 import { POWER_SCALE, TICK_RATE } from '../core/types';
-import type { GameData, ItemId, MachineBalance, MachineDef, MachineState, WorldState } from '../core/types';
+import type {
+  GameData,
+  ItemId,
+  MachineBalance,
+  MachineDef,
+  MachineState,
+  PowerNetwork,
+  PowerQuery,
+  WorldState,
+} from '../core/types';
+import { forEachNeighbor } from './cables';
 import { addToStacks, stackCount } from './crafters';
 import { findMachineDef } from './data';
 import { levelOf, powerOf } from './economy';
@@ -73,34 +83,80 @@ function draw(m: MachineState, bal: Readonly<MachineBalance>, data: Readonly<Gam
   m.progress = m.progress > kw ? m.progress - kw : 0;
 }
 
-/** Machines concernées par l'énergie, index dans `world.machines` (hors monde). */
+/** Réseau et ce qu'il relie (index dans `world.machines`). */
+interface Net extends PowerNetwork {
+  cells: number[];
+  consumers: number[];
+  generators: number[];
+}
+
+/** Réseaux et machines électriques (hors monde). */
 interface PowerIndex {
   revision: number;
   count: number;
   data: Readonly<GameData>;
-  consumers: number[];
-  generators: number[];
+  nets: Net[];
+  netOfCell: Map<number, number>;
+  /** Machines électriques sans câble. */
+  unlinked: number[];
+  /** Satisfaction de chaque machine électrique au tick, par index de machine. */
+  q: number[];
 }
 const indexes = new WeakMap<WorldState, PowerIndex>();
 
+/** Recalculé seulement quand le monde change (`revision`, machines, données). */
 function powerIndex(world: Readonly<WorldState>, data: Readonly<GameData>): PowerIndex {
   const ms = world.machines;
-  let idx = indexes.get(world);
-  if (idx !== undefined && idx.revision === world.revision && idx.count === ms.length && idx.data === data) return idx;
-  const consumers: number[] = [];
-  const generators: number[] = [];
+  const old = indexes.get(world);
+  if (old !== undefined && old.revision === world.revision && old.count === ms.length && old.data === data) return old;
+  const { width, height } = world.grid;
+  const nets: Net[] = [];
+  const netOfCell = new Map<number, number>();
+  // Clés entières : parcourues en ordre croissant.
+  for (const key in world.cables) {
+    const start = Number(key);
+    if (!world.cables[start] || netOfCell.has(start)) continue;
+    const net: Net = { source: null, cells: [start], capacityKw: 0, demandKw: 0, suppliedKw: 0, consumers: [], generators: [] };
+    netOfCell.set(start, nets.length);
+    for (let k = 0; k < net.cells.length; k += 1) {
+      forEachNeighbor(net.cells[k] as number, width, height, (n) => {
+        if (!world.cables[n] || netOfCell.has(n)) return;
+        netOfCell.set(n, nets.length);
+        net.cells.push(n);
+      });
+    }
+    nets.push(net);
+  }
+  const unlinked: number[] = [];
   for (let j = 0; j < ms.length; j += 1) {
-    const m = ms[j];
-    if (m === undefined) continue;
+    const m = ms[j] as MachineState;
     const def = findMachineDef(data, m.machine);
     const bal = data.balance.machines[m.machine];
     if (def === undefined || bal === undefined) continue;
-    if (def.kind === 'generator') generators.push(j);
-    else if (isElectric(bal, levelOf(m)) && (def.kind === 'extractor' || def.kind === 'crafter')) consumers.push(j);
+    const net = nets[netOfCell.get(m.y * width + m.x) ?? -1];
+    if (def.kind === 'generator') {
+      if (net === undefined) continue;
+      net.source ??= m.machine;
+      // Une autre sorte est refusée à la pose : ignorée par prudence.
+      if (net.source === m.machine) net.generators.push(j);
+    } else if (isElectric(bal, levelOf(m)) && (def.kind === 'extractor' || def.kind === 'crafter')) {
+      (net === undefined ? unlinked : net.consumers).push(j);
+    }
   }
-  idx = { revision: world.revision, count: ms.length, data, consumers, generators };
+  const idx = { revision: world.revision, count: ms.length, data, nets, netOfCell, unlinked, q: new Array<number>(ms.length).fill(0) };
   indexes.set(world, idx);
   return idx;
+}
+
+export function createPowerQuery(world: Readonly<WorldState>, data: Readonly<GameData>): PowerQuery {
+  return {
+    networks: () => powerIndex(world, data).nets,
+    networkAt: (x, y) => {
+      if (x < 0 || y < 0 || x >= world.grid.width || y >= world.grid.height) return null;
+      const idx = powerIndex(world, data);
+      return idx.nets[idx.netOfCell.get(y * world.grid.width + x) ?? -1] ?? null;
+    },
+  };
 }
 
 /** Vrai si la machine travaillerait ce tick (sans tenir compte de l'énergie). */
@@ -112,59 +168,80 @@ export type WantsWork = (
   bal: Readonly<MachineBalance>,
 ) => boolean;
 
-/**
- * Bilan électrique du tick (mutation : `world.power`, réserves et entrées des
- * générateurs) ; renvoie la satisfaction q ∈ [0, POWER_SCALE].
- */
-export function stepPower(world: WorldState, data: Readonly<GameData>, wantsWork: WantsWork): number {
-  const power = world.power;
-  const ms = world.machines;
-  const idx = powerIndex(world, data);
+/** Demande (kW) des machines `list` qui travailleraient ce tick. */
+function demandOf(world: Readonly<WorldState>, data: Readonly<GameData>, list: readonly number[], wantsWork: WantsWork): number {
   let demand = 0;
-  const cs = idx.consumers;
-  for (let k = 0; k < cs.length; k += 1) {
-    const m = ms[cs[k] as number] as MachineState;
+  for (let k = 0; k < list.length; k += 1) {
+    const m = world.machines[list[k] as number] as MachineState;
     const def = findMachineDef(data, m.machine) as MachineDef;
     const bal = data.balance.machines[m.machine] as MachineBalance;
     if (wantsWork(world, data, m, def, bal)) demand += powerOf(bal, levelOf(m));
   }
-  let capacity = 0;
-  const gs = idx.generators;
+  return demand;
+}
+
+/** Prélève `supplied` kW : prorata du disponible, puis le reste entier, un kW par générateur dans l'ordre. */
+function drawFrom(world: WorldState, data: Readonly<GameData>, gs: readonly number[], supplied: number, capacity: number): void {
+  const ms = world.machines;
+  let rest = supplied;
   for (let k = 0; k < gs.length; k += 1) {
     const m = ms[gs[k] as number] as MachineState;
-    capacity += generatorAvailable(m, data.balance.machines[m.machine] as MachineBalance);
+    const bal = data.balance.machines[m.machine] as MachineBalance;
+    const share = Math.floor((supplied * generatorAvailable(m, bal)) / capacity);
+    rest -= share;
+    if (share > 0) draw(m, bal, data, share);
   }
-  if (world.admin?.unlimitedPower) {
-    // Admin : tout est alimenté, les générateurs ne brûlent rien.
-    power.capacityKw = capacity > demand ? capacity : demand;
-    power.demandKw = demand;
-    power.suppliedKw = demand;
-    return POWER_SCALE;
+  for (let k = 0; k < gs.length && rest > 0; k += 1) {
+    const m = ms[gs[k] as number] as MachineState;
+    const bal = data.balance.machines[m.machine] as MachineBalance;
+    if (generatorAvailable(m, bal) > 0) {
+      draw(m, bal, data, 1);
+      rest -= 1;
+    }
   }
-  const supplied = demand < capacity ? demand : capacity;
-  power.capacityKw = capacity;
-  power.demandKw = demand;
-  power.suppliedKw = supplied;
-  if (supplied > 0) {
-    // Prorata du disponible, puis le reste entier, un kW par générateur dans l'ordre.
-    let rest = supplied;
+}
+
+/**
+ * Bilan électrique du tick, réseau par réseau (mutation : `world.power`,
+ * réserves et entrées des générateurs) ; renvoie la satisfaction
+ * q ∈ [0, POWER_SCALE] de chaque machine électrique, par index dans
+ * `world.machines` (tableau réutilisé d'un tick à l'autre).
+ */
+export function stepPower(world: WorldState, data: Readonly<GameData>, wantsWork: WantsWork): readonly number[] {
+  const idx = powerIndex(world, data);
+  const unlimited = world.admin?.unlimitedPower === true;
+  const q = idx.q;
+  let totalDemand = demandOf(world, data, idx.unlinked, wantsWork);
+  let totalCapacity = 0;
+  let totalSupplied = unlimited ? totalDemand : 0;
+  for (let k = 0; k < idx.unlinked.length; k += 1) q[idx.unlinked[k] as number] = unlimited ? POWER_SCALE : 0;
+  for (let n = 0; n < idx.nets.length; n += 1) {
+    const net = idx.nets[n] as Net;
+    const demand = demandOf(world, data, net.consumers, wantsWork);
+    let capacity = 0;
+    const gs = net.generators;
     for (let k = 0; k < gs.length; k += 1) {
-      const m = ms[gs[k] as number] as MachineState;
-      const bal = data.balance.machines[m.machine] as MachineBalance;
-      const share = Math.floor((supplied * generatorAvailable(m, bal)) / capacity);
-      rest -= share;
-      if (share > 0) draw(m, bal, data, share);
+      const m = world.machines[gs[k] as number] as MachineState;
+      capacity += generatorAvailable(m, data.balance.machines[m.machine] as MachineBalance);
     }
-    for (let k = 0; k < gs.length && rest > 0; k += 1) {
-      const m = ms[gs[k] as number] as MachineState;
-      const bal = data.balance.machines[m.machine] as MachineBalance;
-      if (generatorAvailable(m, bal) > 0) {
-        draw(m, bal, data, 1);
-        rest -= 1;
-      }
-    }
+    // Admin : tout est alimenté, les générateurs ne brûlent rien.
+    if (unlimited && capacity < demand) capacity = demand;
+    const supplied = demand < capacity ? demand : capacity;
+    if (supplied > 0 && !unlimited) drawFrom(world, data, gs, supplied, capacity);
+    net.capacityKw = capacity;
+    net.demandKw = demand;
+    net.suppliedKw = supplied;
+    const share = unlimited || demand === 0 ? POWER_SCALE : Math.floor((supplied * POWER_SCALE) / demand);
+    for (let k = 0; k < net.consumers.length; k += 1) q[net.consumers[k] as number] = share;
+    totalDemand += demand;
+    totalCapacity += capacity;
+    totalSupplied += supplied;
   }
-  return demand === 0 ? POWER_SCALE : Math.floor((supplied * POWER_SCALE) / demand);
+  const power = world.power;
+  power.capacityKw = unlimited && totalCapacity < totalDemand ? totalDemand : totalCapacity;
+  power.demandKw = totalDemand;
+  power.suppliedKw = totalSupplied;
+  return q;
 }
 
 /**

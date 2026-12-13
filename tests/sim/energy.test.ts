@@ -1,12 +1,12 @@
 /**
- * F2.2 — énergie : générateur à combustible, réseau global, machines
+ * F2.2 — énergie : générateur à combustible, réseau de câbles, machines
  * électriques ralenties en sous-production ; machines artisanales gratuites.
  */
 import { describe, expect, it } from 'vitest';
 import { POWER_SCALE } from '../../src/core/types';
 import type { GameData, GameDataFiles, MachineState, WorldState } from '../../src/core/types';
 import { applyCommand, buildGameData, createWorld, fuelEnergy, isMachineLocked, step } from '../../src/sim/index';
-import { clone, fixtureData, fixtureFiles, handWorld, lineCells, MACHINE } from '../fixtures/gameData';
+import { clone, fixtureData, fixtureFiles, handWorld, lineCells, MACHINE, wireAll } from '../fixtures/gameData';
 import { realFiles } from '../fixtures/realData';
 
 const GEN = 'dynamo';
@@ -29,7 +29,7 @@ function energyData(): GameData {
 
 /** Monde 8×8 : minerai sur toute la ligne 0. */
 function world(): WorldState {
-  return handWorld({ width: 8, height: 8 }, Array.from({ length: 8 }, (_, x) => ({ x, y: 0, k: 1 })));
+  return wireAll(handWorld({ width: 8, height: 8 }, Array.from({ length: 8 }, (_, x) => ({ x, y: 0, k: 1 }))));
 }
 
 function place(w: WorldState, d: GameData, machine: string, x: number, y: number, dir: 0 | 1 | 2 | 3 = 2): MachineState {
@@ -232,6 +232,7 @@ describe('energy — simulation (F2.2)', () => {
     const w = createWorld(d, { size: { width: 16, height: 16 } });
     w.research.done = d.research.map((r) => r.id);
     w.gold = 1_000_000;
+    wireAll(w);
     const g = place(w, d, 'machine-a-vapeur', 1, 1);
     g.progress = 1_000_000;
     const e = place(w, d, 'scierie-electrique', 5, 5);

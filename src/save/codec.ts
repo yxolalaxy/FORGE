@@ -99,6 +99,7 @@ function withDefaults(w: Obj): void {
   }
   if (w.gold === undefined) w.gold = 0;
   if (w.market === undefined) w.market = createMarket(w.seed as number);
+  if (w.cables === undefined) w.cables = {};
   if (w.power === undefined) w.power = { capacityKw: 0, demandKw: 0, suppliedKw: 0 };
 }
 
@@ -114,6 +115,7 @@ function isWorld(w: unknown): w is WorldState {
   if (!isInt(w.tick) || !isInt(w.revision) || !isInt(w.seed) || !isInt(w.nextEntityId, 1)) return false;
   if (!isCells(w.tiles, n, (k) => isInt(k, 0, TILE_BELT))) return false;
   if (w.natural !== undefined && typeof w.natural !== 'boolean') return false;
+  if (w.cables !== undefined && !(isObj(w.cables) && isCells(w.cables, n, (k) => k === 1))) return false;
   if (w.rivers !== undefined && typeof w.rivers !== 'boolean') return false;
   if (w.cleared !== undefined && !isCells(w.cleared, n, (k) => isInt(k, 0, 1))) return false;
   if (!isArrayOf(w.depositResources, isStr)) return false;

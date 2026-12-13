@@ -1,5 +1,5 @@
 /** Contrat partagé — état du monde. Voir ./index.ts. */
-import type { EntityId, ItemId, ResearchId, ResourceId } from './base';
+import type { EntityId, ItemId, MachineId, ResearchId, ResourceId } from './base';
 import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
 import type { CellMap, GridSize } from './grid';
@@ -55,7 +55,35 @@ export interface MarketState {
   quotes: Record<ItemId, ItemQuote>;
 }
 
-/** Bilan électrique du dernier tick (F2.2), en kW. Écrit par `step`, lu par l'interface. */
+/**
+ * Un réseau = une composante connexe (voisins par les côtés) de cases câblées.
+ * Dérivé de `cables` et `machines`, jamais sauvegardé. Une machine est reliée
+ * si sa case porte un câble.
+ */
+export interface PowerNetwork {
+  /** Type de source du réseau (une seule sorte par réseau) ; null : aucune source. */
+  source: MachineId | null;
+  /** Cases câblées (index de grille). */
+  cells: readonly number[];
+  /** Bilan du dernier tick, kW, comme `PowerState`. */
+  capacityKw: number;
+  demandKw: number;
+  suppliedKw: number;
+}
+
+/** Lecture des réseaux d'un monde, fournie au rendu et à l'interface. */
+export interface PowerQuery {
+  /** Réseaux, par plus petite case croissante. */
+  networks(): readonly PowerNetwork[];
+  /** Réseau du câble sous la case (x, y), ou null. */
+  networkAt(x: number, y: number): PowerNetwork | null;
+}
+
+/**
+ * Bilan électrique global du dernier tick, en kW : somme des réseaux, la
+ * demande comptant aussi les machines non reliées. Écrit par `step`, lu par
+ * l'interface.
+ */
 export interface PowerState {
   /** Production disponible P (voir POWER_SCALE, src/core/types/machines.ts). */
   capacityKw: number;
@@ -139,6 +167,11 @@ export interface WorldState {
   gold: number;
   /** Marché (F2.1). Absent d'une sauvegarde F1.5 : marché neuf dérivé de `seed`. */
   market: MarketState;
+  /**
+   * Câbles souterrains : index de case → 1, stockage creux. Ils passent sous
+   * tout et n'occupent pas la case. Absent d'une sauvegarde plus ancienne : {}.
+   */
+  cables: CellMap;
   /** Bilan électrique (F2.2). Absent d'une sauvegarde plus ancienne : tout à 0. */
   power: PowerState;
   /**

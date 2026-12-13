@@ -12,4 +12,4 @@ export { createTerrain, depositAt, natureAt } from './terrain';
 export { findResearch, isLevelLocked, isMachineLocked, offerToLab, selectResearch } from './research';
 export { levelOf, speedOf, powerOf, nextLevel, upgradeMachine, machinePrice, refundOf } from './economy';
 export { createMarket, computeItemValues, quotePrice, quoteTicks, sellItem, discoverItem, stepMarket } from './market';
-export { isElectric, fuelEnergy, generatorAvailable, offerToGenerator, stepPower } from './energy';
+export { isElectric, fuelEnergy, generatorAvailable, offerToGenerator, stepPower, createPowerQuery } from './energy';

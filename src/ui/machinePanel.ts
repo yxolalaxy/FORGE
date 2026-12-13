@@ -38,6 +38,7 @@ export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameDat
   else if (def?.kind === 'crafter') lines.push(`Vitesse : ×${speed}`);
   if (def?.kind === 'extractor' || def?.kind === 'crafter') {
     lines.push(power > 0 ? `Énergie : ${power} kW` : 'Sans énergie');
+    if (power > 0 && !world.cables[m.y * world.grid.width + m.x]) lines.push('⚠ Non reliée : aucun câble');
   }
   if (def?.kind === 'generator') {
     const fuels = def.fuels?.map((f) => data.items.find((i) => i.id === f)?.name ?? f).join(', ');

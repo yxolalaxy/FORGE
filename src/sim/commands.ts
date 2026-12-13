@@ -16,6 +16,7 @@ import type {
   WorldState,
 } from '../core/types';
 import { rebuildBelts } from './belts';
+import { mixesSources, placeCables, removeCables } from './cables';
 import { findMachineDef } from './data';
 import { claimStartingGold, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch } from './research';
@@ -82,7 +83,9 @@ export function validatePlaceMachine(
     case 'crafter':
     case 'lab':
     case 'seller':
+      return affordable(world, data, def.id, i);
     case 'generator':
+      if (world.cables[i] && mixesSources(world, data, [i], new Set(), { cell: i, machine: def.id })) return 'mixedSources';
       return affordable(world, data, def.id, i);
     default: {
       const unreachable: never = def.kind;
@@ -216,6 +219,14 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       const i = tileIndex(world, cmd.x, cmd.y);
       if (typeof i === 'string') return reject(i);
       const reason = upgradeMachine(world, data, cmd.x, cmd.y);
+      return reason === null ? OK : reject(reason);
+    }
+    case 'placeCables': {
+      const reason = placeCables(world, data, cmd.cells);
+      return reason === null ? OK : reject(reason);
+    }
+    case 'removeCables': {
+      const reason = removeCables(world, data, cmd.cells);
       return reason === null ? OK : reject(reason);
     }
     case 'claimStartingGold': {

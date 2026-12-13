@@ -709,13 +709,16 @@ function validateEnergyBalance(p: Problems, raw: unknown, itemIds: Set<string>, 
 
 function validateEconomy(p: Problems, raw: unknown): EconomyBalance {
   const file = 'balance/economy.json';
-  const out: EconomyBalance = { startingGold: 0 };
+  const out: EconomyBalance = { startingGold: 0, cableCost: 0 };
   if (!isRecord(raw)) {
-    p.add(`${file} : doit être un objet { startingGold }`);
+    p.add(`${file} : doit être un objet { startingGold, cableCost }`);
     return out;
   }
-  if (!isInt(raw.startingGold) || raw.startingGold < 0) p.add(`${file} : startingGold doit être un entier ≥ 0`);
-  else out.startingGold = raw.startingGold;
+  for (const key of ['startingGold', 'cableCost'] as const) {
+    const v = raw[key];
+    if (!isInt(v) || v < 0) p.add(`${file} : ${key} doit être un entier ≥ 0`);
+    else out[key] = v;
+  }
   return out;
 }
 

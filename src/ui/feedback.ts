@@ -60,6 +60,8 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Rien ne se construit sur l’eau';
     case 'noWater':
       return 'Se pose au bord de l’eau';
+    case 'mixedSources':
+      return 'Une seule sorte de source par réseau';
     case 'adminDisabled':
       return 'Réservé au mode admin';
     case 'invalidAmount':

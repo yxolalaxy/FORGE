@@ -1,7 +1,7 @@
 /** Contrat partagé — commandes. Voir ./index.ts. */
 import type { MachineId, ResearchId } from './base';
 import type { BeltCell } from './belts';
-import type { Direction } from './grid';
+import type { Direction, TileCoord } from './grid';
 
 // ---------------------------------------------------------------------------
 // Commandes
@@ -56,6 +56,8 @@ export interface RemoveTileCommand {
  *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
  *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine ;
  *   7 bis. 'noWater'      : machine `nearWater` sans case d'eau voisine ;
+ *   7 ter. 'mixedSources' : générateur posé sur un câble dont le réseau a déjà
+ *      une autre sorte de source ;
  *   8. 'notEnoughGold'    : prix (data/balance) supérieur au solde. Exception :
  *      un extracteur sans énergie est offert quand le solde ne suffit pas et
  *      qu'aucun extracteur sans énergie de niveau 1 n'est posé (pas de blocage).
@@ -96,6 +98,26 @@ export interface PlaceMachineCommand {
 export interface PlaceBeltsCommand {
   type: 'placeBelts';
   cells: BeltCell[];
+}
+
+/**
+ * Tire un câble souterrain sur les cases `cells`, TOUT OU RIEN. Les cases déjà
+ * câblées et les doublons sont ignorés, sans frais. Un câble passe sous tout.
+ * Refus, dans l'ordre : 'emptyPath', 'invalidCoord', 'outOfBounds',
+ * 'mixedSources' (un réseau aurait deux sortes de sources), 'notEnoughGold'.
+ */
+export interface PlaceCablesCommand {
+  type: 'placeCables';
+  cells: TileCoord[];
+}
+
+/**
+ * Retire les câbles des cases `cells` et rembourse la moitié de leur prix.
+ * Refus : 'emptyPath', 'invalidCoord', 'outOfBounds', 'empty' (aucun câble).
+ */
+export interface RemoveCablesCommand {
+  type: 'removeCables';
+  cells: TileCoord[];
 }
 
 /**
@@ -160,6 +182,8 @@ export type Command =
   | PlaceMachineCommand
   | PlaceBeltsCommand
   | UpgradeMachineCommand
+  | PlaceCablesCommand
+  | RemoveCablesCommand
   | ClaimStartingGoldCommand
   | SelectResearchCommand
   | AdminAddGoldCommand
@@ -193,6 +217,8 @@ export type CommandRejectReason =
   // Eau
   | 'water'
   | 'noWater'
+  // Câbles
+  | 'mixedSources'
   // Mode admin
   | 'adminDisabled'
   | 'invalidAmount';

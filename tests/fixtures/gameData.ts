@@ -49,7 +49,7 @@ export function fixtureFiles(): GameDataFiles {
     researchBalance: {},
     marketBalance: clone(MARKET),
     energyBalance: { fuels: {} },
-    economy: { startingGold: 0 },
+    economy: { startingGold: 0, cableCost: 0 },
   };
 }
 
@@ -107,7 +107,7 @@ export function fixtureData(
       research: {},
       market: clone(MARKET),
       energy: { fuels: {} },
-      economy: { startingGold: 0 },
+      economy: { startingGold: 0, cableCost: 0 },
     },
     itemValues: { fer: 100, verre: 50 },
   };
@@ -138,6 +138,7 @@ export function handWorld(
     machines: [],
     nextEntityId: 1,
     beltDirs: new Array<number>(n).fill(0),
+    cables: {},
     belts: [],
     research: { done: [], active: null, progress: {} },
     gold: 0,
@@ -153,6 +154,13 @@ export function lineCells(x: number, y: number, dir: 0 | 1 | 2 | 3, n: number): 
   const out: BeltCell[] = [];
   for (let i = 0; i < n; i += 1) out.push({ x: x + dx * i, y: y + dy * i, dir });
   return out;
+}
+
+/** Câble toutes les cases (un seul réseau), sans passer par une commande. */
+export function wireAll<T extends { grid: GridSize; cables: Record<number, number>; revision: number }>(w: T): T {
+  for (let i = 0; i < w.grid.width * w.grid.height; i += 1) w.cables[i] = 1;
+  w.revision += 1;
+  return w;
 }
 
 /** Copie JSON profonde (sert aussi d'aller-retour de sauvegarde). */
