@@ -18,6 +18,8 @@ export interface SimRunner {
   enqueue(cmd: Command): void;
   /** Avance de `elapsedMs` (≥ 0) ; renvoie le nombre de ticks exécutés (≤ MAX_TICKS_PER_FRAME). */
   advance(elapsedMs: number): number;
+  /** Fraction du prochain tick déjà écoulée, acc / TICK_MS, dans [0, 1). */
+  alpha(): number;
 }
 
 export function createSimRunner(
@@ -62,6 +64,10 @@ export function createSimRunner(
       }
       if (acc >= TICK_MS) acc %= TICK_MS;
       return ticks;
+    },
+    alpha(): number {
+      const a = acc / TICK_MS;
+      return a >= 1 ? 0 : a < 0 ? 0 : a;
     },
   };
 }

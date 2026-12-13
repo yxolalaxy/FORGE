@@ -51,12 +51,13 @@ describe('ui/toolbar — initToolbar (doublure DOM)', () => {
     return { h, buttons, find };
   }
 
-  it('boutons : Bloc, une machine par MachineDef (libellé = name), Tourner, Démolir ; ≥ 44 px', () => {
+  it('boutons : Bloc, Tapis, une machine par MachineDef (libellé = name), Tourner, Démolir ; ≥ 44 px', () => {
     const two = fixtureData();
     two.machines.push({ id: 'pompe', name: 'Pompe', era: 'test', kind: 'extractor', extracts: ['sable'] });
     const { buttons, find } = start(two);
-    expect(buttons).toHaveLength(5);
+    expect(buttons).toHaveLength(6);
     find(/^Bloc/);
+    find(/^Tapis/);
     find(/^Foreuse/);
     find(/^Pompe/);
     find(/^Tourner/);
@@ -116,6 +117,37 @@ describe('ui/toolbar — initToolbar (doublure DOM)', () => {
     const t = emitted[0] as { dir: number };
     t.dir = 3;
     expect(h.getTool()).toEqual({ kind: 'machine', machine: MACHINE, dir: 1 });
+  });
+
+  it('Tapis émet { kind: belt, dir } avec l’orientation courante, aria-pressed, flèche', () => {
+    const { h, find } = start();
+    find(/^Tapis/).click();
+    expect(emitted).toEqual([{ kind: 'belt', dir: 1 }]);
+    expect(h.getTool()).toEqual({ kind: 'belt', dir: 1 });
+    expect(find(/^Tapis/).getAttribute('aria-pressed')).toBe('true');
+    expect(find(/^Bloc/).getAttribute('aria-pressed')).toBe('false');
+    expect(find(/^Tapis/).textContent).toContain('→');
+    find(/^Tapis/).click(); // re-sélection : rien
+    expect(emitted).toHaveLength(1);
+  });
+
+  it('Tourner agit sur l’outil Tapis (cycle horaire) et l’orientation passe à la machine', () => {
+    const { h, find } = start();
+    find(/^Tapis/).click();
+    find(/^Tourner/).click();
+    expect(emitted.at(-1)).toEqual({ kind: 'belt', dir: 2 });
+    expect(find(/^Tapis/).textContent).toContain('↓');
+    find(/^Tourner/).click();
+    find(/^Tourner/).click();
+    find(/^Tourner/).click();
+    expect(emitted.map((t) => (t.kind === 'belt' ? t.dir : -1))).toEqual([1, 2, 3, 0, 1]);
+    find(/^Tourner/).click();
+    find(/^Foreuse/).click();
+    expect(emitted.at(-1)).toEqual({ kind: 'machine', machine: MACHINE, dir: 2 });
+    expect(find(/^Tapis/).getAttribute('aria-pressed')).toBe('false');
+    expect(find(/^Tapis/).textContent).toBe('Tapis');
+    find(/^Tapis/).click();
+    expect(h.getTool()).toEqual({ kind: 'belt', dir: 2 });
   });
 
   it('destroy retire la barre et les écouteurs', () => {

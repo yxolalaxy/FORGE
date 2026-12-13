@@ -192,3 +192,38 @@ describe('sim/runner — pas fixe 20 ticks/s', () => {
     expect(world.machines[0]?.buffer).toEqual([{ item: 'fer', count: 1 }]);
   });
 });
+
+describe('sim/runner — alpha() (F1.2)', () => {
+  it('fraction du tick en cours, dérivée de l’accumulateur, dans [0, 1)', () => {
+    const { runner } = setup();
+    expect(runner.alpha()).toBe(0);
+    runner.advance(TICK_MS / 4);
+    expect(runner.alpha()).toBeCloseTo(0.25, 12);
+    runner.advance(TICK_MS / 2);
+    expect(runner.alpha()).toBeCloseTo(0.75, 12);
+    runner.advance(TICK_MS / 4); // tick exécuté
+    expect(runner.alpha()).toBeCloseTo(0, 12);
+    runner.advance(TICK_MS * 100 + 10); // plafond : reste < 1 tick
+    const a = runner.alpha();
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(a).toBeLessThan(1);
+  });
+
+  it('alpha() ne fait pas avancer la simulation (pas d’horloge)', () => {
+    const { world, runner } = setup();
+    runner.advance(30);
+    for (let i = 0; i < 10; i++) runner.alpha();
+    expect(world.tick).toBe(0);
+    expect(runner.alpha()).toBeCloseTo(30 / TICK_MS, 12);
+  });
+
+  it('valeurs invalides ignorées : alpha inchangé', () => {
+    const { runner } = setup();
+    runner.advance(10);
+    const a = runner.alpha();
+    runner.advance(NaN);
+    runner.advance(-5);
+    runner.advance(Infinity);
+    expect(runner.alpha()).toBe(a);
+  });
+});

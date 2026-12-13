@@ -15,6 +15,7 @@ import {
   TILE_EMPTY,
 } from '../core/types';
 import type { DepositGenDef, GameData, GridSize, ItemId, MachineState, WorldGenDef, WorldState } from '../core/types';
+import { stepBelts } from './belts';
 import { findMachineDef, findResourceDef } from './data';
 import { createRng, rngInt } from './rng';
 
@@ -160,6 +161,8 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     depositResources,
     machines: [],
     nextEntityId: 1,
+    beltDirs: new Array<number>(width * height).fill(0),
+    belts: [],
   };
 }
 
@@ -186,8 +189,10 @@ function pushItem(m: MachineState, item: ItemId): void {
 }
 
 /**
- * Avance la simulation d'un tick (mutation en place) : production des
- * machines dans l'ordre de `machines`, puis `tick += 1`.
+ * Avance la simulation d'un tick (mutation en place), ordre figé :
+ * 1) production des machines dans l'ordre de `machines` ; 2) tapis
+ * (`stepBelts` : mouvement, transferts de tête, sorties des machines) ;
+ * 3) `tick += 1`.
  * Ne touche ni `revision`, ni `tiles`, ni `deposits`. Une machine dont la
  * définition ou l'équilibrage a disparu des données est ignorée.
  */
@@ -224,5 +229,6 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
       }
     }
   }
+  stepBelts(world, data);
   world.tick += 1;
 }

@@ -125,6 +125,15 @@ describe('architecture — l’entrée ne dépend ni de Pixi, ni du rendu, ni de
     expect([...new Set(specifiers(source))]).toEqual(['../core/types']);
   });
 
+  it('src/input/beltPath.ts (F1.2, pur) n’importe que ../core/types, sans DOM ni horloge', () => {
+    const entry = Object.entries(inputSources).find(([p]) => p.endsWith('/input/beltPath.ts'));
+    expect(entry).toBeDefined();
+    const source = entry?.[1] ?? '';
+    expect([...new Set(specifiers(source))]).toEqual(['../core/types']);
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    expect(code).not.toMatch(/\b(document|window|requestAnimationFrame|performance|Date|Math\.random|HTMLElement|PointerEvent)\b/);
+  });
+
   it('src/input/camera.ts ne touche ni au DOM ni à l’horloge', () => {
     const entry = Object.entries(inputSources).find(([p]) => p.endsWith('/input/camera.ts'));
     const code = (entry?.[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -177,6 +186,12 @@ describe('architecture — la simulation est déterministe (ni horloge, ni hasar
   });
 });
 
+const mainSource = import.meta.glob('../../src/main.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
 const renderSources = import.meta.glob('../../src/render/**/*.ts', {
   query: '?raw',
   import: 'default',
@@ -199,7 +214,24 @@ describe('architecture — F1.1 : données injectées, domaines séparés', () =
 
   it('src/sim contient data.ts et rng.ts', () => {
     const names = Object.keys(simSources).map((p) => p.split('/').pop());
-    expect(names).toEqual(expect.arrayContaining(['data.ts', 'rng.ts', 'world.ts', 'commands.ts']));
+    expect(names).toEqual(expect.arrayContaining(['data.ts', 'rng.ts', 'world.ts', 'commands.ts', 'belts.ts']));
+  });
+
+  it('F1.2 : src/sim/belts.ts sans valeur d’équilibrage en dur (speed/spacing lus dans data.balance.belts)', () => {
+    const entry = Object.entries(simSources).find(([p]) => p.endsWith('/sim/belts.ts'));
+    const code = stripComments(entry?.[1] ?? '');
+    expect(code).toMatch(/data\.balance\.belts/);
+    expect(code).not.toMatch(/\b(speed|spacing)\s*=\s*\d/);
+    // pas d'unshift ni de splice dans le pas des tapis (format conçu pour push/shift)
+    expect(code).not.toMatch(/\.unshift\(|\.splice\(/);
+  });
+
+  it('F1.2 : src/main.ts importe data/balance/belts.json et câble setAlpha / setBeltPreview', () => {
+    const main = Object.values(mainSource)[0] ?? '';
+    expect(specifiers(main)).toContain('../data/balance/belts.json');
+    expect(main).toMatch(/setAlpha\(/);
+    expect(main).toMatch(/setBeltPreview/);
+    expect(main).toMatch(/benchb/);
   });
 
   it.each(Object.entries(simSources))('%s ne référence ni data/ ni un fichier .json', (_path, source) => {

@@ -4,8 +4,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Command, WorldState } from '../../src/core/types';
-import { benchPlaceCommands, createSimRunner as createRunner, createWorld as create } from '../../src/sim/index';
-import { DATA, handWorld, MACHINE } from '../fixtures/gameData';
+import {
+  applyCommand,
+  benchPlaceCommands,
+  checkBelts,
+  createSimRunner as createRunner,
+  createWorld as create,
+  step,
+} from '../../src/sim/index';
+import { DATA, fixtureData, handWorld, lineCells, MACHINE } from '../fixtures/gameData';
 
 const createWorld = (size: { width: number; height: number }) => create(DATA, { size, seed: 3 });
 const createSimRunner = (w: WorldState) => createRunner(w, DATA);
@@ -116,5 +123,117 @@ describe('sim — déterminisme des commandes', () => {
       r2.advance(50);
     }
     expect(JSON.stringify(reloaded)).toBe(JSON.stringify(original));
+  });
+});
+
+describe('sim — déterminisme des tapis (F1.2)', () => {
+  const data = fixtureData({ ratePerMin: 240, bufferCapacity: 4 });
+
+  /** Scénario avec lignes, jonction, boucle, ligne bloquée, démolitions et réorientations. */
+  function commandsAt(t: number): Command[] {
+    switch (t) {
+      case 0:
+        return [
+          { type: 'placeMachine', machine: MACHINE, x: 0, y: 1, dir: 1 },
+          { type: 'placeBelts', cells: lineCells(1, 1, 1, 10) },
+          { type: 'placeMachine', machine: MACHINE, x: 4, y: 0, dir: 2 },
+        ];
+      case 40:
+        // boucle 4 × 3 alimentée par la ligne
+        return [
+          {
+            type: 'placeBelts',
+            cells: [
+              { x: 11, y: 1, dir: 2 },
+              { x: 11, y: 2, dir: 2 },
+              { x: 11, y: 3, dir: 3 },
+              ...lineCells(10, 3, 3, 3),
+              { x: 7, y: 3, dir: 0 },
+              { x: 7, y: 2, dir: 1 },
+              ...lineCells(8, 2, 1, 3),
+            ],
+          },
+        ];
+      case 250:
+        return [{ type: 'removeTile', x: 9, y: 2 }];
+      case 320:
+        return [{ type: 'placeBelts', cells: [{ x: 9, y: 2, dir: 1 }] }, { type: 'placeBelts', cells: [{ x: 3, y: 1, dir: 1 }] }];
+      case 450:
+        return [{ type: 'placeBelts', cells: [{ x: 8, y: 2, dir: 2 }] }];
+      case 600:
+        return [{ type: 'placeMachine', machine: MACHINE, x: 12, y: 6, dir: 3 }, { type: 'placeBelts', cells: lineCells(11, 6, 3, 4) }];
+      case 700:
+        return [{ type: 'removeTile', x: 4, y: 0 }];
+      default:
+        return [];
+    }
+  }
+
+  function freshWorld(): WorldState {
+    return handWorld({ width: 14, height: 8 }, [
+      { x: 0, y: 1, k: 1 },
+      { x: 4, y: 0, k: 1 },
+      { x: 12, y: 6, k: 1 },
+    ]);
+  }
+
+  function run(world: WorldState, from: number, to: number): WorldState {
+    let w = world;
+    for (let t = from; t < to; t++) {
+      for (const c of commandsAt(t)) applyCommand(w, c, data);
+      step(w, data);
+    }
+    return w;
+  }
+
+  it('clone JSON au tick 300, puis 600 ticks de plus des deux côtés → strictement égaux', () => {
+    const a = run(freshWorld(), 0, 300);
+    expect(a.belts.some((s) => s.items.length > 0)).toBe(true);
+    const b = JSON.parse(JSON.stringify(a)) as WorldState;
+    run(a, 300, 900);
+    run(b, 300, 900);
+    expect(b).toStrictEqual(a);
+    expect(checkBelts(a)).toEqual([]);
+    expect(a.belts.reduce((n, s) => n + s.items.length, 0)).toBeGreaterThan(20);
+  });
+
+  it('deux parties identiques → mondes égaux ; clone tous les 37 ticks → égal aussi', () => {
+    const a = run(freshWorld(), 0, 900);
+    const b = run(freshWorld(), 0, 900);
+    expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+    let c = freshWorld();
+    for (let t = 0; t < 900; t++) {
+      if (t % 37 === 0) c = JSON.parse(JSON.stringify(c)) as WorldState;
+      c = run(c, t, t + 1);
+    }
+    expect(c).toStrictEqual(a);
+  });
+
+  it('cache hors monde sans effet : un monde avancé en parallèle d’un autre (entrelacé) reste identique', () => {
+    const a = run(freshWorld(), 0, 500);
+    const b = JSON.parse(JSON.stringify(a)) as WorldState;
+    // b est avancé avec un autre espacement entre-temps sur un troisième monde
+    const other = run(freshWorld(), 0, 200);
+    for (let t = 500; t < 800; t++) {
+      run(a, t, t + 1);
+      step(other, fixtureData({}, { speed: 7, spacing: 21 }));
+      run(b, t, t + 1);
+    }
+    expect(b).toStrictEqual(a);
+  });
+
+  it('via le runner (temps irréguliers) : déterministe', () => {
+    function playR(): WorldState {
+      const w = freshWorld();
+      const r = createRunner(w, data);
+      let s = 99;
+      for (let t = 0; t < 900; t++) {
+        for (const c of commandsAt(t)) r.enqueue(c);
+        s = (s * 1103515245 + 12345) % 2147483648;
+        r.advance((s % 100) + 1);
+      }
+      return w;
+    }
+    expect(JSON.stringify(playR())).toBe(JSON.stringify(playR()));
   });
 });

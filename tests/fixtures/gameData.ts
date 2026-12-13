@@ -5,7 +5,15 @@
  * bufferCapacity 3.
  */
 import { DEPOSIT_NONE, TILE_EMPTY } from '../../src/core/types';
-import type { GameData, GameDataFiles, GridSize, MachineBalance, WorldState } from '../../src/core/types';
+import type {
+  BeltBalance,
+  BeltCell,
+  GameData,
+  GameDataFiles,
+  GridSize,
+  MachineBalance,
+  WorldState,
+} from '../../src/core/types';
 
 export const MACHINE = 'foreuse';
 export const RES_MINERAI = 'minerai';
@@ -34,11 +42,18 @@ export function fixtureFiles(): GameDataFiles {
         { resource: RES_SABLE, clusters: 2, minSize: 2, maxSize: 4 },
       ],
     },
+    beltBalance: { ...BELTS },
   };
 }
 
+/** Réglages de tapis de la fixture (F1.2) : 10 u/tick, 30 u d'écart → saturé 1 objet / 3 ticks. */
+export const BELTS: Readonly<BeltBalance> = { speed: 10, spacing: 30 };
+
 /** GameData de la fixture, construit à la main (sans passer par buildGameData). */
-export function fixtureData(balance: Partial<MachineBalance> = {}): GameData {
+export function fixtureData(
+  balance: Partial<MachineBalance> = {},
+  belts: Partial<BeltBalance> = {},
+): GameData {
   return {
     eras: [{ id: 'test', index: 1, name: 'Test' }],
     items: [
@@ -61,6 +76,7 @@ export function fixtureData(balance: Partial<MachineBalance> = {}): GameData {
           { resource: RES_SABLE, clusters: 2, minSize: 2, maxSize: 4 },
         ],
       },
+      belts: { ...BELTS, ...belts },
     },
   };
 }
@@ -89,7 +105,18 @@ export function handWorld(
     depositResources: [RES_MINERAI, RES_SABLE],
     machines: [],
     nextEntityId: 1,
+    beltDirs: new Array<number>(n).fill(0),
+    belts: [],
   };
+}
+
+/** Tracé en ligne : `n` cases depuis (x, y) dans le sens `dir` (aide de test). */
+export function lineCells(x: number, y: number, dir: 0 | 1 | 2 | 3, n: number): BeltCell[] {
+  const dx = [0, 1, 0, -1][dir]!;
+  const dy = [-1, 0, 1, 0][dir]!;
+  const out: BeltCell[] = [];
+  for (let i = 0; i < n; i += 1) out.push({ x: x + dx * i, y: y + dy * i, dir });
+  return out;
 }
 
 /** Copie JSON profonde (sert aussi d'aller-retour de sauvegarde). */

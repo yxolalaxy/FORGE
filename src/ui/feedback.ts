@@ -1,5 +1,5 @@
 /**
- * Retour de refus (F1.1) : message français bref, HTML/CSS au-dessus de la
+ * Retour de refus (F1.1, F1.2) : message français bref, HTML/CSS au-dessus de la
  * barre d'outils. `pointer-events: none` (ne capte jamais un geste),
  * `aria-live="polite"`. Un nouveau refus remplace le précédent.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
@@ -34,6 +34,10 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Un extracteur se pose sur un gisement';
     case 'wrongDeposit':
       return 'Cet extracteur ne peut pas exploiter ce gisement';
+    case 'emptyPath':
+      return 'Tracé vide';
+    case 'duplicateCell':
+      return 'Le tracé repasse sur une case';
     default: {
       const never: never = reason;
       return never;

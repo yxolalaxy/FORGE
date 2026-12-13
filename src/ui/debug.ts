@@ -1,6 +1,7 @@
 /**
- * Overlay de debug (F0.3, F1.1) : FPS, tick, nombre de tuiles, de machines et
- * stock total des tampons (calculés toutes les 500 ms seulement).
+ * Overlay de debug (F0.3, F1.1, F1.2) : FPS, tick, nombre de tuiles, de
+ * machines, stock total des tampons, nombre de segments de tapis et d'objets
+ * sur les tapis (calculés toutes les 500 ms seulement).
  * HTML/CSS par-dessus le canvas ; `pointer-events: none` pour ne jamais
  * intercepter les gestes. N'importe ni pixi.js, ni src/render/, ni src/sim/.
  * Lecture seule de `world`.
@@ -59,8 +60,17 @@ export function initDebugOverlay(
     return n;
   };
 
+  /** Somme des objets sur tous les segments de tapis. */
+  const countBeltItems = (): number => {
+    let n = 0;
+    const belts = world.belts;
+    for (let i = 0; i < belts.length; i++) n += belts[i]!.items.length;
+    return n;
+  };
+
   const stats = (): string =>
-    `tick ${world.tick}\ntuiles ${countTiles()}\nmachines ${world.machines.length}\nstock Σ ${countStock()}`;
+    `tick ${world.tick}\ntuiles ${countTiles()}\nmachines ${world.machines.length}` +
+    `\nstock Σ ${countStock()}\nsegments ${world.belts.length}\nobjets tapis Σ ${countBeltItems()}`;
 
   let frames = 0;
   let windowStart = -1;

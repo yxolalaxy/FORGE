@@ -9,13 +9,14 @@ import resources from '../../data/resources.json';
 import machines from '../../data/machines.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
-import { DEFAULT_GRID_SIZE, TICKS_PER_MINUTE } from '../../src/core/types';
+import beltBalance from '../../data/balance/belts.json';
+import { BELT_UNITS_PER_TILE, DEFAULT_GRID_SIZE, TICKS_PER_MINUTE } from '../../src/core/types';
 import type { GameDataFiles } from '../../src/core/types';
 import { buildGameData, findMachineDef, findResourceDef } from '../../src/sim/index';
 import { clone, fixtureFiles, MACHINE } from '../fixtures/gameData';
 
 const realFiles = (): GameDataFiles =>
-  clone({ eras, items, resources, machines, machineBalance, worldgen }) as GameDataFiles;
+  clone({ eras, items, resources, machines, machineBalance, worldgen, beltBalance }) as GameDataFiles;
 
 type Raw = Record<string, unknown> & { [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -84,7 +85,30 @@ describe('data — les vrais fichiers de data/', () => {
     d.machines[0]!.extracts?.push('x');
     d.balance.machines.extracteur!.ratePerMin = 999;
     d.balance.worldgen.deposits[0]!.clusters = 99;
+    d.balance.belts.speed = 77;
     expect(files).toEqual(before);
+  });
+
+  it('belts.json : speed et spacing entiers dans [1, BELT_UNITS_PER_TILE]', () => {
+    const { speed, spacing } = buildGameData(realFiles()).balance.belts;
+    for (const v of [speed, spacing]) {
+      expect(Number.isInteger(v)).toBe(true);
+      expect(v).toBeGreaterThanOrEqual(1);
+      expect(v).toBeLessThanOrEqual(BELT_UNITS_PER_TILE);
+    }
+  });
+
+  it('belts.json : contraintes d’équilibrage de la note (tiers ×1/×2/×4, débit, lisibilité)', () => {
+    const d = buildGameData(realFiles());
+    const { speed, spacing } = d.balance.belts;
+    for (const k of [1, 2, 4]) expect(spacing % (k * speed)).toBe(0);
+    const saturatedPerMin = TICKS_PER_MINUTE / Math.ceil(spacing / speed);
+    for (const m of d.machines) {
+      expect(saturatedPerMin).toBeGreaterThanOrEqual(4 * d.balance.machines[m.id]!.ratePerMin);
+    }
+    const tilesPerS = (speed * 20) / BELT_UNITS_PER_TILE;
+    expect(tilesPerS).toBeGreaterThanOrEqual(1);
+    expect(tilesPerS).toBeLessThanOrEqual(2);
   });
 });
 
@@ -92,6 +116,17 @@ describe('data — la fixture est valide', () => {
   it('buildGameData(fixtureFiles()) passe', () => {
     const d = buildGameData(fixtureFiles());
     expect(d.balance.machines[MACHINE]).toEqual({ ratePerMin: 60, bufferCapacity: 3 });
+    expect(d.balance.belts).toEqual({ speed: 10, spacing: 30 });
+  });
+
+  it('belts : limites 1 et BELT_UNITS_PER_TILE acceptées ; clé en trop tolérée ; copie', () => {
+    for (const v of [1, BELT_UNITS_PER_TILE]) {
+      const f = fixtureFiles() as unknown as Raw;
+      f.beltBalance = { speed: v, spacing: v, note: 'ignorée' };
+      const d = buildGameData(f as unknown as GameDataFiles);
+      expect(d.balance.belts.speed).toBe(v);
+      expect(d.balance.belts).not.toBe(f.beltBalance);
+    }
   });
 
   it('les limites 1 et 1200 de ratePerMin sont acceptées', () => {
@@ -145,6 +180,16 @@ describe('data — chaque règle de validation rejette', () => {
     ['startRadius négatif', (f) => (f.worldgen.startRadius = -1)],
     ['startRadius absent', (f) => delete f.worldgen.startRadius],
     ['worldgen non objet', (f) => (f.worldgen = null)],
+    ['belts speed 0', (f) => (f.beltBalance.speed = 0)],
+    ['belts speed 121', (f) => (f.beltBalance.speed = 121)],
+    ['belts speed 1,5', (f) => (f.beltBalance.speed = 1.5)],
+    ['belts speed chaîne', (f) => (f.beltBalance.speed = '10')],
+    ['belts spacing manquant', (f) => delete f.beltBalance.spacing],
+    ['belts spacing 0', (f) => (f.beltBalance.spacing = 0)],
+    ['belts spacing 121', (f) => (f.beltBalance.spacing = 121)],
+    ['belts fichier non objet', (f) => (f.beltBalance = [10, 30])],
+    ['belts fichier null', (f) => (f.beltBalance = null)],
+    ['belts fichier absent', (f) => delete f.beltBalance],
   ])('%s', (_label, mutate) => {
     expectRejected(mutate);
   });
@@ -154,6 +199,7 @@ describe('data — chaque règle de validation rejette', () => {
     f.items[0].color = 'rouge';
     f.machineBalance[MACHINE].ratePerMin = 0;
     f.worldgen.startRadius = -3;
+    f.beltBalance.spacing = 0;
     let msg = '';
     try {
       buildGameData(f as unknown as GameDataFiles);
@@ -163,5 +209,6 @@ describe('data — chaque règle de validation rejette', () => {
     expect(msg).toMatch(/color/);
     expect(msg).toMatch(/ratePerMin/);
     expect(msg).toMatch(/startRadius/);
+    expect(msg).toMatch(/spacing/);
   });
 });

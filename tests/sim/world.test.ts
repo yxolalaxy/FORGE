@@ -25,6 +25,8 @@ describe('sim/world — monde minimal', () => {
       depositResources: ['minerai', 'sable'],
       machines: [],
       nextEntityId: 1,
+      beltDirs: new Array(64 * 64).fill(0),
+      belts: [],
     });
   });
 
@@ -40,6 +42,8 @@ describe('sim/world — monde minimal', () => {
       depositResources: ['minerai', 'sable'],
       machines: [],
       nextEntityId: 1,
+      beltDirs: new Array(32).fill(0),
+      belts: [],
     });
     expect(w.deposits).toHaveLength(32);
   });

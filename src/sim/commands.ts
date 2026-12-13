@@ -5,15 +5,17 @@
  * src/core/types.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { DEPOSIT_NONE, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { DEPOSIT_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
   CommandResult,
   GameData,
+  PlaceBeltsCommand,
   PlaceMachineCommand,
   WorldState,
 } from '../core/types';
+import { rebuildBelts } from './belts';
 import { findMachineDef } from './data';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
@@ -70,6 +72,34 @@ export function validatePlaceMachine(
   }
 }
 
+/**
+ * Valide une pose de tapis sans rien modifier (ordre de types.ts, première
+ * faute gagnante) ; renvoie les index des cases (ordre de `cells`) ou la
+ * raison du refus.
+ */
+export function validatePlaceBelts(
+  world: Readonly<WorldState>,
+  cmd: Readonly<PlaceBeltsCommand>,
+): number[] | CommandRejectReason {
+  const cells: unknown = cmd.cells;
+  if (!Array.isArray(cells) || cells.length === 0) return 'emptyPath';
+  const out: number[] = [];
+  const seen = new Set<number>();
+  for (let c = 0; c < cells.length; c += 1) {
+    const cell: unknown = cells[c];
+    const rec = typeof cell === 'object' && cell !== null ? (cell as Record<string, unknown>) : {};
+    if (!isDirection(rec.dir)) return 'invalidDirection';
+    const i = tileIndex(world, rec.x as number, rec.y as number);
+    if (typeof i === 'string') return i;
+    if (seen.has(i)) return 'duplicateCell';
+    seen.add(i);
+    const t = world.tiles[i] ?? TILE_EMPTY;
+    if (t !== TILE_EMPTY && t !== TILE_BELT) return 'occupied';
+    out.push(i);
+  }
+  return out;
+}
+
 /** Applique une commande au monde (mutation en place) et renvoie un résultat explicite. */
 export function applyCommand(world: WorldState, cmd: Command, data: Readonly<GameData>): CommandResult {
   switch (cmd.type) {
@@ -99,7 +129,10 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         }
       }
       world.tiles[i] = TILE_EMPTY;
+      world.beltDirs[i] = 0;
       world.revision += 1;
+      // Objets de la case démolie perdus par la migration (case plus tapis).
+      if (t === TILE_MACHINE || t === TILE_BELT) rebuildBelts(world);
       return OK;
     }
     case 'placeMachine': {
@@ -117,6 +150,25 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       });
       world.nextEntityId += 1;
       world.revision += 1;
+      rebuildBelts(world);
+      return OK;
+    }
+    case 'placeBelts': {
+      const idx = validatePlaceBelts(world, cmd);
+      if (typeof idx === 'string') return reject(idx);
+      let changed = false;
+      for (let c = 0; c < idx.length; c += 1) {
+        const i = idx[c] as number;
+        const dir = (cmd.cells[c] as { dir: number }).dir;
+        if (world.tiles[i] === TILE_BELT && world.beltDirs[i] === dir) continue;
+        world.tiles[i] = TILE_BELT;
+        world.beltDirs[i] = dir;
+        changed = true;
+      }
+      if (changed) {
+        world.revision += 1;
+        rebuildBelts(world);
+      }
       return OK;
     }
     default: {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BELT_UNITS_PER_TILE,
+  TILE_BELT,
   CAMERA_MAX_ZOOM,
   CAMERA_MIN_ZOOM,
   DEFAULT_GRID_SIZE,
@@ -75,5 +77,19 @@ describe('core/types — F1.1', () => {
       expect(DIRECTION_DX[n]).toBe(-(DIRECTION_DY[d] ?? 0) + 0);
       expect(DIRECTION_DY[n]).toBe((DIRECTION_DX[d] ?? 0) + 0);
     }
+  });
+});
+
+describe('core/types — F1.2', () => {
+  it('TILE_BELT = 3, distinct des autres valeurs de case, occupé (> 0)', () => {
+    expect(TILE_BELT).toBe(3);
+    expect(new Set([TILE_EMPTY, TILE_BLOCK, TILE_MACHINE, TILE_BELT]).size).toBe(4);
+    expect(TILE_BELT).toBeGreaterThan(0);
+  });
+
+  it('BELT_UNITS_PER_TILE entier > 0, divisible par les espacements usuels', () => {
+    expect(Number.isInteger(BELT_UNITS_PER_TILE)).toBe(true);
+    expect(BELT_UNITS_PER_TILE).toBeGreaterThan(0);
+    for (const d of [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40, 60]) expect(BELT_UNITS_PER_TILE % d).toBe(0);
   });
 });

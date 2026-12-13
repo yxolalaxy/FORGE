@@ -2,8 +2,9 @@
 export { buildGameData, findMachineDef, findResourceDef } from './data';
 export { createWorld, step, generateDeposits } from './world';
 export type { CreateWorldOptions } from './world';
-export { applyCommand, tileIndex, validatePlaceMachine } from './commands';
+export { applyCommand, tileIndex, validatePlaceMachine, validatePlaceBelts } from './commands';
+export { rebuildBelts, stepBelts, findSegmentStartingAt, checkBelts, machineOutputTile } from './belts';
 export { createSimRunner, MAX_TICKS_PER_FRAME } from './runner';
 export type { SimRunner } from './runner';
-export { benchPlaceCommands, benchExtractorCommands } from './bench';
+export { benchPlaceCommands, benchExtractorCommands, benchBeltCommands, BENCH_BELT_PREWARM_TICKS } from './bench';
 export { createRng } from './rng';

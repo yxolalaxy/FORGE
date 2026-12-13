@@ -7,9 +7,10 @@
  * une seule Error lisible. Aucune valeur par défaut silencieuse. Le GameData
  * renvoyé est fait de copies : aucune référence aux objets d'entrée.
  */
-import { TICKS_PER_MINUTE } from '../core/types';
+import { BELT_UNITS_PER_TILE, TICKS_PER_MINUTE } from '../core/types';
 import type {
   BalanceDef,
+  BeltBalance,
   DepositGenDef,
   EraDef,
   GameData,
@@ -294,6 +295,22 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
   return out;
 }
 
+function validateBeltBalance(p: Problems, raw: unknown): BeltBalance {
+  const file = 'balance/belts.json';
+  const out: BeltBalance = { speed: 0, spacing: 0 };
+  if (!isRecord(raw)) {
+    p.add(`${file} : doit être un objet { speed, spacing }`);
+    return out;
+  }
+  for (const key of ['speed', 'spacing'] as const) {
+    const v = raw[key];
+    if (!isInt(v) || v < 1 || v > BELT_UNITS_PER_TILE) {
+      p.add(`${file} : ${key} doit être un entier dans [1, ${BELT_UNITS_PER_TILE}]`);
+    } else out[key] = v;
+  }
+  return out;
+}
+
 /** Valide le contenu brut des fichiers et renvoie un GameData indépendant (copies). */
 export function buildGameData(files: GameDataFiles): GameData {
   const p = new Problems();
@@ -309,6 +326,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   const balance: BalanceDef = {
     machines: validateMachineBalance(p, files.machineBalance, machines.map((m) => m.id).filter((id) => id !== '')),
     worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== '')),
+    belts: validateBeltBalance(p, files.beltBalance),
   };
 
   if (p.list.length > 0) {

@@ -1,7 +1,8 @@
 /**
- * Barre d'outils (F1.1) : HTML/CSS fixé en bas d'écran, au-dessus du canvas,
- * jouable au pouce. Boutons : Bloc, une machine par `MachineDef` (depuis les
- * données), Tourner, Démolir. Choisit l'outil courant (`BuildTool`, état de
+ * Barre d'outils (F1.1, F1.2) : HTML/CSS fixé en bas d'écran, au-dessus du
+ * canvas, jouable au pouce. Boutons : Bloc, Tapis, une machine par `MachineDef`
+ * (depuis les données), Tourner, Démolir. Tourner règle le sens de l'outil
+ * Tapis (case posée seule) comme celui de l'outil machine. Choisit l'outil courant (`BuildTool`, état de
  * vue) et le transmet par `onToolChange` ; n'émet jamais de commande et ne lit
  * jamais le monde. N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
@@ -13,7 +14,7 @@ export interface ToolbarHandle {
   destroy(): void;
 }
 
-/** Orientation par défaut d'une machine : 1 = est. */
+/** Orientation par défaut d'une machine ou d'un tapis : 1 = est. */
 export const DEFAULT_TOOL_DIRECTION: Direction = 1;
 
 /** Flèche affichée pour chaque côté de sortie (N, E, S, O). */
@@ -28,13 +29,26 @@ export function rotateDirection(dir: Direction): Direction {
 }
 
 /** Vrai si deux outils sont identiques. */
-function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolean {
-  if (a.kind !== b.kind) return false;
-  if (a.kind === 'machine' && b.kind === 'machine') {
-    return a.machine === b.machine && a.dir === b.dir;
+export function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolean {
+  switch (a.kind) {
+    case 'block':
+    case 'demolish':
+      return b.kind === a.kind;
+    case 'machine':
+      return b.kind === 'machine' && a.machine === b.machine && a.dir === b.dir;
+    case 'belt':
+      return b.kind === 'belt' && a.dir === b.dir;
+    default: {
+      const never: never = a;
+      return never;
+    }
   }
-  return true;
 }
+
+/** Espacement entre boutons et marges latérales de la barre (px CSS) : compacts pour 360 px. */
+const TOOLBAR_GAP_PX = 4;
+const TOOLBAR_SIDE_PADDING_PX = 6;
+const BUTTON_SIDE_PADDING_PX = 6;
 
 const COLOR_BG = 'rgba(20, 22, 27, 0.92)';
 const COLOR_BUTTON = '#2a2e37';
@@ -62,14 +76,14 @@ export function initToolbar(
     bottom: '0',
     zIndex: Z_TOOLBAR,
     display: 'flex',
-    gap: '6px',
+    gap: `${TOOLBAR_GAP_PX}px`,
     alignItems: 'center',
     justifyContent: 'safe center',
     overflowX: 'auto',
     overflowY: 'hidden',
     padding: `${TOOLBAR_PADDING_PX}px`,
-    paddingLeft: `calc(${TOOLBAR_PADDING_PX}px + env(safe-area-inset-left, 0px))`,
-    paddingRight: `calc(${TOOLBAR_PADDING_PX}px + env(safe-area-inset-right, 0px))`,
+    paddingLeft: `calc(${TOOLBAR_SIDE_PADDING_PX}px + env(safe-area-inset-left, 0px))`,
+    paddingRight: `calc(${TOOLBAR_SIDE_PADDING_PX}px + env(safe-area-inset-right, 0px))`,
     paddingBottom: `calc(${TOOLBAR_PADDING_PX}px + env(safe-area-inset-bottom, 0px))`,
     background: COLOR_BG,
     // Défilement horizontal autorisé si beaucoup de machines ; aucun geste
@@ -86,18 +100,24 @@ export function initToolbar(
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
+    // Compact pour tenir à 360 px : les boutons partagent la largeur
+    // (flex 1 1 auto) et un libellé trop long passe sur deux lignes (le
+    // bouton garde sa hauteur de cible tactile) ; défilement horizontal en
+    // dernier recours seulement (beaucoup de machines).
     Object.assign(b.style, {
-      flex: '0 0 auto',
+      flex: '1 1 auto',
       minWidth: `${TOUCH_TARGET_PX}px`,
       minHeight: `${TOUCH_TARGET_PX}px`,
-      padding: '0 12px',
+      padding: `0 ${BUTTON_SIDE_PADDING_PX}px`,
       border: '0',
       borderRadius: '10px',
-      font: '600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      font: '600 14px/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       color: COLOR_TEXT,
       background: COLOR_BUTTON,
       touchAction: 'manipulation',
-      whiteSpace: 'nowrap',
+      whiteSpace: 'normal',
+      overflowWrap: 'normal',
+      textAlign: 'center',
       cursor: 'pointer',
     } satisfies Partial<CSSStyleDeclaration>);
     b.addEventListener('click', onPress);
@@ -110,10 +130,11 @@ export function initToolbar(
     if (sameTool(tool, next)) return;
     tool = next;
     refresh();
-    onToolChange(tool.kind === 'machine' ? { ...tool } : tool);
+    onToolChange({ ...tool });
   };
 
   const blockButton = makeButton('Bloc', () => select({ kind: 'block' }));
+  const beltButton = makeButton('Tapis', () => select({ kind: 'belt', dir }));
 
   const machineButtons: Array<{ id: MachineId; name: string; button: HTMLButtonElement }> = [];
   for (const def of data.machines) {
@@ -126,6 +147,8 @@ export function initToolbar(
     dir = rotateDirection(dir);
     if (tool.kind === 'machine') {
       select({ kind: 'machine', machine: tool.machine, dir });
+    } else if (tool.kind === 'belt') {
+      select({ kind: 'belt', dir });
     } else {
       refresh();
     }
@@ -142,6 +165,9 @@ export function initToolbar(
   function refresh(): void {
     setPressed(blockButton, tool.kind === 'block');
     setPressed(demolishButton, tool.kind === 'demolish');
+    const beltActive = tool.kind === 'belt';
+    setPressed(beltButton, beltActive);
+    beltButton.textContent = beltActive ? `Tapis ${DIRECTION_ARROWS[dir]}` : 'Tapis';
     for (const m of machineButtons) {
       const active = tool.kind === 'machine' && tool.machine === m.id;
       setPressed(m.button, active);
@@ -149,17 +175,17 @@ export function initToolbar(
     }
     const arrow = DIRECTION_ARROWS[dir];
     rotateButton.textContent = `Tourner ${arrow}`;
-    rotateButton.setAttribute('aria-label', `Tourner (sortie vers ${DIRECTION_NAMES[dir]})`);
-    // Tourner ne s'applique qu'à l'outil machine : désactivé visuellement
-    // ailleurs, mais reste pressable pour régler l'orientation à l'avance.
-    rotateButton.style.opacity = tool.kind === 'machine' ? '1' : '0.55';
+    rotateButton.setAttribute('aria-label', `Tourner (sens vers ${DIRECTION_NAMES[dir]})`);
+    // Tourner ne s'applique qu'aux outils machine et Tapis : atténué ailleurs,
+    // mais reste pressable pour régler l'orientation à l'avance.
+    rotateButton.style.opacity = tool.kind === 'machine' || tool.kind === 'belt' ? '1' : '0.55';
   }
 
   refresh();
   host.appendChild(bar);
 
   return {
-    getTool: () => (tool.kind === 'machine' ? { ...tool } : tool),
+    getTool: () => ({ ...tool }),
     destroy: () => {
       for (const { el, fn } of listeners) el.removeEventListener('click', fn);
       listeners.length = 0;

@@ -1,6 +1,6 @@
 /**
  * Racine de composition : branche les domaines, aucune logique de jeu ni de dessin.
- * Possédé par `sauvegarde` (voir docs/handoff/f1.1-gisements-extracteurs.md).
+ * Possédé par `sauvegarde` (voir docs/handoff/f1.2-tapis.md).
  */
 import eras from '../data/eras.json';
 import items from '../data/items.json';
@@ -8,11 +8,14 @@ import resources from '../data/resources.json';
 import machines from '../data/machines.json';
 import machineBalance from '../data/balance/machines.json';
 import worldgen from '../data/balance/worldgen.json';
-import { DEFAULT_WORLD_SEED } from './core/types';
+import beltBalance from '../data/balance/belts.json';
+import { DEFAULT_WORLD_SEED, TICK_MS } from './core/types';
 import type { Command, CommandResult } from './core/types';
 import { initInput } from './input/index';
 import { initRenderer } from './render/index';
 import {
+  BENCH_BELT_PREWARM_TICKS,
+  benchBeltCommands,
   benchExtractorCommands,
   benchPlaceCommands,
   buildGameData,
@@ -45,7 +48,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, resources, machines, machineBalance, worldgen });
+  const data = buildGameData({ eras, items, resources, machines, machineBalance, worldgen, beltBalance });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const world = createWorld(data, { seed });
 
@@ -61,6 +64,7 @@ async function main(): Promise<void> {
     world,
     (camera) => renderer.setCamera(camera),
     (cmd) => runner.enqueue(cmd),
+    (preview) => renderer.setBeltPreview(preview),
   );
   initToolbar(host, data, (tool) => input.setTool(tool));
 
@@ -72,7 +76,13 @@ async function main(): Promise<void> {
   if (benchx > 0) {
     for (const cmd of benchExtractorCommands(world, data, benchx)) runner.enqueue(cmd);
   }
-  if (bench > 0 || benchx > 0 || params.get('debug') === '1') {
+  const benchb = readIntParam(params, 'benchb', 1, 0);
+  if (benchb > 0) {
+    for (const cmd of benchBeltCommands(world, data, benchb)) runner.enqueue(cmd);
+    // Préchauffage par ticks : le 1er applique les commandes, les suivants remplissent les boucles.
+    for (let i = 0; i < BENCH_BELT_PREWARM_TICKS + 1; i++) runner.advance(TICK_MS);
+  }
+  if (bench > 0 || benchx > 0 || benchb > 0 || params.get('debug') === '1') {
     initDebugOverlay(host, world);
   }
 
@@ -80,6 +90,7 @@ async function main(): Promise<void> {
   const frame = (now: number): void => {
     runner.advance(Math.max(0, now - last));
     last = now;
+    renderer.setAlpha(runner.alpha());
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

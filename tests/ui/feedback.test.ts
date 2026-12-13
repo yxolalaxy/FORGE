@@ -16,6 +16,8 @@ const ALL: Record<CommandRejectReason, true> = {
   invalidDirection: true,
   noDeposit: true,
   wrongDeposit: true,
+  emptyPath: true,
+  duplicateCell: true,
 };
 const REASONS = Object.keys(ALL) as CommandRejectReason[];
 
@@ -36,6 +38,11 @@ describe('ui/feedback — refusalMessage', () => {
     expect(refusalMessage('noDeposit')).toMatch(/gisement/i);
     expect(refusalMessage('wrongDeposit')).toMatch(/gisement/i);
     expect(refusalMessage('occupied')).toMatch(/occup/i);
+  });
+
+  it('F1.2 : emptyPath → « Tracé vide », duplicateCell → repasse sur une case', () => {
+    expect(refusalMessage('emptyPath')).toBe('Tracé vide');
+    expect(refusalMessage('duplicateCell')).toMatch(/repasse/i);
   });
 });
 

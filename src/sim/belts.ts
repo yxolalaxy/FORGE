@@ -1,0 +1,405 @@
+/**
+ * FORGE — tapis par segments (F1.2).
+ *
+ * Voir docs/handoff/f1.2-tapis.md (« Segmentation canonique », « Mouvement »,
+ * « Ordre d'un tick ») et la section « Tapis » de src/core/types.ts.
+ *
+ * - N'importe que `../core/types` et `./x` : aucun DOM, horloge, rendu ni JSON.
+ * - Arithmétique entière uniquement.
+ * - `stepBelts` ne parcourt jamais tous les objets d'un segment : une file
+ *   libre ne modifie qu'un écart par tick (O(1) amorti par segment).
+ */
+import {
+  BELT_UNITS_PER_TILE,
+  DIRECTION_DX,
+  DIRECTION_DY,
+  TILE_BELT,
+} from '../core/types';
+import type { BeltSegment, GameData, ItemId, MachineState, WorldState } from '../core/types';
+import { findMachineDef } from './data';
+
+const U = BELT_UNITS_PER_TILE;
+
+// ---------------------------------------------------------------------------
+// Géométrie
+// ---------------------------------------------------------------------------
+
+/** Case de sortie (index) d'une case (x, y) orientée `dir`, ou −1 hors grille / sens invalide. */
+function outTile(width: number, height: number, x: number, y: number, dir: number): number {
+  const dx = DIRECTION_DX[dir as 0];
+  const dy = DIRECTION_DY[dir as 0];
+  if (dx === undefined || dy === undefined) return -1;
+  const nx = x + dx;
+  const ny = y + dy;
+  if (nx < 0 || ny < 0 || nx >= width || ny >= height) return -1;
+  return ny * width + nx;
+}
+
+/** Index de la case de sortie d'une machine, ou −1. */
+export function machineOutputTile(world: Readonly<WorldState>, m: Readonly<MachineState>): number {
+  const { width, height } = world.grid;
+  if (!Number.isInteger(m.x) || !Number.isInteger(m.y)) return -1;
+  if (m.x < 0 || m.y < 0 || m.x >= width || m.y >= height) return -1;
+  return outTile(width, height, m.x, m.y, m.dir);
+}
+
+/** succ(t) de la segmentation canonique, ou −1. Suppose tiles[t] = TILE_BELT. */
+function succOf(world: Readonly<WorldState>, t: number): number {
+  const { width, height } = world.grid;
+  const d = world.beltDirs[t] ?? 0;
+  const x = t % width;
+  const y = (t - x) / width;
+  const o = outTile(width, height, x, y, d);
+  if (o < 0 || world.tiles[o] !== TILE_BELT) return -1;
+  if ((world.beltDirs[o] ?? 0) === (d + 2) % 4) return -1;
+  return o;
+}
+
+/** Topologie d'un segment (sans objets). */
+interface SegmentShape {
+  tiles: number[];
+  next: number;
+}
+
+/**
+ * Segmentation canonique de la géométrie (fonction pure) : segments triés par
+ * tiles[0] croissant, avec `next`.
+ */
+function computeSegmentation(world: Readonly<WorldState>): SegmentShape[] {
+  const { width, height } = world.grid;
+  const n = width * height;
+  const tiles = world.tiles;
+  const succ = new Int32Array(n).fill(-1);
+  // Nombre de fournisseurs tapis / machines de chaque case.
+  const beltFeeders = new Int32Array(n);
+  const machineFeeders = new Int32Array(n);
+  for (let t = 0; t < n; t += 1) {
+    if (tiles[t] !== TILE_BELT) continue;
+    const s = succOf(world, t);
+    succ[t] = s;
+    if (s >= 0) beltFeeders[s] = (beltFeeders[s] ?? 0) + 1;
+  }
+  const machines = world.machines;
+  for (let j = 0; j < machines.length; j += 1) {
+    const m = machines[j];
+    if (m === undefined) continue;
+    const o = machineOutputTile(world, m);
+    if (o >= 0) machineFeeders[o] = (machineFeeders[o] ?? 0) + 1;
+  }
+  const isStart = (t: number): boolean => !(beltFeeders[t] === 1 && machineFeeders[t] === 0);
+
+  const visited = new Uint8Array(n);
+  const shapes: SegmentShape[] = [];
+  // Chaînes ouvertes depuis chaque début, par index croissant.
+  for (let t = 0; t < n; t += 1) {
+    if (tiles[t] !== TILE_BELT || visited[t] === 1 || !isStart(t)) continue;
+    const seg: number[] = [t];
+    visited[t] = 1;
+    let cur = t;
+    for (;;) {
+      const s = succ[cur] ?? -1;
+      if (s < 0 || visited[s] === 1 || isStart(s)) break;
+      seg.push(s);
+      visited[s] = 1;
+      cur = s;
+    }
+    shapes.push({ tiles: seg, next: -1 });
+  }
+  // Cycles purs restants, ouverts à leur plus petite case.
+  for (let t = 0; t < n; t += 1) {
+    if (tiles[t] !== TILE_BELT || visited[t] === 1) continue;
+    const seg: number[] = [t];
+    visited[t] = 1;
+    let cur = t;
+    for (;;) {
+      const s = succ[cur] ?? -1;
+      if (s < 0 || visited[s] === 1) break;
+      seg.push(s);
+      visited[s] = 1;
+      cur = s;
+    }
+    shapes.push({ tiles: seg, next: -1 });
+  }
+  shapes.sort((a, b) => (a.tiles[0] as number) - (b.tiles[0] as number));
+  const segAtStart = new Int32Array(n).fill(-1);
+  for (let k = 0; k < shapes.length; k += 1) segAtStart[(shapes[k] as SegmentShape).tiles[0] as number] = k;
+  for (const sh of shapes) {
+    const head = sh.tiles[sh.tiles.length - 1] as number;
+    const s = succ[head] ?? -1;
+    sh.next = s >= 0 ? (segAtStart[s] ?? -1) : -1;
+  }
+  return shapes;
+}
+
+// ---------------------------------------------------------------------------
+// Recalcul + migration
+// ---------------------------------------------------------------------------
+
+/**
+ * Recalcule `world.belts` = segmentation canonique de la géométrie, et migre
+ * les objets par position absolue (case + décalage dans la case). Les objets
+ * dont la case n'est plus un tapis sont perdus. Déterministe.
+ */
+export function rebuildBelts(world: WorldState): void {
+  const shapes = computeSegmentation(world);
+  const n = world.grid.width * world.grid.height;
+  const segOf = new Int32Array(n).fill(-1);
+  const idxOf = new Int32Array(n);
+  for (let k = 0; k < shapes.length; k += 1) {
+    const ts = (shapes[k] as SegmentShape).tiles;
+    for (let c = 0; c < ts.length; c += 1) {
+      segOf[ts[c] as number] = k;
+      idxOf[ts[c] as number] = c;
+    }
+  }
+  // Objets migrés par nouveau segment : positions et objets, dans l'ordre
+  // (ancien segment, ancien index).
+  const pos: number[][] = shapes.map(() => []);
+  const its: ItemId[][] = shapes.map(() => []);
+  for (const old of world.belts) {
+    const L = old.tiles.length;
+    let p = L * U;
+    for (let k = 0; k < old.items.length; k += 1) {
+      p -= old.gaps[k] ?? 0;
+      let c = Math.floor(p / U);
+      if (c > L - 1) c = L - 1;
+      if (c < 0) c = 0;
+      const o = p - c * U;
+      const tile = old.tiles[c] as number;
+      if (world.tiles[tile] !== TILE_BELT) continue;
+      const s = segOf[tile] ?? -1;
+      if (s < 0) continue;
+      (pos[s] as number[]).push((idxOf[tile] ?? 0) * U + o);
+      (its[s] as ItemId[]).push(old.items[k] as ItemId);
+    }
+  }
+  const belts: BeltSegment[] = [];
+  for (let s = 0; s < shapes.length; s += 1) {
+    const sh = shapes[s] as SegmentShape;
+    const len = sh.tiles.length * U;
+    const ps = pos[s] as number[];
+    const is = its[s] as ItemId[];
+    const order = ps.map((_, i) => i);
+    order.sort((a, b) => (ps[b] as number) - (ps[a] as number) || a - b); // p décroissant, stable
+    const items: ItemId[] = [];
+    const gaps: number[] = [];
+    let prev = len;
+    for (const i of order) {
+      const p = ps[i] as number;
+      gaps.push(prev - p);
+      items.push(is[i] as ItemId);
+      prev = p;
+    }
+    belts.push({ tiles: sh.tiles, next: sh.next, items, gaps, tailGap: prev });
+  }
+  world.belts = belts;
+}
+
+// ---------------------------------------------------------------------------
+// Recherche
+// ---------------------------------------------------------------------------
+
+/** Index du segment dont tiles[0] = tile (dichotomie sur `belts` trié), ou −1. */
+export function findSegmentStartingAt(world: Readonly<WorldState>, tile: number): number {
+  const belts = world.belts;
+  let lo = 0;
+  let hi = belts.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const t0 = (belts[mid] as BeltSegment).tiles[0] as number;
+    if (t0 === tile) return mid;
+    if (t0 < tile) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
+// ---------------------------------------------------------------------------
+// Pas de simulation
+// ---------------------------------------------------------------------------
+
+/**
+ * Cache accélérateur HORS monde : pour chaque segment, borne c ≥ 1 telle que
+ * tous les objets d'index 1 ≤ j < c sont compressés (gaps[j] ≤ spacing).
+ * Ces objets sont des no-op pour l'algorithme de mouvement, donc les sauter
+ * ne change pas le résultat. Un segment absent (monde cloné, recalculé)
+ * repart de 1. Invalidé si `spacing` change.
+ */
+let mobileCache = new WeakMap<BeltSegment, number>();
+let cacheSpacing = -1;
+
+/** Pousse un objet en queue du segment (si tailGap ≥ spacing, vérifié par l'appelant). */
+function pushTail(seg: BeltSegment, item: ItemId): void {
+  seg.items.push(item);
+  seg.gaps.push(seg.tailGap);
+  seg.tailGap = 0;
+}
+
+/**
+ * Phases 2 à 4 d'un tick : mouvement de chaque segment, transferts de tête,
+ * sorties des machines. Ne touche ni `tiles`, ni `next`, ni `revision`.
+ */
+export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
+  const belts = world.belts;
+  const nb = belts.length;
+  if (nb === 0) return; // aucun tapis : ni mouvement, ni transfert, ni sortie de machine
+  const { speed, spacing } = data.balance.belts;
+  if (spacing !== cacheSpacing) {
+    mobileCache = new WeakMap();
+    cacheSpacing = spacing;
+  }
+
+  // Phase 2 : mouvement.
+  for (let s = 0; s < nb; s += 1) {
+    const seg = belts[s] as BeltSegment;
+    const gaps = seg.gaps;
+    const n = gaps.length;
+    if (n === 0) continue;
+    let budget = speed;
+    let k = 0;
+    // Tête (min 0).
+    const g0 = gaps[0] as number;
+    if (g0 > 0) {
+      const m = g0 < budget ? g0 : budget;
+      gaps[0] = g0 - m;
+      seg.tailGap += m;
+      budget -= m;
+      if (g0 - m === 0) k = 1;
+    } else {
+      k = 1;
+    }
+    if (k === 1) {
+      const c = mobileCache.get(seg);
+      if (c !== undefined && c > 1) k = c;
+      while (budget > 0 && k < n) {
+        const g = gaps[k] as number;
+        const slack = g - spacing;
+        if (slack <= 0) {
+          k += 1;
+          continue;
+        }
+        const m = slack < budget ? slack : budget;
+        gaps[k] = g - m;
+        seg.tailGap += m;
+        budget -= m;
+        if (m === slack) k += 1;
+      }
+      mobileCache.set(seg, k);
+    }
+  }
+
+  // Phase 3 : transferts de tête.
+  for (let s = 0; s < nb; s += 1) {
+    const seg = belts[s] as BeltSegment;
+    if (seg.items.length === 0 || seg.gaps[0] !== 0 || seg.next < 0) continue;
+    const dst = belts[seg.next];
+    if (dst === undefined || dst.tailGap < spacing) continue;
+    const item = seg.items.shift() as ItemId;
+    seg.gaps.shift();
+    const c = mobileCache.get(seg);
+    if (c !== undefined) mobileCache.set(seg, c > 2 ? c - 1 : 1);
+    pushTail(dst, item);
+  }
+
+  // Phase 4 : sorties des machines.
+  const machines = world.machines;
+  for (let j = 0; j < machines.length; j += 1) {
+    const m = machines[j];
+    if (m === undefined) continue;
+    const buf = m.buffer;
+    const top = buf[0];
+    if (top === undefined) continue;
+    const o = machineOutputTile(world, m);
+    if (o < 0 || world.tiles[o] !== TILE_BELT) continue;
+    if (findMachineDef(data, m.machine) === undefined) continue;
+    const s = findSegmentStartingAt(world, o);
+    if (s < 0) continue;
+    const seg = belts[s] as BeltSegment;
+    if (seg.tailGap < spacing) continue;
+    pushTail(seg, top.item);
+    top.count -= 1;
+    if (top.count <= 0) buf.shift();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Invariants
+// ---------------------------------------------------------------------------
+
+/**
+ * Vérifie les invariants des tapis ; renvoie la liste des violations ([] si OK).
+ * Fonction pure, utilisée par les tests.
+ */
+export function checkBelts(world: Readonly<WorldState>): string[] {
+  const errs: string[] = [];
+  const { width, height } = world.grid;
+  const n = width * height;
+  if (!Array.isArray(world.beltDirs) || world.beltDirs.length !== n) {
+    errs.push(`beltDirs : longueur ${String(world.beltDirs?.length)} au lieu de ${n}`);
+    return errs;
+  }
+  if (!Array.isArray(world.belts)) {
+    errs.push('belts : doit être un tableau');
+    return errs;
+  }
+  for (let i = 0; i < n; i += 1) {
+    const d = world.beltDirs[i];
+    if (world.tiles[i] === TILE_BELT) {
+      if (d !== 0 && d !== 1 && d !== 2 && d !== 3) errs.push(`beltDirs[${i}] = ${String(d)} sur un tapis`);
+    } else if (d !== 0) {
+      errs.push(`beltDirs[${i}] = ${String(d)} hors tapis (attendu 0)`);
+    }
+  }
+  if (errs.length > 0) return errs;
+
+  const seen = new Uint8Array(n);
+  let prevStart = -1;
+  world.belts.forEach((seg, s) => {
+    const L = seg.tiles.length;
+    if (L === 0) {
+      errs.push(`belts[${s}] : aucune case`);
+      return;
+    }
+    const t0 = seg.tiles[0] as number;
+    if (!(t0 > prevStart)) errs.push(`belts[${s}] : non trié strictement par tiles[0]`);
+    prevStart = t0;
+    for (const t of seg.tiles) {
+      if (!Number.isInteger(t) || t < 0 || t >= n || world.tiles[t] !== TILE_BELT) {
+        errs.push(`belts[${s}] : case ${t} n'est pas un tapis`);
+        continue;
+      }
+      if (seen[t] === 1) errs.push(`belts[${s}] : case ${t} dans plusieurs segments`);
+      seen[t] = 1;
+    }
+    if (seg.items.length !== seg.gaps.length) {
+      errs.push(`belts[${s}] : items.length ${seg.items.length} ≠ gaps.length ${seg.gaps.length}`);
+    }
+    let sum = 0;
+    seg.gaps.forEach((g, k) => {
+      if (!Number.isInteger(g) || g < 0) errs.push(`belts[${s}].gaps[${k}] = ${g} (entier ≥ 0 attendu)`);
+      sum += g;
+    });
+    if (!Number.isInteger(seg.tailGap) || seg.tailGap < 0) {
+      errs.push(`belts[${s}].tailGap = ${seg.tailGap} (entier ≥ 0 attendu)`);
+    }
+    if (sum + seg.tailGap !== L * U) {
+      errs.push(`belts[${s}] : Σ gaps + tailGap = ${sum + seg.tailGap} ≠ ${L * U}`);
+    }
+  });
+  for (let i = 0; i < n; i += 1) {
+    if (world.tiles[i] === TILE_BELT && seen[i] !== 1) errs.push(`case ${i} : tapis hors de tout segment`);
+  }
+
+  const canon = computeSegmentation(world);
+  if (canon.length !== world.belts.length) {
+    errs.push(`belts : ${world.belts.length} segments au lieu de ${canon.length} (canonique)`);
+  } else {
+    canon.forEach((c, s) => {
+      const seg = world.belts[s] as BeltSegment;
+      const same = c.tiles.length === seg.tiles.length && c.tiles.every((t, k) => seg.tiles[k] === t);
+      if (!same) errs.push(`belts[${s}].tiles ≠ segmentation canonique [${c.tiles.join(',')}]`);
+      if (seg.next !== c.next) errs.push(`belts[${s}].next = ${seg.next} au lieu de ${c.next}`);
+    });
+  }
+  return errs;
+}

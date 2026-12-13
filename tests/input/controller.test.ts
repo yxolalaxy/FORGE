@@ -8,10 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CAMERA_MAX_ZOOM,
   CAMERA_MIN_ZOOM,
+  TILE_BELT,
   TILE_BLOCK,
   TILE_EMPTY,
   TILE_MACHINE,
   TILE_SIZE,
+  type BeltPreview,
   type BuildTool,
   type Camera,
   type Command,
@@ -181,15 +183,30 @@ describe('input/index — initInput (doublures DOM)', () => {
     expect(canvas.captured.size).toBe(0);
   });
 
-  it('souris : bouton principal = pan, clic droit ignoré', () => {
+  it('souris : bouton principal = pan ; clic droit glissé = pan aussi (F1.2)', () => {
     const h = start();
     const c0 = h.getCamera();
     pointer('pointerdown', 7, 400, 300, { pointerType: 'mouse', button: 2 });
     pointer('pointermove', 7, 500, 300, { pointerType: 'mouse', button: 2 });
-    expect(h.getCamera()).toEqual(c0);
+    expect(h.getCamera().x).toBeCloseTo(c0.x - 100 / c0.zoom, 9);
+    pointer('pointerup', 7, 500, 300, { pointerType: 'mouse', button: 2 });
+    const c1 = h.getCamera();
     pointer('pointerdown', 8, 400, 300, { pointerType: 'mouse', button: 0 });
     pointer('pointermove', 8, 410, 300, { pointerType: 'mouse', button: 0 });
-    expect(h.getCamera().x).toBeCloseTo(c0.x - 10 / c0.zoom, 9);
+    expect(h.getCamera().x).toBeCloseTo(c1.x - 10 / c1.zoom, 9);
+  });
+
+  it('souris : bouton du milieu glissé = pan ; menu contextuel bloqué', () => {
+    const h = start();
+    const c0 = h.getCamera();
+    pointer('pointerdown', 9, 400, 300, { pointerType: 'mouse', button: 1 });
+    pointer('pointermove', 9, 400, 340, { pointerType: 'mouse', button: 1 });
+    expect(h.getCamera().y).toBeCloseTo(c0.y - 40 / c0.zoom, 9);
+    pointer('pointerup', 9, 400, 340, { pointerType: 'mouse', button: 1 });
+    let prevented = false;
+    canvas.fire('contextmenu', { preventDefault: () => (prevented = true) });
+    expect(prevented).toBe(true);
+    expect(commands).toEqual([]);
   });
 
   it('pincement à deux doigts : zoom centré sur le milieu des doigts', () => {
@@ -609,5 +626,307 @@ describe('input/index — setTool appliqué au tap', () => {
       tapTile(h, t.x, t.y);
     }
     expect(JSON.stringify(world)).toBe(snapshot);
+  });
+});
+
+describe('input/index — outil Tapis (F1.2)', () => {
+  let previews: Array<BeltPreview | null>;
+
+  function startBelt(dir: 0 | 1 | 2 | 3 = 1): InputHandle {
+    previews = [];
+    handle = initInput(
+      canvas as unknown as HTMLCanvasElement,
+      world,
+      () => {},
+      (cmd) => commands.push(cmd),
+      (p) => previews.push(p === null ? null : JSON.parse(JSON.stringify(p))),
+    );
+    handle.setTool({ kind: 'belt', dir });
+    return handle;
+  }
+
+  /** Centre écran de la tuile (tx, ty). */
+  function at(h: InputHandle, tx: number, ty: number): [number, number] {
+    const cam = h.getCamera();
+    return [
+      ((tx + 0.5) * TILE_SIZE - cam.x) * cam.zoom + VP.width / 2,
+      ((ty + 0.5) * TILE_SIZE - cam.y) * cam.zoom + VP.height / 2,
+    ];
+  }
+
+  function center(h: InputHandle): { x: number; y: number } {
+    const t = screenToTile(h.getCamera(), VP, { x: 400, y: 300 }, world.grid);
+    if (!t) throw new Error('centre hors grille');
+    return t;
+  }
+
+  function tapAt(h: InputHandle, tx: number, ty: number, id = 1): void {
+    const [sx, sy] = at(h, tx, ty);
+    pointer('pointerdown', id, sx, sy);
+    pointer('pointerup', id, sx, sy);
+  }
+
+  /** Glisse un doigt de tuile en tuile (centres), sans relâcher. */
+  function dragThrough(h: InputHandle, tiles: Array<[number, number]>, id = 1, extra: object = {}): void {
+    const [x0, y0] = at(h, tiles[0]![0], tiles[0]![1]);
+    pointer('pointerdown', id, x0, y0, extra);
+    for (const [tx, ty] of tiles.slice(1)) {
+      const [sx, sy] = at(h, tx, ty);
+      pointer('pointermove', id, sx, sy, extra);
+    }
+  }
+
+  function release(h: InputHandle, tx: number, ty: number, id = 1, extra: object = {}): void {
+    const [sx, sy] = at(h, tx, ty);
+    pointer('pointerup', id, sx, sy, extra);
+  }
+
+  it('tap sur case vide → placeBelts d’une case avec le sens de l’outil', () => {
+    const h = startBelt(2);
+    const t = center(h);
+    tapAt(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 2 }] }]);
+  });
+
+  it('tap sur un tapis → rotation horaire d’un quart (lit world.beltDirs)', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    world.tiles[t.y * 64 + t.x] = TILE_BELT;
+    world.beltDirs[t.y * 64 + t.x] = 3;
+    tapAt(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 0 }] }]);
+  });
+
+  it('tap sur un bloc ou une machine → rien', () => {
+    const h = startBelt();
+    const t = center(h);
+    world.tiles[t.y * 64 + t.x] = TILE_BLOCK;
+    world.tiles[t.y * 64 + t.x + 1] = TILE_MACHINE;
+    tapAt(h, t.x, t.y);
+    tapAt(h, t.x + 1, t.y);
+    expect(commands).toEqual([]);
+  });
+
+  it('glissé → UNE seule commande placeBelts au relâcher, cases et sens du tracé (coin), caméra immobile', () => {
+    const h = startBelt(0);
+    const t = center(h);
+    const cam0 = h.getCamera();
+    dragThrough(h, [[t.x, t.y], [t.x + 1, t.y], [t.x + 2, t.y], [t.x + 2, t.y + 1], [t.x + 2, t.y + 2]]);
+    expect(commands).toEqual([]); // rien avant le relâcher
+    release(h, t.x + 2, t.y + 2);
+    expect(commands).toEqual([
+      {
+        type: 'placeBelts',
+        cells: [
+          { x: t.x, y: t.y, dir: 1 },
+          { x: t.x + 1, y: t.y, dir: 1 },
+          { x: t.x + 2, y: t.y, dir: 2 },
+          { x: t.x + 2, y: t.y + 1, dir: 2 },
+          { x: t.x + 2, y: t.y + 2, dir: 2 },
+        ],
+      },
+    ]);
+    expect(h.getCamera()).toEqual(cam0);
+    flushFrames();
+    expect(h.getCamera()).toEqual(cam0);
+  });
+
+  it('aperçu : envoyé à chaque changement de tracé (pas à chaque pointermove), null au relâcher', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    const [x0, y0] = at(h, t.x, t.y);
+    pointer('pointerdown', 1, x0, y0);
+    const [x1, y1] = at(h, t.x + 1, t.y);
+    pointer('pointermove', 1, x1, y1);
+    const n = previews.length;
+    expect(n).toBeGreaterThanOrEqual(1);
+    expect(previews.at(-1)).toEqual({
+      cells: [
+        { x: t.x, y: t.y, dir: 1 },
+        { x: t.x + 1, y: t.y, dir: 1 },
+      ],
+      blocked: null,
+    });
+    // petits mouvements dans la même case : aucun nouvel aperçu
+    pointer('pointermove', 1, x1 + 1, y1);
+    pointer('pointermove', 1, x1 - 1, y1 + 1);
+    pointer('pointermove', 1, x1, y1);
+    expect(previews.length).toBe(n);
+    pointer('pointerup', 1, x1, y1);
+    expect(previews.at(-1)).toBeNull();
+    expect(commands).toHaveLength(1);
+  });
+
+  it('glissé à travers un bloc : tracé tronqué avant, aperçu avec blocked rouge', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    world.tiles[t.y * 64 + t.x + 2] = TILE_BLOCK;
+    dragThrough(h, [[t.x, t.y], [t.x + 1, t.y], [t.x + 2, t.y], [t.x + 3, t.y]]);
+    expect(previews.at(-1)?.blocked).toEqual({ x: t.x + 2, y: t.y });
+    release(h, t.x + 3, t.y);
+    expect(commands).toEqual([
+      { type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 1 }, { x: t.x + 1, y: t.y, dir: 1 }] },
+    ]);
+  });
+
+  it('deux doigts pendant un tracé : tracé annulé (aperçu null, aucune commande) puis pan/zoom', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    dragThrough(h, [[t.x, t.y], [t.x + 1, t.y], [t.x + 2, t.y]]);
+    expect(previews.length).toBeGreaterThan(0);
+    const z0 = h.getCamera().zoom;
+    const [ax, ay] = at(h, t.x + 2, t.y);
+    pointer('pointerdown', 2, ax + 100, ay);
+    expect(previews.at(-1)).toBeNull();
+    pointer('pointermove', 2, ax + 200, ay); // écart ×2 environ
+    expect(h.getCamera().zoom).toBeGreaterThan(z0);
+    pointer('pointerup', 2, ax + 200, ay);
+    pointer('pointermove', 1, ax + 50, ay + 50);
+    pointer('pointerup', 1, ax + 50, ay + 50);
+    expect(commands).toEqual([]);
+  });
+
+  it('pointercancel pendant un tracé : aucune commande, aperçu effacé', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    dragThrough(h, [[t.x, t.y], [t.x + 1, t.y], [t.x + 2, t.y]]);
+    const [sx, sy] = at(h, t.x + 2, t.y);
+    pointer('pointercancel', 1, sx, sy);
+    expect(commands).toEqual([]);
+    expect(previews.at(-1)).toBeNull();
+  });
+
+  it('glissé commencé sur un obstacle : ni tracé, ni pan, ni commande', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    world.tiles[t.y * 64 + t.x] = TILE_BLOCK;
+    const cam0 = h.getCamera();
+    dragThrough(h, [[t.x, t.y], [t.x + 1, t.y], [t.x + 3, t.y]]);
+    release(h, t.x + 3, t.y);
+    expect(commands).toEqual([]);
+    expect(h.getCamera()).toEqual(cam0);
+    expect(previews.filter((p) => p !== null)).toEqual([]);
+  });
+
+  it('souris : gauche glissé = tracé ; droit glissé = pan (pas de tracé)', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    const mouseL = { pointerType: 'mouse', button: 0 };
+    dragThrough(h, [[t.x, t.y], [t.x + 1, t.y], [t.x + 2, t.y]], 5, mouseL);
+    release(h, t.x + 2, t.y, 5, mouseL);
+    expect(commands).toHaveLength(1);
+    expect(commands[0]?.type).toBe('placeBelts');
+    const cam0 = h.getCamera();
+    const mouseR = { pointerType: 'mouse', button: 2 };
+    dragThrough(h, [[t.x, t.y], [t.x + 3, t.y]], 6, mouseR);
+    release(h, t.x + 3, t.y, 6, mouseR);
+    expect(commands).toHaveLength(1);
+    expect(h.getCamera().x).toBeLessThan(cam0.x);
+  });
+
+  it('autres outils : le glissé à un doigt reste un pan (F0.2)', () => {
+    const h = startBelt(1);
+    h.setTool({ kind: 'block' });
+    const t = center(h);
+    const cam0 = h.getCamera();
+    dragThrough(h, [[t.x, t.y], [t.x + 3, t.y]]);
+    release(h, t.x + 3, t.y);
+    expect(commands).toEqual([]);
+    expect(h.getCamera().x).toBeLessThan(cam0.x);
+    expect(previews).toEqual([]);
+  });
+
+  it('glissé resté dans la case de départ au-delà du seuil : même effet qu’un tap', () => {
+    const h = startBelt(3);
+    wheel(400, 300, -1e6);
+    wheel(400, 300, -1e6); // zoom ×4 : une tuile fait plus de 30 px à l'écran
+    expect(TILE_SIZE * h.getCamera().zoom).toBeGreaterThan(30);
+    const t = center(h);
+    const [sx, sy] = at(h, t.x, t.y);
+    pointer('pointerdown', 1, sx - 7, sy);
+    pointer('pointermove', 1, sx + 7, sy); // 14 px > TAP_SLOP_PX (8) mais même case
+    pointer('pointerup', 1, sx + 7, sy);
+    expect(commands).toEqual([{ type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 3 }] }]);
+  });
+
+  /** Glissé de ±7 px dans la case (x, y), zoom ×4 ; renvoie le dernier aperçu non nul. */
+  function wiggleInTile(h: InputHandle, x: number, y: number): BeltPreview | null {
+    const [sx, sy] = at(h, x, y);
+    pointer('pointerdown', 1, sx - 7, sy);
+    pointer('pointermove', 1, sx + 7, sy);
+    const last = [...previews].reverse().find((p) => p !== null) ?? null;
+    pointer('pointerup', 1, sx + 7, sy);
+    return last;
+  }
+
+  it('glissé d’une case sur un tapis existant : l’aperçu montre la rotation, = commande envoyée', () => {
+    const h = startBelt(1);
+    wheel(400, 300, -1e6);
+    wheel(400, 300, -1e6);
+    const t = center(h);
+    world.tiles[t.y * 64 + t.x] = TILE_BELT;
+    world.beltDirs[t.y * 64 + t.x] = 2;
+    const shown = wiggleInTile(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 3 }] }]);
+    expect(shown).toEqual({ cells: [{ x: t.x, y: t.y, dir: 3 }], blocked: null });
+    expect(previews.at(-1)).toBeNull();
+  });
+
+  it('glissé d’une case sur une case vide : aperçu = sens de l’outil = commande', () => {
+    const h = startBelt(0);
+    wheel(400, 300, -1e6);
+    wheel(400, 300, -1e6);
+    const t = center(h);
+    const shown = wiggleInTile(h, t.x, t.y);
+    expect(commands).toEqual([{ type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 0 }] }]);
+    expect(shown?.cells).toEqual((commands[0] as { cells: unknown }).cells);
+  });
+
+  it('aller puis retour sur la case de départ (tapis) : dernier aperçu = commande (rotation)', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    world.tiles[t.y * 64 + t.x] = TILE_BELT;
+    world.beltDirs[t.y * 64 + t.x] = 0;
+    dragThrough(h, [[t.x, t.y], [t.x + 1, t.y], [t.x + 2, t.y], [t.x, t.y]]);
+    const shown = [...previews].reverse().find((p) => p !== null);
+    release(h, t.x, t.y);
+    expect(commands).toHaveLength(1);
+    expect(shown?.cells).toEqual((commands[0] as { cells: unknown }).cells);
+    expect(commands[0]).toEqual({ type: 'placeBelts', cells: [{ x: t.x, y: t.y, dir: 1 }] });
+  });
+
+  it('pour tout glissé, le dernier aperçu = les cases de la commande (tracés variés)', () => {
+    const h = startBelt(2);
+    const t = center(h);
+    world.tiles[t.y * 64 + t.x + 3] = TILE_BLOCK;
+    world.tiles[(t.y + 1) * 64 + t.x] = TILE_BELT;
+    world.beltDirs[(t.y + 1) * 64 + t.x] = 1;
+    const routes: Array<Array<[number, number]>> = [
+      [[t.x, t.y], [t.x + 5, t.y]],
+      [[t.x, t.y + 1], [t.x + 2, t.y + 3], [t.x + 1, t.y + 3]],
+      [[t.x - 2, t.y - 2], [t.x - 2, t.y + 2], [t.x - 4, t.y + 2]],
+      [[t.x, t.y + 1], [t.x, t.y + 2], [t.x, t.y + 1]],
+    ];
+    for (const r of routes) {
+      previews.length = 0;
+      commands.length = 0;
+      dragThrough(h, r);
+      const shown = [...previews].reverse().find((p) => p !== null);
+      const last = r.at(-1)!;
+      release(h, last[0], last[1]);
+      expect(commands).toHaveLength(1);
+      expect(shown?.cells).toEqual((commands[0] as { cells: unknown }).cells);
+    }
+  });
+
+  it('les tracés ne modifient jamais le monde', () => {
+    const h = startBelt(1);
+    const t = center(h);
+    const snap = JSON.stringify(world);
+    dragThrough(h, [[t.x, t.y], [t.x + 4, t.y + 2]]);
+    release(h, t.x + 4, t.y + 2);
+    tapAt(h, t.x, t.y);
+    expect(commands.length).toBe(2);
+    expect(JSON.stringify(world)).toBe(snap);
   });
 });

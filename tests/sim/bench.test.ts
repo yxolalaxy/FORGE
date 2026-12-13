@@ -5,20 +5,26 @@ import resources from '../../data/resources.json';
 import machines from '../../data/machines.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
-import { DEPOSIT_NONE, TILE_EMPTY, TILE_MACHINE } from '../../src/core/types';
+import beltBalance from '../../data/balance/belts.json';
+import { DEPOSIT_NONE, TICK_MS, TILE_BELT, TILE_EMPTY, TILE_MACHINE } from '../../src/core/types';
 import type { Command, GameData, GameDataFiles, WorldState } from '../../src/core/types';
 import {
   applyCommand as apply,
+  BENCH_BELT_PREWARM_TICKS,
+  benchBeltCommands,
   benchExtractorCommands,
   benchPlaceCommands,
   buildGameData,
+  checkBelts,
+  createSimRunner,
   createWorld as create,
+  step,
 } from '../../src/sim/index';
 import { clone, DATA, fixtureData, handWorld, MACHINE } from '../fixtures/gameData';
 
 const createWorld = () => create(DATA);
 const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
-const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, machineBalance, worldgen }) as GameDataFiles);
+const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, machineBalance, worldgen, beltBalance }) as GameDataFiles);
 
 const G = { width: 64, height: 64 };
 
@@ -158,5 +164,84 @@ describe('sim/bench — benchExtractorCommands', () => {
     expect(cmds.length).toBeGreaterThan(0);
     for (const c of cmds) expect(apply(w, c, data).ok).toBe(true);
     expect(w.tiles.filter((t) => t !== TILE_EMPTY)).toHaveLength(cmds.length);
+  });
+});
+
+describe('sim/bench — benchBeltCommands (?benchb=N)', () => {
+  it('16 boucles, vraies données, graine par défaut : une placeBelts par boucle, toutes acceptées', () => {
+    const w = create(REAL);
+    const before = clone(w);
+    const cmds = benchBeltCommands(w, REAL, 16);
+    expect(w).toStrictEqual(before); // ne touche pas le monde fourni
+    const belts = cmds.filter((c) => c.type === 'placeBelts');
+    expect(belts).toHaveLength(16);
+    // placeBelts d'abord, puis extracteurs
+    expect(cmds.slice(0, 16).every((c) => c.type === 'placeBelts')).toBe(true);
+    expect(cmds.slice(16).every((c) => c.type === 'placeMachine' && c.dir === 0)).toBe(true);
+    for (const c of belts) expect(c.type === 'placeBelts' && c.cells.length).toBe(2 * 64 + 2);
+    for (const c of cmds) expect(apply(w, c, REAL)).toEqual({ ok: true });
+    expect(w.tiles.filter((t) => t === TILE_BELT)).toHaveLength(16 * (2 * 64 + 2));
+    expect(w.machines.length).toBe(cmds.length - 16);
+    expect(w.machines.length).toBeGreaterThan(0);
+    expect(checkBelts(w)).toEqual([]);
+  });
+
+  it('boucle j : cycle de 2w + 2 cases, chaque case pointe vers la suivante', () => {
+    const w = create(REAL);
+    const [first] = benchBeltCommands(w, REAL, 1);
+    expect(first?.type).toBe('placeBelts');
+    if (first?.type !== 'placeBelts') return;
+    const cells = first.cells;
+    const DX = [0, 1, 0, -1];
+    const DY = [-1, 0, 1, 0];
+    for (let i = 0; i < cells.length; i++) {
+      const a = cells[i]!;
+      const b = cells[(i + 1) % cells.length]!;
+      expect([a.x + DX[a.dir]!, a.y + DY[a.dir]!]).toEqual([b.x, b.y]);
+      expect(a.y).toBeGreaterThanOrEqual(0);
+      expect(a.y).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it(`après BENCH_BELT_PREWARM_TICKS (${BENCH_BELT_PREWARM_TICKS}) via le runner : ≥ 4 000 objets, checkBelts vide`, () => {
+    const w = create(REAL);
+    const runner = createSimRunner(w, REAL);
+    for (const c of benchBeltCommands(w, REAL, 16)) runner.enqueue(c);
+    for (let i = 0; i < BENCH_BELT_PREWARM_TICKS + 1; i++) runner.advance(TICK_MS);
+    expect(w.tick).toBe(BENCH_BELT_PREWARM_TICKS + 1);
+    const count = w.belts.reduce((n, s) => n + s.items.length, 0);
+    expect(count).toBeGreaterThanOrEqual(4000);
+    expect(checkBelts(w)).toEqual([]);
+    // la plupart des objets encore en mouvement : au moins un segment a de la place en queue
+    const capacity = w.belts.reduce((n, s) => n + Math.floor((s.tiles.length * 120) / REAL.balance.belts.spacing), 0);
+    expect(count).toBeLessThan(capacity);
+
+    // mesure informative (non bloquante) du coût d'un tick
+    const t0 = performance.now();
+    for (let i = 0; i < 100; i++) step(w, REAL);
+    const ms = (performance.now() - t0) / 100;
+    expect(Number.isFinite(ms)).toBe(true);
+    if (ms > 2) console.warn(`[info] step benchb=16 : ${ms.toFixed(3)} ms/tick`);
+  });
+
+  it('au plus floor(height / 4) boucles ; rings ≤ 0, NaN → []', () => {
+    const w = create(REAL);
+    expect(benchBeltCommands(w, REAL, 100).filter((c) => c.type === 'placeBelts')).toHaveLength(16);
+    expect(benchBeltCommands(w, REAL, 0)).toEqual([]);
+    expect(benchBeltCommands(w, REAL, -2)).toEqual([]);
+    expect(benchBeltCommands(w, REAL, NaN)).toEqual([]);
+    const small = create(REAL, { size: { width: 10, height: 9 } });
+    expect(benchBeltCommands(small, REAL, 16).filter((c) => c.type === 'placeBelts')).toHaveLength(2);
+  });
+
+  it('déterministe ; boucle sur case occupée omise (fixture)', () => {
+    const w = create(REAL, { seed: 5 });
+    expect(benchBeltCommands(w, REAL, 16)).toEqual(benchBeltCommands(w, REAL, 16));
+    const v = handWorld({ width: 8, height: 8 });
+    apply(v, { type: 'placeTile', x: 3, y: 0 }, DATA);
+    const cmds = benchBeltCommands(v, DATA, 2);
+    expect(cmds).toHaveLength(1);
+    for (const c of cmds) expect(apply(v, c, DATA)).toEqual({ ok: true });
+    expect(checkBelts(v)).toEqual([]);
   });
 });
