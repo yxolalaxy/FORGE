@@ -116,8 +116,10 @@ export function initResearchPanel(
     banner.textContent = text;
     banner.style.visibility = text === '' ? 'hidden' : 'visible';
     if (done === shownDone) return;
+    // Partie chargée déjà terminée (F1.5) : pas de nouvel écran de fin.
+    const justFinished = shownDone >= 0 && data.research.length > 0 && done >= data.research.length;
     shownDone = done;
-    if (data.research.length > 0 && done >= data.research.length) end.style.display = 'block';
+    if (justFinished) end.style.display = 'block';
     onDoneChange(done);
   };
   update();

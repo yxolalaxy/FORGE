@@ -930,3 +930,28 @@ describe('input/index — outil Tapis (F1.2)', () => {
     expect(JSON.stringify(world)).toBe(snap);
   });
 });
+
+describe('input/index — caméra restaurée (F1.5)', () => {
+  it('reprend la caméra sauvegardée et ne la recentre pas au redimensionnement', () => {
+    vi.stubGlobal('document', new FakeTarget());
+    vi.stubGlobal('window', new FakeTarget());
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => (cb(), 0));
+    const saved = { x: 100, y: 120, zoom: 1 };
+    const seen: Camera[] = [];
+    const target = new FakeCanvas();
+    const h = initInput(
+      target as unknown as HTMLCanvasElement,
+      handWorld({ width: 64, height: 64 }),
+      (c) => seen.push(c),
+      () => {},
+      undefined,
+      saved,
+    );
+    expect(seen).toEqual([saved]);
+    target.clientWidth = 400;
+    (window as unknown as FakeTarget).fire('resize', {});
+    expect(h.getCamera()).toEqual(saved);
+    h.destroy();
+    vi.unstubAllGlobals();
+  });
+});

@@ -113,6 +113,8 @@ export function initInput(
   onCameraChange: (camera: Camera) => void,
   onCommand: (cmd: Command) => void,
   onPreview?: (preview: BeltPreview | null) => void,
+  /** Caméra restaurée d'une sauvegarde (F1.5), bornée à la grille ; sinon vue centrée. */
+  initialCamera: Readonly<Camera> | null = null,
 ): InputHandle {
   const grid = world.grid;
 
@@ -122,9 +124,9 @@ export function initInput(
   });
 
   let viewport = readViewport();
-  let camera = centerCamera(grid, viewport);
+  let camera = initialCamera ? clampCamera(initialCamera, grid) : centerCamera(grid, viewport);
   /** Tant que le joueur n'a pas bougé la caméra, un redimensionnement recentre. */
-  let userMoved = false;
+  let userMoved = initialCamera !== null;
 
   // --- Notification regroupée par image -----------------------------------
   let rafId = 0;
@@ -455,7 +457,7 @@ export function initInput(
     // Le point monde au centre reste au centre ; on recentre si le joueur
     // n'a encore rien bougé ou si la taille initiale était nulle.
     setCamera(
-      !userMoved || wasEmpty ? centerCamera(grid, viewport) : clampCamera(camera, grid),
+      !userMoved || (wasEmpty && !initialCamera) ? centerCamera(grid, viewport) : clampCamera(camera, grid),
     );
     resetPinch();
   };

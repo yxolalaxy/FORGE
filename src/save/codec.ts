@@ -1,0 +1,86 @@
+/**
+ * Format de sauvegarde (F1.5) : encodage et validation, fonctions pures.
+ * Un contenu illisible donne null, jamais une exception ni un monde bancal.
+ * Les identifiants inconnus des données actuelles (machine, objet, recette)
+ * sont acceptés : la simulation les ignore.
+ */
+import { SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
+import type { Camera, SaveFile, WorldState } from '../core/types';
+import { checkBelts } from '../sim/index';
+
+/** Côté de grille au-delà duquel une sauvegarde est jugée corrompue. */
+const MAX_GRID_SIDE = 1024;
+
+export function encodeSave(world: Readonly<WorldState>, camera: Readonly<Camera>): string {
+  return JSON.stringify({ version: SAVE_VERSION, world, camera });
+}
+
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isInt = (v: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): v is number =>
+  Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const isStr = (v: unknown): v is string => typeof v === 'string';
+const isArrayOf = (v: unknown, ok: (e: unknown) => boolean, length?: number): v is unknown[] =>
+  Array.isArray(v) && (length === undefined || v.length === length) && v.every(ok);
+const isStacks = (v: unknown): boolean => isArrayOf(v, (s) => isObj(s) && isStr(s.item) && isInt(s.count, 1));
+
+function isMachines(v: unknown, tiles: unknown[], width: number, height: number, nextId: number): boolean {
+  if (!Array.isArray(v)) return false;
+  const used = new Set<number>();
+  let prevId = 0;
+  for (const m of v) {
+    if (!isObj(m) || !isInt(m.id, prevId + 1, nextId - 1) || !isStr(m.machine)) return false;
+    if (!isInt(m.x, 0, width - 1) || !isInt(m.y, 0, height - 1) || !isInt(m.dir, 0, 3)) return false;
+    if (!isInt(m.progress) || !isStacks(m.input) || !isStacks(m.buffer)) return false;
+    if (m.recipe !== null && !isStr(m.recipe)) return false;
+    const t = m.y * width + m.x;
+    if (tiles[t] !== TILE_MACHINE || used.has(t)) return false;
+    used.add(t);
+    prevId = m.id;
+  }
+  return used.size === tiles.filter((k) => k === TILE_MACHINE).length;
+}
+
+function isWorld(w: unknown): w is WorldState {
+  if (!isObj(w) || !isObj(w.grid)) return false;
+  const { width, height } = w.grid;
+  if (!isInt(width, 1, MAX_GRID_SIDE) || !isInt(height, 1, MAX_GRID_SIDE)) return false;
+  const n = width * height;
+  if (!isInt(w.tick) || !isInt(w.revision) || !isInt(w.seed) || !isInt(w.nextEntityId, 1)) return false;
+  if (!isArrayOf(w.tiles, (k) => isInt(k, 0, TILE_BELT), n)) return false;
+  if (!isArrayOf(w.depositResources, isStr)) return false;
+  const resources = w.depositResources.length;
+  if (!isArrayOf(w.deposits, (k) => isInt(k, 0, resources), n)) return false;
+  if (!isMachines(w.machines, w.tiles, width, height, w.nextEntityId)) return false;
+  if (!isArrayOf(w.beltDirs, (d) => isInt(d, 0, 3), n)) return false;
+  const isSegment = (s: unknown): boolean =>
+    isObj(s) &&
+    isArrayOf(s.tiles, (t) => isInt(t, 0, n - 1)) &&
+    isArrayOf(s.items, isStr) &&
+    isArrayOf(s.gaps, (g) => isInt(g), s.items.length) &&
+    isInt(s.next, -1) &&
+    isInt(s.tailGap);
+  if (!isArrayOf(w.belts, isSegment)) return false;
+  if (!isObj(w.research) || !isInt(w.research.done) || !isStacks(w.research.delivered)) return false;
+  // Formes vérifiées : la simulation peut contrôler la cohérence des tapis.
+  return checkBelts(w as unknown as WorldState).length === 0;
+}
+
+function readCamera(c: unknown): Camera | null {
+  if (!isObj(c)) return null;
+  const { x, y, zoom } = c;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(zoom)) return null;
+  return { x: x as number, y: y as number, zoom: zoom as number };
+}
+
+export function decodeSave(text: string): SaveFile | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObj(raw) || raw.version !== SAVE_VERSION || !isWorld(raw.world)) return null;
+  return { version: SAVE_VERSION, world: raw.world, camera: readCamera(raw.camera) };
+}

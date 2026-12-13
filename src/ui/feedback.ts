@@ -9,11 +9,15 @@ import { TOOLBAR_HEIGHT_PX, Z_FEEDBACK } from './layout';
 
 export interface FeedbackHandle {
   showRefusal(reason: CommandRejectReason): void;
+  /** Message libre (F1.5 : problème de sauvegarde), affiché plus longtemps. */
+  showMessage(text: string): void;
   destroy(): void;
 }
 
 /** Durée d'affichage d'un message (ms). */
 export const FEEDBACK_DURATION_MS = 1500;
+/** Durée d'un message libre (ms). */
+export const MESSAGE_DURATION_MS = 6000;
 
 /** Texte affiché pour chaque raison de refus. */
 export function refusalMessage(reason: CommandRejectReason): string {
@@ -79,13 +83,16 @@ export function initFeedback(host: HTMLElement): FeedbackHandle {
     el.textContent = '';
   };
 
+  const show = (text: string, durationMs: number): void => {
+    if (timer !== null) clearTimeout(timer);
+    el.textContent = text;
+    el.style.visibility = 'visible';
+    timer = setTimeout(hide, durationMs);
+  };
+
   return {
-    showRefusal: (reason) => {
-      if (timer !== null) clearTimeout(timer);
-      el.textContent = refusalMessage(reason);
-      el.style.visibility = 'visible';
-      timer = setTimeout(hide, FEEDBACK_DURATION_MS);
-    },
+    showRefusal: (reason) => show(refusalMessage(reason), FEEDBACK_DURATION_MS),
+    showMessage: (text) => show(text, MESSAGE_DURATION_MS),
     destroy: () => {
       if (timer !== null) clearTimeout(timer);
       timer = null;

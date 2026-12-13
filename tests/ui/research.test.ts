@@ -52,3 +52,17 @@ describe('ui/research (F1.4)', () => {
     expect(emitted.at(-1)).toMatchObject({ kind: 'machine', machine: MACHINE });
   });
 });
+
+describe('ui/research — partie chargée (F1.5)', () => {
+  beforeEach(() => vi.stubGlobal('document', fakeDocument));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('ne réaffiche pas l’écran de fin d’une partie déjà terminée', () => {
+    const w = handWorld();
+    w.research = { done: 1, delivered: [] };
+    const host = new FakeElement('div');
+    initResearchPanel(host as unknown as HTMLElement, w, data(), () => {});
+    const end = host.all().find((e) => e.getAttribute('aria-label') === 'Prototype terminé')!;
+    expect(end.style.display).toBe('none');
+  });
+});

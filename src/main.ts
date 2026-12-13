@@ -1,6 +1,6 @@
 /**
  * Racine de composition : branche les domaines, aucune logique de jeu ni de dessin.
- * Possédé par `sauvegarde` (voir docs/handoff/f1.2-tapis.md).
+ * Sauvegarde (F1.5) : chargée au démarrage, écrite périodiquement et à la sortie.
  */
 import eras from '../data/eras.json';
 import items from '../data/items.json';
@@ -25,10 +25,16 @@ import {
   createSimRunner,
   createWorld,
 } from './sim/index';
+import { createAutosave, encodeSave, loadGame } from './save/index';
+import { openIndexedDbStore } from './save/storage';
 import { initDebugOverlay } from './ui/debug';
 import { initFeedback } from './ui/feedback';
+import { initNewGame } from './ui/newGame';
 import { initResearchPanel, lockedMachines } from './ui/research';
 import { initToolbar } from './ui/toolbar';
+
+/** Période de la sauvegarde automatique (ms). */
+const AUTOSAVE_INTERVAL_MS = 10_000;
 
 /** Journal des commandes refusées (dev uniquement). */
 function logRefusal(cmd: Command, result: CommandResult, tick: number): void {
@@ -54,7 +60,16 @@ async function main(): Promise<void> {
 
   const data = buildGameData({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
-  const world = createWorld(data, { seed });
+  const bench = readIntParam(params, 'bench', 1, 0);
+  const benchx = readIntParam(params, 'benchx', 1, 0);
+  const benchb = readIntParam(params, 'benchb', 1, 0);
+  const benching = bench > 0 || benchx > 0 || benchb > 0;
+
+  // Les bancs d'essai ne lisent ni n'écrivent la sauvegarde. `?seed=` ne vaut que pour une partie neuve.
+  const store = benching ? null : openIndexedDbStore();
+  const loaded = store ? await loadGame(store) : null;
+  const saved = loaded?.status === 'loaded' ? loaded.save : null;
+  const world = saved ? saved.world : createWorld(data, { seed });
 
   const renderer = await initRenderer(host, world, data);
   const feedback = initFeedback(host);
@@ -69,6 +84,7 @@ async function main(): Promise<void> {
     (camera) => renderer.setCamera(camera),
     (cmd) => runner.enqueue(cmd),
     (preview) => renderer.setBeltPreview(preview),
+    saved?.camera,
   );
   const toolbar = initToolbar(
     host,
@@ -78,22 +94,46 @@ async function main(): Promise<void> {
   );
   const researchPanel = initResearchPanel(host, world, data, (done) => toolbar.setLocked(lockedMachines(data, done)));
 
-  const bench = readIntParam(params, 'bench', 1, 0);
   if (bench > 0) {
     for (const cmd of benchPlaceCommands(world.grid, bench)) runner.enqueue(cmd);
   }
-  const benchx = readIntParam(params, 'benchx', 1, 0);
   if (benchx > 0) {
     for (const cmd of benchExtractorCommands(world, data, benchx)) runner.enqueue(cmd);
   }
-  const benchb = readIntParam(params, 'benchb', 1, 0);
   if (benchb > 0) {
     for (const cmd of benchBeltCommands(world, data, benchb)) runner.enqueue(cmd);
     // Préchauffage par ticks : le 1er applique les commandes, les suivants remplissent les boucles.
     for (let i = 0; i < BENCH_BELT_PREWARM_TICKS + 1; i++) runner.advance(TICK_MS);
   }
-  if (bench > 0 || benchx > 0 || benchb > 0 || params.get('debug') === '1') {
+  if (benching || params.get('debug') === '1') {
     initDebugOverlay(host, world);
+  }
+
+  if (loaded?.status === 'corrupt') {
+    feedback.showMessage('Sauvegarde illisible : nouvelle partie. L’ancienne est conservée.');
+  } else if (loaded?.status === 'unavailable') {
+    feedback.showMessage('Sauvegarde indisponible : cette partie ne sera pas enregistrée.');
+  }
+  if (store && loaded && loaded.status !== 'unavailable') {
+    const autosave = createAutosave(
+      store,
+      () => encodeSave(world, input.getCamera()),
+      () => feedback.showMessage('Échec de la sauvegarde.'),
+    );
+    // Onglet caché : on ne réécrit pas périodiquement (un autre onglet peut être plus récent).
+    setInterval(() => {
+      if (!document.hidden) void autosave.save();
+    }, AUTOSAVE_INTERVAL_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) void autosave.save();
+    });
+    window.addEventListener('pagehide', () => void autosave.save());
+    initNewGame(host, () => {
+      void autosave.discard().then(
+        () => location.reload(),
+        () => feedback.showMessage('Impossible d’effacer la sauvegarde.'),
+      );
+    });
   }
 
   let last = performance.now();

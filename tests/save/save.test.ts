@@ -1,0 +1,123 @@
+/**
+ * F1.5 — sauvegarde : une partie rechargée évolue comme une partie jamais
+ * fermée, un contenu illisible est mis de côté, rien ne plante.
+ */
+import { describe, expect, it } from 'vitest';
+import type { GameData, WorldState } from '../../src/core/types';
+import { BACKUP_PREFIX, createAutosave, decodeSave, encodeSave, loadGame, SAVE_KEY } from '../../src/save/index';
+import type { SaveStore } from '../../src/save/index';
+import { applyCommand, createWorld, step } from '../../src/sim/index';
+import { clone, fixtureData, lineCells, MACHINE } from '../fixtures/gameData';
+
+const CAMERA = { x: 100, y: 200, zoom: 1.5 };
+
+function memoryStore(initial: Record<string, string> = {}): SaveStore & { map: Map<string, string> } {
+  const map = new Map(Object.entries(initial));
+  return {
+    map,
+    read: async (k) => map.get(k) ?? null,
+    write: async (k, v) => void map.set(k, v),
+    remove: async (k) => void map.delete(k),
+  };
+}
+
+const run = (w: WorldState, d: GameData, ticks: number): void => {
+  for (let i = 0; i < ticks; i += 1) step(w, d);
+};
+
+/** Extracteur sur un gisement compatible, suivi d'un tapis qui transporte des objets. */
+function busyWorld(d: GameData): WorldState {
+  const w = createWorld(d, { size: { width: 16, height: 16 }, seed: 3 });
+  const i = w.deposits.findIndex((k, t) => k === 1 && t % 16 < 10);
+  const x = i % 16;
+  const y = (i - x) / 16;
+  expect(applyCommand(w, { type: 'placeMachine', machine: MACHINE, x, y, dir: 1 }, d).ok).toBe(true);
+  expect(applyCommand(w, { type: 'placeBelts', cells: lineCells(x + 1, y, 1, 5) }, d).ok).toBe(true);
+  run(w, d, 137);
+  expect(w.belts[0]?.items.length).toBeGreaterThan(0);
+  return w;
+}
+
+describe('save — format (F1.5)', () => {
+  it('rechargée, une partie évolue exactement comme une partie jamais fermée', () => {
+    const d = fixtureData();
+    const w = busyWorld(d);
+    const save = decodeSave(encodeSave(w, CAMERA));
+    expect(save?.camera).toEqual(CAMERA);
+    expect(save?.world).toEqual(w);
+    run(w, d, 500);
+    run(save!.world, d, 500);
+    expect(save!.world).toEqual(w);
+  });
+
+  it('tolère une machine disparue des données', () => {
+    const d = fixtureData();
+    const save = decodeSave(encodeSave(busyWorld(d), CAMERA))!;
+    d.machines = [];
+    d.balance.machines = {};
+    expect(() => run(save.world, d, 50)).not.toThrow();
+  });
+
+  it('refuse un contenu illisible, d’une autre version ou incohérent', () => {
+    const good = JSON.parse(encodeSave(busyWorld(fixtureData()), CAMERA));
+    const broken = (change: (s: typeof good) => void): string => {
+      const s = clone(good);
+      change(s);
+      return JSON.stringify(s);
+    };
+    const cases = [
+      '',
+      '{',
+      'null',
+      broken((s) => (s.version = 2)),
+      broken((s) => delete s.world.research),
+      broken((s) => s.world.tiles.pop()),
+      broken((s) => (s.world.machines = [])),
+      broken((s) => (s.world.machines[0].dir = 7)),
+      broken((s) => (s.world.belts[0].tiles = [9999])),
+      broken((s) => (s.world.belts[0].tailGap += 1)),
+      broken((s) => (s.world.belts = [])),
+    ];
+    for (const text of cases) expect(decodeSave(text)).toBeNull();
+    expect(decodeSave(broken((s) => (s.camera = { x: 'a' })))?.camera).toBeNull();
+  });
+});
+
+describe('save — chargement et écriture (F1.5)', () => {
+  it('met de côté une sauvegarde illisible au lieu de la perdre', async () => {
+    const store = memoryStore({ [SAVE_KEY]: 'abîmée' });
+    expect(await loadGame(store)).toEqual({ status: 'corrupt' });
+    const backup = [...store.map].find(([k]) => k.startsWith(BACKUP_PREFIX));
+    expect(backup?.[1]).toBe('abîmée');
+  });
+
+  it('distingue l’absence de partie d’un stockage en panne', async () => {
+    expect(await loadGame(memoryStore())).toEqual({ status: 'none' });
+    const down = memoryStore();
+    down.read = () => Promise.reject(new Error('bloqué'));
+    expect(await loadGame(down)).toEqual({ status: 'unavailable' });
+  });
+
+  it('écrit dans l’ordre, puis plus rien après effacement', async () => {
+    const store = memoryStore();
+    let text = 'a';
+    let errors = 0;
+    const autosave = createAutosave(store, () => text, () => (errors += 1));
+    void autosave.save();
+    text = 'b';
+    await autosave.save();
+    expect(store.map.get(SAVE_KEY)).toBe('b');
+    await autosave.discard();
+    await autosave.save();
+    expect(store.map.has(SAVE_KEY)).toBe(false);
+    expect(errors).toBe(0);
+  });
+
+  it('signale un échec d’écriture sans rejeter', async () => {
+    const store = memoryStore();
+    store.write = () => Promise.reject(new Error('quota'));
+    let errors = 0;
+    await createAutosave(store, () => 'x', () => (errors += 1)).save();
+    expect(errors).toBe(1);
+  });
+});
