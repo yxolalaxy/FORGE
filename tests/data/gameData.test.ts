@@ -83,6 +83,7 @@ describe('data — les vrais fichiers de data/', () => {
         expect(b?.inputCapacity).toBeGreaterThanOrEqual(1);
         continue;
       }
+      if (m.kind === 'storage') continue;
       expect(Number.isInteger(b?.ratePerMin)).toBe(true);
       expect(b?.ratePerMin).toBeGreaterThanOrEqual(1);
       expect(b?.ratePerMin).toBeLessThanOrEqual(TICKS_PER_MINUTE);

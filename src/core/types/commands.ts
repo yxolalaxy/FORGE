@@ -45,6 +45,18 @@ export interface RemoveTileCommand {
 }
 
 /**
+ * Démolit tout ce qui touche le rectangle de coins `from` et `to` (inclus) :
+ * blocs, tapis, machines (même débordantes) et décor, comme `removeTile` case
+ * par case ; l'eau et les câbles restent. Une seule commande.
+ * Refus : 'invalidCoord', 'outOfBounds', 'empty' (rien à démolir).
+ */
+export interface RemoveAreaCommand {
+  type: 'removeArea';
+  from: TileCoord;
+  to: TileCoord;
+}
+
+/**
  * Pose une machine `machine` en (x, y), sortie vers `dir` (F1.1).
  * Ordre de validation et refus :
  *   1. 'unknownMachine'   : `machine` absent des données ;
@@ -53,8 +65,7 @@ export interface RemoveTileCommand {
  *   3. 'invalidCoord'     : x ou y non entier ;
  *   4. 'outOfBounds'      : hors grille ;
  *   5. 'occupied'         : case non vide ;
- *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
- *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine ;
+ *      (un extracteur se pose partout ; hors gisement compatible, il reste à l'arrêt)
  *   7 bis. 'noWater'      : machine `nearWater` sans case d'eau voisine ;
  *   7 ter. 'mixedSources' : générateur posé sur un câble dont le réseau a déjà
  *      une autre sorte de source ;
@@ -201,6 +212,16 @@ export interface AdminUnlockResearchCommand {
   type: 'adminUnlockResearch';
 }
 
+/**
+ * Admin : commandes clients. 'offer' propose une nouvelle commande sur-le-champ
+ * (remplace celle en cours, comptoir non requis) ; 'complete' honore la commande
+ * en cours ou proposée et verse la prime. Refus : 'adminDisabled', 'noOrder'.
+ */
+export interface AdminOrderCommand {
+  type: 'adminOrder';
+  action: 'offer' | 'complete';
+}
+
 /** Admin : active ou coupe l'énergie illimitée. Refus : 'adminDisabled'. */
 export interface AdminSetPowerCommand {
   type: 'adminSetUnlimitedPower';
@@ -211,10 +232,56 @@ export interface AdminSetPowerCommand {
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
  */
+/**
+ * Annule la dernière construction, démolition, rotation, amélioration ou pose
+ * de plan de la session ; l'or est rendu (ou repris). Les objets qui étaient
+ * sur un tapis démoli ne reviennent pas. Refus : 'nothingToUndo', 'notEnoughGold'.
+ */
+export interface UndoCommand {
+  type: 'undo';
+}
+
+/** Plan d'usine : positions relatives à son coin nord-ouest. */
+export interface Blueprint {
+  blocks: TileCoord[];
+  belts: BeltCell[];
+  splitters: BeltCell[];
+  tunnels: Array<{ from: TileCoord; to: TileCoord }>;
+  machines: Array<{ machine: MachineId; x: number; y: number; dir: Direction }>;
+}
+
+/**
+ * Pose un plan, coin nord-ouest en (x, y), au prix normal (niveau 1). Tout ou
+ * rien : la première pose refusée donne la raison et le monde reste intact.
+ */
+export interface PasteBlueprintCommand {
+  type: 'pasteBlueprint';
+  blueprint: Blueprint;
+  x: number;
+  y: number;
+}
+
+/** Accepte la commande client proposée. Refus : 'noOrder'. */
+export interface AcceptOrderCommand {
+  type: 'acceptOrder';
+  /** Rang de l'offre choisie. */
+  index: number;
+}
+
+/** Refuse la proposition ou abandonne la commande en cours. Refus : 'noOrder'. */
+export interface DeclineOrderCommand {
+  type: 'declineOrder';
+}
+
 export type Command =
+  | UndoCommand
+  | PasteBlueprintCommand
+  | AcceptOrderCommand
+  | DeclineOrderCommand
   | NoopCommand
   | PlaceTileCommand
   | RemoveTileCommand
+  | RemoveAreaCommand
   | PlaceMachineCommand
   | PlaceBeltsCommand
   | RotateCommand
@@ -227,7 +294,8 @@ export type Command =
   | SelectResearchCommand
   | AdminAddGoldCommand
   | AdminUnlockResearchCommand
-  | AdminSetPowerCommand;
+  | AdminSetPowerCommand
+  | AdminOrderCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =
@@ -238,8 +306,6 @@ export type CommandRejectReason =
   // F1.1
   | 'unknownMachine'
   | 'invalidDirection'
-  | 'noDeposit'
-  | 'wrongDeposit'
   // F1.2
   | 'emptyPath'
   | 'duplicateCell'
@@ -265,7 +331,10 @@ export type CommandRejectReason =
   | 'mixedSources'
   // Mode admin
   | 'adminDisabled'
-  | 'invalidAmount';
+  | 'invalidAmount'
+  // Annulation et commandes clients
+  | 'nothingToUndo'
+  | 'noOrder';
 
 /** Résultat explicite de `applyCommand`. */
 export type CommandResult =

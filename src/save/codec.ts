@@ -6,9 +6,9 @@
  * Champs ajoutés après F1.5 (même SAVE_VERSION) : absents, ils prennent leur
  * valeur de partie neuve (`withDefaults`) ; présents, ils sont vérifiés.
  */
-import { LEGACY_RESEARCH_ORDER, MAX_MACHINE_SIZE, POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
+import { BELT_SPLITTER, LEGACY_RESEARCH_ORDER, MAX_MACHINE_SIZE, POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
 import type { Camera, ResearchState, SaveFile, WorldState } from '../core/types';
-import { checkBelts, createMarket } from '../sim/index';
+import { checkBelts, createMarket, rebuildBelts } from '../sim/index';
 
 /** Côté de grille au-delà duquel une sauvegarde est jugée corrompue. */
 const MAX_GRID_SIDE = 8192;
@@ -41,7 +41,7 @@ function isMachines(v: unknown, tiles: Record<number, number>, width: number, he
     if (!isInt(m.x, 0, width - 1) || !isInt(m.y, 0, height - 1) || !isInt(m.dir, 0, 3)) return false;
     if (!isInt(m.progress) || !isStacks(m.input) || !isStacks(m.buffer)) return false;
     if (m.charge !== undefined && !isInt(m.charge, 0, POWER_SCALE - 1)) return false;
-    if (m.level !== undefined && !isInt(m.level, 2, 16)) return false;
+    if (m.level !== undefined && !isInt(m.level, 2, 64)) return false;
     if (m.paid !== undefined && !isInt(m.paid)) return false;
     if (m.recipe !== null && !isStr(m.recipe)) return false;
     if (m.size !== undefined && !isInt(m.size, 2, MAX_MACHINE_SIZE)) return false;
@@ -114,6 +114,33 @@ function withDefaults(w: Obj): void {
 const isPowerOrAbsent = (p: unknown): boolean =>
   p === undefined || (isObj(p) && isInt(p.capacityKw) && isInt(p.demandKw) && isInt(p.suppliedKw));
 
+const isOrder = (o: unknown): boolean =>
+  isObj(o) && isStr(o.client) && isStr(o.size) && isStr(o.item) && isInt(o.count, 1) && isInt(o.reward) && isInt(o.delivered) && isInt(o.deadline);
+const isOrders = (o: unknown): boolean =>
+  isObj(o) &&
+  isInt(o.rng, 0, 0xffffffff) &&
+  isInt(o.nextTick) &&
+  isInt(o.completed) &&
+  isInt(o.streak) &&
+  isArrayOf(o.offers, isOrder) &&
+  (o.active === null || isOrder(o.active));
+const isNews = (n: unknown): boolean =>
+  isObj(n) &&
+  isInt(n.rng, 0, 0xffffffff) &&
+  isInt(n.nextTick) &&
+  (n.current === null ||
+    (isObj(n.current) && isStr(n.current.title) && isStr(n.current.item) && isInt(n.current.bonusPct) && isInt(n.current.endTick)));
+
+/** Commandes d'avant les offres au choix : une seule offre, sans client. */
+function migrateOrders(o: unknown): void {
+  if (!isObj(o) || Array.isArray(o.offers)) return;
+  const named = (c: unknown): unknown => (isObj(c) ? { client: 'Client', size: 'Moyenne', ...c } : c);
+  o.offers = o.offer ? [named(o.offer)] : [];
+  o.active = named(o.active);
+  o.streak = 0;
+  delete o.offer;
+}
+
 function isWorld(w: unknown): w is WorldState {
   if (!isObj(w) || !isObj(w.grid)) return false;
   const { width, height } = w.grid;
@@ -136,7 +163,7 @@ function isWorld(w: unknown): w is WorldState {
     isObj(s) &&
     (s.hidden === undefined || isInt(s.hidden, 1, MAX_GRID_SIDE)) &&
     (s.outs === undefined || isArrayOf(s.outs, (o) => isInt(o))) &&
-    (s.turn === undefined || isInt(s.turn, 0, 1)) &&
+    (s.turn === undefined || isInt(s.turn, 0, 2)) &&
     isArrayOf(s.tiles, (t) => isInt(t, 0, n - 1)) &&
     isArrayOf(s.items, isStr) &&
     isArrayOf(s.gaps, (g) => isInt(g), s.items.length) &&
@@ -144,12 +171,21 @@ function isWorld(w: unknown): w is WorldState {
     isInt(s.tailGap);
   if (!isArrayOf(w.belts, isSegment)) return false;
   if (!isResearch(w.research)) return false;
+  // Commandes clients illisibles : elles repartent de zéro sans perdre la partie.
+  migrateOrders(w.orders);
+  if (w.orders !== undefined && !isOrders(w.orders)) delete w.orders;
+  if (w.news !== undefined && !isNews(w.news)) delete w.news;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;
   if (!isPowerOrAbsent(w.power)) return false;
   if (w.admin !== undefined && !(isObj(w.admin) && typeof w.admin.unlimitedPower === 'boolean')) return false;
+  // Simple compteur d'affichage : illisible, il repart de zéro sans perdre la partie.
+  const isCounts = (v: unknown): boolean => isObj(v) && Object.values(v).every((n) => isInt(n));
+  if (w.stats !== undefined && !(isObj(w.stats) && isCounts(w.stats.made) && isCounts(w.stats.used))) delete w.stats;
   withDefaults(w);
+  // Splitters d'avant la 3e sortie : leurs segments sont recalculés (objets gardés).
+  if (Object.values((w.beltKinds ?? {}) as Record<string, number>).includes(BELT_SPLITTER)) rebuildBelts(w as unknown as WorldState);
   // Formes vérifiées : la simulation peut contrôler la cohérence des tapis.
   return checkBelts(w as unknown as WorldState).length === 0;
 }

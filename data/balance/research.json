@@ -45,8 +45,15 @@
     { "item": "cagette", "count": 40 },
     { "item": "brique", "count": 60 }
   ],
+  "stockage": [
+    { "item": "planche", "count": 30 },
+    { "item": "brique", "count": 10 }
+  ],
   "logistique": [
     { "item": "planche", "count": 40 },
     { "item": "brique", "count": 20 }
-  ]
+  ],
+  "siderurgie": [{"item": "brique", "count": 40}, {"item": "charbon-de-bois", "count": 40}],
+  "atelier": [{"item": "fonte", "count": 20}, {"item": "brique", "count": 20}],
+  "acier": [{"item": "engrenage", "count": 15}, {"item": "fil-cuivre", "count": 30}]
 }

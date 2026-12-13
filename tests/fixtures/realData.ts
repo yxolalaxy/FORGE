@@ -16,6 +16,8 @@ import researchBalance from '../../data/balance/research.json';
 import marketBalance from '../../data/balance/market.json';
 import energyBalance from '../../data/balance/energy.json';
 import economy from '../../data/balance/economy.json';
+import orders from '../../data/balance/orders.json';
+import news from '../../data/balance/news.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -40,6 +42,8 @@ export function realFiles(keepSizes = false): GameDataFiles {
     marketBalance,
     energyBalance,
     economy,
+    orders,
+    news,
   }) as GameDataFiles;
   if (!keepSizes) for (const m of files.machines as Array<{ size?: number }>) delete m.size;
   return files;

@@ -11,6 +11,16 @@ import { TILE_SIZE } from '../core/types';
 export const SPRITE_SCALE = (2 * TILE_SIZE) / 128;
 export const BELT_FRAMES = 8;
 const DIRS = ['N', 'E', 'S', 'W'] as const;
+/**
+ * Les images du pack avancent à l'envers de leur nom : « straight_E » défile
+ * vers l'ouest. Une pièce se charge donc depuis la pièce parcourue en sens
+ * inverse (même dessin au sol, entrée et sortie échangées).
+ */
+export function beltFile(from: number, to: number): string {
+  const back = DIRS[(to + 2) % 4] as string;
+  const out = DIRS[(from + 2) % 4] as string;
+  return from === to ? `straight_${out}` : `turn_${back}${out}`;
+}
 
 /** Nom → [fichier, `below` en px, largeur d'emprise en px]. */
 const FILES = {
@@ -92,7 +102,7 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
       const frames: Texture[] = [];
       belts.set(piece, frames);
       for (let f = 0; f < BELT_FRAMES; f += 1) {
-        jobs.push(load(`belts/belt_${piece}_f${f}`).then((t) => void (frames[f] = t)));
+        jobs.push(load(`belts/belt_${beltFile(DIRS.indexOf(from), DIRS.indexOf(to))}_f${f}`).then((t) => void (frames[f] = t)));
       }
     }
   }

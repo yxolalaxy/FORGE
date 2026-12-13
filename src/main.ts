@@ -16,19 +16,25 @@ import researchBalance from '../data/balance/research.json';
 import marketBalance from '../data/balance/market.json';
 import energyBalance from '../data/balance/energy.json';
 import economy from '../data/balance/economy.json';
+import orders from '../data/balance/orders.json';
+import news from '../data/balance/news.json';
 import spriteLooks from '../data/sprites.json';
 import { BELT_PLAIN, BELT_SPLITTER, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
 import { initInput, ISO_PROJECTION } from './input/index';
 import { initRenderer } from './render/index';
 import {
+  addMissingResources,
   BENCH_BELT_PREWARM_TICKS,
   benchBeltCommands,
   benchExtractorCommands,
   benchPlaceCommands,
   buildGameData,
+  canUndo,
+  captureBlueprint,
   createPowerQuery,
   machinePrice,
+  isBarrenExtractor,
   createSimRunner,
   createTerrain,
   createWorld,
@@ -37,12 +43,16 @@ import { ADMIN_SAVE_KEY, createAutosave, encodeSave, loadGame, SAVE_KEY } from '
 import { openIndexedDbStore } from './save/storage';
 import { initAdminPanel } from './ui/admin';
 import { initDebugOverlay } from './ui/debug';
+import { initDiscovery } from './ui/discovery';
 import { initFeedback } from './ui/feedback';
+import { initFlowPanel } from './ui/flow';
 import { initMachinePanel } from './ui/machinePanel';
 import { initEnergyIndicator } from './ui/energy';
 import { initEnergyView } from './ui/energyView';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
+import { initOrders } from './ui/orders';
+import { initUndoButton } from './ui/undo';
 import { initResearchPanel, lockedMachines } from './ui/research';
 import { initToolbar } from './ui/toolbar';
 
@@ -61,7 +71,7 @@ function toolIcons(looks: typeof spriteLooks): Record<string, string> {
   const url = (file: string): string => `${import.meta.env.BASE_URL}assets/${file}.png`;
   const icons: Record<string, string> = {
     block: url('machines/crates'),
-    belt: url('belts/belt_straight_E_f0'),
+    belt: url('belts/belt_straight_W_f0'),
     demolish: url('nature/rocks_small'),
   };
   for (const [id, [idle]] of Object.entries(looks.machines)) icons[id] = url(`machines/${idle}`);
@@ -83,7 +93,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy });
+  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const bench = readIntParam(params, 'bench', 1, 0);
   const benchx = readIntParam(params, 'benchx', 1, 0);
@@ -99,17 +109,23 @@ async function main(): Promise<void> {
   const loaded = store ? await loadGame(store, saveKey) : null;
   const saved = loaded?.status === 'loaded' ? loaded.save : null;
   const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin, ...(benching ? { gold: Number.MAX_SAFE_INTEGER } : {}) });
+  if (saved) addMissingResources(world, data);
   const terrain = createTerrain(world, data);
 
   const power = createPowerQuery(world, data);
   const renderer = await initRenderer(host, world, data, terrain, spriteLooks, power);
   const feedback = initFeedback(host);
   const runner = createSimRunner(world, data, (cmd, result, tick) => {
-    if (result.ok) return;
+    if (result.ok) {
+      if (cmd.type !== 'placeMachine') return;
+      const placed = world.machines[world.machines.length - 1];
+      if (placed && isBarrenExtractor(world, data, placed)) feedback.showMessage('Pas de gisement ici : cet extracteur ne produira rien.');
+      return;
+    }
     feedback.showRefusal(result.reason);
     if (import.meta.env.DEV) logRefusal(cmd, result, tick);
   });
-  const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd));
+  const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd), (m) => isBarrenExtractor(world, data, m));
   const input = initInput(
     renderer.canvas,
     world,
@@ -120,6 +136,16 @@ async function main(): Promise<void> {
     {
       projection: ISO_PROJECTION,
       natureAt: terrain.natureAt,
+      keepsDirection: (tile) => isStorage(tile.x, tile.y),
+      onArea: (from, to) => {
+        const plan = captureBlueprint(world, from, to);
+        if (plan === null) {
+          feedback.showMessage('Rien à copier dans cette zone.');
+          return;
+        }
+        toolbar.startPaste(plan);
+        feedback.showMessage('Zone copiée : tape la case du coin haut pour la poser.');
+      },
       onTap: (tile, tool) => {
         if (energyView.isOpen()) {
           energyView.inspect(tile);
@@ -129,7 +155,7 @@ async function main(): Promise<void> {
         const kind = world.tiles[i];
         // Hors mode construction : fiche de la machine. En construction, le
         // tap a tourné la construction : l'outil reprend son nouveau sens.
-        if (kind === TILE_MACHINE && tool.kind === 'none') machinePanel.open(tile.x, tile.y);
+        if (kind === TILE_MACHINE && (tool.kind === 'none' || (tool.kind !== 'demolish' && isStorage(tile.x, tile.y)))) machinePanel.open(tile.x, tile.y);
         else machinePanel.close();
         if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'splitter' || tool.kind === 'block') {
           // Seulement si le tap a bien tourné quelque chose : un splitter posé
@@ -144,6 +170,10 @@ async function main(): Promise<void> {
       },
     },
   );
+  function isStorage(x: number, y: number): boolean {
+    const machine = world.machines.find((m) => machineCovers(m, x, y));
+    return data.machines.find((d) => d.id === machine?.machine)?.kind === 'storage';
+  }
   const toolbar = initToolbar(
     host,
     data,
@@ -159,8 +189,12 @@ async function main(): Promise<void> {
     (done) => toolbar.setLocked(lockedMachines(data, done)),
     (cmd) => runner.enqueue(cmd),
   );
-  const market = initMarket(host, world, data);
+  const market = initMarket(host, world, data, (text) => feedback.showMessage(text));
   const energy = initEnergyIndicator(market.hud, world, data);
+  const customers = initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
+  const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
+  const discoveryCards = initDiscovery(host, world, data);
+  const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
   const energyView = initEnergyView(host, market.hud, world, data, power, (mode) => {
     machinePanel.close();
     toolbar.setVisible(mode === null);
@@ -240,6 +274,10 @@ async function main(): Promise<void> {
     energy.update();
     energyView.update();
     machinePanel.update();
+    discoveryCards.update();
+    flow.update();
+    customers.update();
+    undoButton.update();
     updatePrices();
     adminPanel?.update();
     requestAnimationFrame(frame);

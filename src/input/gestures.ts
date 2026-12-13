@@ -3,7 +3,8 @@
  * tracés. La commande correspondante vient de ./commands, émise par `onCommand`.
  *
  * Gestes :
- * - 1 doigt / bouton gauche : pan (outils Bloc, machine, Démolir) ou tracé de
+ * - 1 doigt / bouton gauche : zone à démolir (outil Démolir), pan (outils Bloc,
+ *   machine) ou tracé de
  *   tapis (outil Tapis, si l'appui commence sur une case vide ou un tapis ;
  *   sinon le glissé ne fait rien). Tap court = règle de `BuildTool`.
  *   Au relâcher d'un tracé : UNE commande placeBelts (tracé tronqué avant le
@@ -75,11 +76,17 @@ export function initInput(
     projection = FLAT_PROJECTION,
     natureAt,
     onTap,
+    onArea,
+    keepsDirection,
   }: {
     projection?: Projection;
     natureAt?: NatureAt;
     /** Chaque tap sur une case, après la commande éventuelle (fiches de l'interface). */
     onTap?: (tile: TileCoord, tool: BuildTool) => void;
+    /** Zone encadrée avec l'outil Copier. */
+    onArea?: (from: TileCoord, to: TileCoord) => void;
+    /** Constructions qu'un tap ne doit pas tourner (stockage : on l'ouvre). */
+    keepsDirection?: (tile: TileCoord) => boolean;
   } = {},
 ): InputHandle {
   const grid = world.grid;
@@ -176,7 +183,7 @@ export function initInput(
 
   const tapTile = (tile: TileCoord): void => {
     const cmd = commandForTile(tool, world, tile, natureAt);
-    if (cmd) onCommand(cmd);
+    if (cmd && !(cmd.type === 'rotate' && keepsDirection?.(tile))) onCommand(cmd);
     onTap?.(tile, tool);
   };
   const handleTap = (screen: Vec2): void => {
@@ -210,6 +217,10 @@ export function initInput(
   const sendPreview = (): void => {
     if (!onPreview) return;
     previewShown = true;
+    if (tool.kind === 'demolish' || tool.kind === 'copy') {
+      onPreview({ cells: [], blocked: null, area: { from: tracePath[0]!, to: tracePath[tracePath.length - 1]! }, ...(tool.kind === 'copy' ? { copy: true } : {}) });
+      return;
+    }
     const cmd = commandForTrace(tool, world, tracePath, natureAt);
     const cells = isCableTool() || tool.kind === 'tunnel'
       ? tracePath.map((p) => ({ x: p.x, y: p.y, dir: tool.kind === 'tunnel' ? tunnelDir() : (0 as const) }))
@@ -250,9 +261,15 @@ export function initInput(
     return { path: end.x === from.x && end.y === from.y ? [from] : [from, end], blocked: null };
   };
 
+  /** Démolition : les deux coins de la zone. */
+  const cornerTo = (to: TileCoord): { path: TileCoord[]; blocked: TileCoord | null } => {
+    const from = tracePath[0]!;
+    return { path: to.x === from.x && to.y === from.y ? [from] : [from, to], blocked: null };
+  };
+
   /** Prolonge le tracé vers la case sous le doigt ; aperçu seulement s'il change. */
   const updateTrace = (screen: Vec2): void => {
-    const next = tool.kind === 'tunnel' ? straightTo(clampedTileAt(screen)) : extendBeltPath(tracePath, clampedTileAt(screen), world, natureAt, traceable);
+    const next = tool.kind === 'demolish' || tool.kind === 'copy' ? cornerTo(clampedTileAt(screen)) : tool.kind === 'tunnel' ? straightTo(clampedTileAt(screen)) : extendBeltPath(tracePath, clampedTileAt(screen), world, natureAt, traceable);
     const changed = !samePath(next.path, tracePath) || !sameCoord(next.blocked, traceBlocked);
     tracePath = next.path;
     traceBlocked = next.blocked;
@@ -261,6 +278,13 @@ export function initInput(
 
   /** Relâcher en fin de tracé : la commande de `commandForTrace` (celle de l'aperçu). */
   const commitTrace = (): void => {
+    if (tool.kind === 'copy') {
+      const from = tracePath[0]!;
+      const to = tracePath[tracePath.length - 1]!;
+      cancelTrace();
+      onArea?.(from, to);
+      return;
+    }
     const cmd = commandForTrace(tool, world, tracePath, natureAt);
     if (cmd) onCommand(cmd);
     cancelTrace();
@@ -287,9 +311,9 @@ export function initInput(
         tapStart = p;
         tapCandidate = true;
         mode = 'pan';
-        if (tool.kind === 'belt' || tool.kind === 'tunnel' || isCableTool()) {
+        if (tool.kind === 'belt' || tool.kind === 'tunnel' || tool.kind === 'demolish' || tool.kind === 'copy' || isCableTool()) {
           const tile = screenToTile(camera, viewport, p, grid, projection);
-          if (tile && traceable(tile.x, tile.y)) {
+          if (tile && (tool.kind === 'demolish' || tool.kind === 'copy' || traceable(tile.x, tile.y))) {
             mode = 'trace';
             tracePath = [{ x: tile.x, y: tile.y }];
             traceBlocked = null;
@@ -363,8 +387,10 @@ export function initInput(
       if (cancelled) cancelTrace();
       else if (tracing) commitTrace();
       else if (wasSingle && tapCandidate) {
+        const only = tracePath[0]!;
         cancelTrace();
-        handleTap(toScreen(e));
+        if (tool.kind === 'copy') onArea?.(only, only);
+        else handleTap(toScreen(e));
       } else cancelTrace();
     } else if (wasSingle && tapCandidate && !cancelled && mode !== 'pinch') {
       handleTap(toScreen(e));

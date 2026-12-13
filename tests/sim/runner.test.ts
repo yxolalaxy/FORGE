@@ -183,9 +183,9 @@ describe('sim/runner — pas fixe 20 ticks/s', () => {
     const log: Log = [];
     const runner = createSimRunner(world, (cmd, result, tick) => log.push({ cmd, result, tick }));
     runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 0, y: 0, dir: 1 });
-    runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 1, y: 0, dir: 1 });
+    runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 0, y: 0, dir: 1 });
     runner.advance(50);
-    expect(log.map((l) => l.result)).toEqual([{ ok: true }, { ok: false, reason: 'noDeposit' }]);
+    expect(log.map((l) => l.result)).toEqual([{ ok: true }, { ok: false, reason: 'occupied' }]);
     // appliquée avant step : la machine a déjà produit au 1er tick
     expect(world.machines[0]?.progress).toBe(60);
     for (let i = 0; i < 19; i++) runner.advance(50);

@@ -1,6 +1,6 @@
 /** Contrat partagé — machines posées. Voir ./index.ts. */
 import type { EntityId, MachineId, RecipeId } from './base';
-import type { ItemStack } from './data';
+import type { ItemStack, MachineBalance, StorageExpansion } from './data';
 import type { Direction } from './grid';
 
 // ---------------------------------------------------------------------------
@@ -18,9 +18,9 @@ import type { Direction } from './grid';
  * reprend au premier tick où il y a de la place).
  *
  * Machine à recette (kind 'crafter', F1.3) : voir `step` (src/sim/world.ts).
- * - Entrée : un tapis dont la tête est sans suite (`next = −1`) et dont la case
- *   de sortie est la machine la nourrit, sauf s'il est posé sur la case de
- *   sortie de la machine. Objet accepté si `recipe` est null et qu'une recette
+ * - Entrée : un tapis dont la tête est sans suite (`next = −1`), dont la case
+ *   de sortie est la machine et qui avance dans le sens `dir` la nourrit (face
+ *   arrière seulement ; même règle pour le stockage). Objet accepté si `recipe` est null et qu'une recette
  *   de la machine le consomme (la 1re, ordre de data/recipes.json, devient
  *   `recipe`), ou si `recipe` le consomme ; et si sa pile d'`input` a moins de
  *   `inputCapacity` objets.
@@ -70,6 +70,16 @@ export function machineCovers(m: Readonly<MachineState>, x: number, y: number): 
 export function portOffset(size: number, dir: number): [number, number] {
   const mid = (size - 1) >> 1;
   return [dir === 1 ? size - 1 : dir === 3 ? 0 : mid, dir === 2 ? size - 1 : dir === 0 ? 0 : mid];
+}
+
+/** Capacité de sortie au niveau `level`, agrandissements du stockage compris. */
+export function capacityOf(bal: Readonly<MachineBalance>, level = 1): number {
+  return bal.bufferCapacity + (bal.expand?.capacity ?? 0) * (level - 1);
+}
+
+/** Prix du prochain agrandissement depuis le niveau `level` : il est multiplié à chaque fois. */
+export function expandCost(expand: Readonly<StorageExpansion>, level = 1): number {
+  return expand.cost * expand.costFactor ** (level - 1);
 }
 
 export interface MachineState {

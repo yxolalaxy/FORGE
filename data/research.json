@@ -12,5 +12,9 @@
   { "id": "eolienne", "name": "Éolienne", "branch": "energie", "symbol": "🌬️", "requires": ["roue-a-eau"], "unlocks": ["eolienne"] },
   { "id": "centrale-charbon", "name": "Centrale à charbon", "branch": "energie", "symbol": "🏭", "requires": ["electricite"], "unlocks": ["centrale-charbon"] },
   { "id": "solaire", "name": "Solaire", "branch": "energie", "symbol": "☀️", "requires": ["eolienne", "electricite"], "unlocks": ["panneau-solaire"] },
-  { "id": "logistique", "name": "Logistique", "branch": "production", "symbol": "🔀", "requires": ["four"], "unlocks": ["splitter", "tunnel"] }
+  { "id": "stockage", "name": "Stockage", "branch": "production", "symbol": "📦", "requires": ["four"], "unlocks": ["entrepot"] },
+  { "id": "logistique", "name": "Logistique", "branch": "production", "symbol": "🔀", "requires": ["four"], "unlocks": ["splitter", "tunnel"] },
+  {"id": "siderurgie", "name": "Âge du fer", "branch": "production", "symbol": "⛏️", "requires": ["terre-cuite"], "unlocks": ["haut-fourneau"]},
+  {"id": "atelier", "name": "Atelier", "branch": "production", "symbol": "⚙️", "requires": ["siderurgie"], "unlocks": ["atelier"]},
+  {"id": "acier", "name": "Acier", "branch": "production", "symbol": "🗡️", "requires": ["atelier"], "unlocks": ["forge"]}
 ]

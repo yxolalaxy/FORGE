@@ -13,6 +13,10 @@
     "clearRadius": 4,
     "river": { "perChunk": 1, "minLength": 16, "maxLength": 28, "startDistance": 7 }
   },
+  "ores": [
+    { "resource": "mine-fer", "clusters": 4, "minSize": 6, "maxSize": 12 },
+    { "resource": "mine-cuivre", "clusters": 3, "minSize": 5, "maxSize": 10 }
+  ],
   "deposits": [
     { "resource": "foret", "clusters": 7, "minSize": 8, "maxSize": 16 },
     { "resource": "roche", "clusters": 6, "minSize": 6, "maxSize": 12 },

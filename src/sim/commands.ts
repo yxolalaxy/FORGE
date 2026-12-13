@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DEPOSIT_NONE, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -13,15 +13,19 @@ import type {
   Direction,
   GameData,
   PlaceBeltsCommand,
+  PasteBlueprintCommand,
   PlaceMachineCommand,
+  TileCoord,
   WorldState,
 } from '../core/types';
 import { rebuildBelts } from './belts';
 import { mixesSources, placeCables, removeCables } from './cables';
 import { findMachineDef } from './data';
+import { changeSince, remember, revert, takeSnapshot, undo } from './history';
+import { acceptOrder, completeOrder, declineOrder, forceOrder } from './orders';
 import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch } from './research';
-import { depositAt, natureAt } from './terrain';
+import { extractableResource, natureAt } from './terrain';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -81,20 +85,14 @@ export function validatePlaceMachine(
   if (def.nearWater && !cells.some((c) => touchesWater(world, data, c % width, Math.floor(c / width)))) return 'noWater';
   switch (def.kind) {
     case 'extractor': {
-      // Une seule case de l'emprise sur un gisement exploitable suffit.
-      let deposit = false;
-      for (const c of cells) {
-        const k = depositAt(world, data, c % width, Math.floor(c / width));
-        if (k === DEPOSIT_NONE) continue;
-        deposit = true;
-        const res = world.depositResources[k - 1];
-        if (res !== undefined && (def.extracts ?? []).includes(res)) return affordable(world, data, def.id, i);
-      }
-      return deposit ? 'wrongDeposit' : 'noDeposit';
+      // Posable partout ; hors d'un gisement compatible, il reste à l'arrêt.
+      const productive = extractableResource(world, data, def, cmd.x, cmd.y, size) !== undefined;
+      return machinePrice(world, data, def.id, productive) > world.gold ? 'notEnoughGold' : i;
     }
     case 'crafter':
     case 'lab':
     case 'seller':
+    case 'storage':
       return affordable(world, data, def.id, i);
     case 'generator': {
       for (const c of cells) {
@@ -183,9 +181,97 @@ function removeSpecial(world: WorldState, i: number): void {
   }
 }
 
+/**
+ * Retire ce qui occupe la case (dans la grille) : machine entière, bloc, tapis
+ * ou décor hors eau. Faux si rien. Ne touche ni `revision` ni `belts`.
+ */
+function demolish(world: WorldState, data: Readonly<GameData>, x: number, y: number): boolean {
+  const i = y * world.grid.width + x;
+  const t = world.tiles[i] ?? TILE_EMPTY;
+  if (t === TILE_EMPTY) {
+    const nature = natureAt(world, data, x, y);
+    if (nature === NATURE_NONE || nature === NATURE_WATER) return false;
+    (world.cleared ??= {})[i] = 1;
+    return true;
+  }
+  if (t === TILE_MACHINE) {
+    const m = machineAt(world, x, y);
+    if (m !== undefined) {
+      world.gold += refundOf(m);
+      for (const c of footprint(world, m.x, m.y, m.size ?? 1) ?? []) world.tiles[c] = TILE_EMPTY;
+      world.machines.splice(world.machines.indexOf(m), 1);
+    }
+  }
+  world.tiles[i] = TILE_EMPTY;
+  world.beltDirs[i] = 0;
+  if (t === TILE_BELT) removeSpecial(world, i);
+  return true;
+}
+
+/** Commandes de construction, que `undo` sait défaire. */
+const UNDOABLE: ReadonlySet<Command['type']> = new Set([
+  'placeTile', 'removeTile', 'removeArea', 'placeMachine', 'placeBelts', 'placeSplitter', 'placeTunnel',
+  'rotate', 'upgradeMachine', 'placeCables', 'removeCables', 'pasteBlueprint',
+]);
+
 /** Applique une commande au monde (mutation en place) et renvoie un résultat explicite. */
 export function applyCommand(world: WorldState, cmd: Command, data: Readonly<GameData>): CommandResult {
+  if (!UNDOABLE.has(cmd.type)) return run(world, cmd, data);
+  const before = takeSnapshot(world);
+  const revision = world.revision;
+  const result = run(world, cmd, data);
+  if (result.ok && world.revision !== revision) remember(world, changeSince(before, world));
+  return result;
+}
+
+/** Pose un plan, ou rien du tout. */
+function paste(world: WorldState, data: Readonly<GameData>, cmd: Readonly<PasteBlueprintCommand>): CommandResult {
+  const { blueprint: plan, x, y } = cmd;
+  const at = <T extends TileCoord>(p: T): T => ({ ...p, x: p.x + x, y: p.y + y });
+  // Les tapis s'écrasent en temps normal : un plan, lui, exige des cases libres.
+  for (const p of [...plan.belts, ...plan.splitters, ...plan.tunnels.flatMap((t) => [t.from, t.to])].map(at)) {
+    const i = tileIndex(world, p.x, p.y);
+    if (typeof i === 'string') return reject(i);
+    if ((world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) return reject('occupied');
+  }
+  const belts = plan.belts.map(at);
+  const steps: Command[] = [
+    ...plan.machines.map((m): Command => ({ type: 'placeMachine', ...at(m) })),
+    ...plan.blocks.map((b): Command => ({ type: 'placeTile', ...at(b) })),
+    ...(belts.length > 0 ? [{ type: 'placeBelts', cells: belts } as const] : []),
+    ...plan.splitters.map((s): Command => ({ type: 'placeSplitter', ...at(s) })),
+    ...plan.tunnels.map((t): Command => ({ type: 'placeTunnel', from: at(t.from), to: at(t.to) })),
+  ];
+  if (steps.length === 0) return reject('empty');
+  const before = takeSnapshot(world);
+  const { revision, nextEntityId } = world;
+  for (const step of steps) {
+    const result = run(world, step, data);
+    if (result.ok) continue;
+    revert(world, changeSince(before, world));
+    world.revision = revision;
+    world.nextEntityId = nextEntityId;
+    return result;
+  }
+  return OK;
+}
+
+function run(world: WorldState, cmd: Command, data: Readonly<GameData>): CommandResult {
   switch (cmd.type) {
+    case 'undo': {
+      const reason = undo(world);
+      return reason === null ? OK : reject(reason);
+    }
+    case 'pasteBlueprint':
+      return paste(world, data, cmd);
+    case 'acceptOrder': {
+      const reason = acceptOrder(world, data, cmd.index);
+      return reason === null ? OK : reject(reason);
+    }
+    case 'declineOrder': {
+      const reason = declineOrder(world, data);
+      return reason === null ? OK : reject(reason);
+    }
     case 'noop':
       return OK;
     case 'placeTile': {
@@ -202,36 +288,40 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       if (typeof i === 'string') return reject(i);
       const t = world.tiles[i] ?? TILE_EMPTY;
       if (t === TILE_EMPTY) {
-        // Case vide : retire le décor naturel s'il y en a un.
         const nature = natureAt(world, data, cmd.x, cmd.y);
         if (nature === NATURE_NONE) return reject('empty');
         if (nature === NATURE_WATER) return reject('water');
-        (world.cleared ??= {})[i] = 1;
-        world.revision += 1;
-        return OK;
       }
-      if (t === TILE_MACHINE) {
-        const m = machineAt(world, cmd.x, cmd.y);
-        if (m !== undefined) {
-          world.gold += refundOf(m);
-          for (const c of footprint(world, m.x, m.y, m.size ?? 1) ?? []) world.tiles[c] = TILE_EMPTY;
-          world.machines.splice(world.machines.indexOf(m), 1);
-        }
-      }
-      world.tiles[i] = TILE_EMPTY;
-      world.beltDirs[i] = 0;
-      if (t === TILE_BELT) removeSpecial(world, i);
+      demolish(world, data, cmd.x, cmd.y);
       world.revision += 1;
       // Objets de la case démolie perdus par la migration (case plus tapis).
       if (t === TILE_MACHINE || t === TILE_BELT) rebuildBelts(world);
       return OK;
     }
+    case 'removeArea': {
+      for (const c of [cmd.from, cmd.to]) {
+        const i = tileIndex(world, c.x, c.y);
+        if (typeof i === 'string') return reject(i);
+      }
+      let removed = false;
+      for (let y = Math.min(cmd.from.y, cmd.to.y); y <= Math.max(cmd.from.y, cmd.to.y); y += 1) {
+        for (let x = Math.min(cmd.from.x, cmd.to.x); x <= Math.max(cmd.from.x, cmd.to.x); x += 1) {
+          if (demolish(world, data, x, y)) removed = true;
+        }
+      }
+      if (!removed) return reject('empty');
+      world.revision += 1;
+      rebuildBelts(world);
+      return OK;
+    }
     case 'placeMachine': {
       const i = validatePlaceMachine(world, cmd, data);
       if (typeof i === 'string') return reject(i);
-      const price = machinePrice(world, data, cmd.machine);
+      const def = findMachineDef(data, cmd.machine);
+      const size = def?.size ?? 1;
+      const productive = def?.kind !== 'extractor' || extractableResource(world, data, def, cmd.x, cmd.y, size) !== undefined;
+      const price = machinePrice(world, data, cmd.machine, productive);
       world.gold -= price;
-      const size = findMachineDef(data, cmd.machine)?.size ?? 1;
       for (const c of footprint(world, cmd.x, cmd.y, size) ?? []) world.tiles[c] = TILE_MACHINE;
       world.machines.push({
         id: world.nextEntityId,
@@ -323,7 +413,7 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         const m = machineAt(world, cmd.x, cmd.y);
         if (m === undefined) return reject('empty');
         const kind = findMachineDef(data, m.machine)?.kind;
-        if (kind !== 'extractor' && kind !== 'crafter') return reject('noRotation');
+        if (kind !== 'extractor' && kind !== 'crafter' && kind !== 'storage') return reject('noRotation');
         m.dir = ((m.dir + 1) % 4) as Direction;
       } else if (t === TILE_BELT) {
         const special = world.beltKinds?.[i];
@@ -368,6 +458,11 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       completeAllResearch(world, data);
       world.revision += 1;
       return OK;
+    }
+    case 'adminOrder': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      const reason = cmd.action === 'complete' ? completeOrder(world, data) : forceOrder(world, data);
+      return reason === null ? OK : reject(reason);
     }
     case 'adminSetUnlimitedPower': {
       if (world.admin === undefined) return reject('adminDisabled');

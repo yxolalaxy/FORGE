@@ -8,7 +8,7 @@
  * Lit `world` et `data`, ne les écrit jamais.
  */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { portOffset, TILE_SIZE, type GameData, type MachineState, type WorldState } from '../core/types';
+import { capacityOf, portOffset, TILE_SIZE, type GameData, type MachineState, type WorldState } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import { isSpriteName, type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
@@ -32,6 +32,7 @@ interface MachineView {
   readonly input: Sprite | null;
   running: boolean;
   level: number;
+  dir: number;
   shownTotal: number;
   shownInput: number;
 }
@@ -39,6 +40,29 @@ interface MachineView {
 /** Agrandit une image posée à l'échelle d'une case à l'emprise de la machine. */
 function scaleBy(sprite: Sprite, size: number): void {
   sprite.scale.set(sprite.scale.x * size);
+}
+
+/**
+ * Flèche au sol pointant vers `dir`, sur la case (cx, cy) de l'emprise ;
+ * `tip` et `base` : distances au centre de la case le long de `dir`, en cases.
+ */
+function arrow(cx: number, cy: number, dir: number, tip: number, base: number, color: number): Graphics {
+  const ox = isoX(cx * TILE_SIZE, cy * TILE_SIZE);
+  const oy = isoY(cx * TILE_SIZE, cy * TILE_SIZE) + TILE_SIZE / 2;
+  const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][dir] as [number, number];
+  const ax = isoX(dx, dy);
+  const ay = isoY(dx, dy);
+  const t = TILE_SIZE * tip;
+  const b = TILE_SIZE * base;
+  const side = TILE_SIZE * 0.16;
+  return new Graphics()
+    .poly([
+      ox + ax * t, oy + ay * t,
+      ox + ax * b - ay * side * 2, oy + ay * b + (ax * side) / 2,
+      ox + ax * b + ay * side * 2, oy + ay * b - (ax * side) / 2,
+    ])
+    .fill(color)
+    .stroke({ width: 1, color: GAUGE_BACK_COLOR });
 }
 
 export interface MachinesView {
@@ -110,36 +134,28 @@ export function createMachinesView(
     } else if (def?.kind !== 'lab' && def?.kind !== 'seller') {
       // Flèche au sol, sur le bord de sortie (N, E, S, O) de la case de sortie.
       const [px, py] = portOffset(size, m.dir);
-      const ox = isoX(px * TILE_SIZE, py * TILE_SIZE);
-      const oy = isoY(px * TILE_SIZE, py * TILE_SIZE) + TILE_SIZE / 2;
-      const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][m.dir] as [number, number];
-      const cx = isoX(dx, dy);
-      const cy = isoY(dx, dy);
-      const tip = TILE_SIZE * 0.62;
-      const base = TILE_SIZE * 0.38;
-      const side = TILE_SIZE * 0.16;
-      root.addChild(
-        new Graphics()
-          .poly([
-            ox + cx * tip, oy + cy * tip,
-            ox + cx * base - cy * side * 2, oy + cy * base + cx * side / 2,
-            ox + cx * base + cy * side * 2, oy + cy * base - cx * side / 2,
-          ])
-          .fill(ARROW_COLOR)
-          .stroke({ width: 1, color: GAUGE_BACK_COLOR }),
-      );
+      root.addChild(arrow(px, py, m.dir, 0.62, 0.38, ARROW_COLOR));
       output = gauge(root, middle - TILE_SIZE / 2, GAUGE_FILL_COLOR);
+      // Face d'entrée (à l'arrière) : une flèche bleue entrante par case.
+      if (def?.kind === 'crafter' || def?.kind === 'storage') {
+        const last = size - 1;
+        for (let k = 0; k < size; k += 1) {
+          const bx = m.dir === 1 ? 0 : m.dir === 3 ? last : k;
+          const by = m.dir === 2 ? 0 : m.dir === 0 ? last : k;
+          root.addChild(arrow(bx, by, m.dir, -0.38, -0.66, INPUT_FILL_COLOR));
+        }
+      }
       if (def?.kind === 'crafter') input = gauge(root, middle - TILE_SIZE / 2 + GAUGE_H + 1, INPUT_FILL_COLOR);
     }
     // F2.3 : une pastille par niveau au-dessus du premier.
     const level = m.level ?? 1;
-    for (let i = 1; i < level; i += 1) {
+    for (let i = 1; i < Math.min(level, 6); i += 1) {
       root.addChild(
-        new Graphics().rect((i - 1) * 9 - (level - 1) * 4.5, middle - TILE_SIZE / 2 - 9, 7, 7).fill(ARROW_COLOR).stroke({ width: 1, color: GAUGE_BACK_COLOR }),
+        new Graphics().rect((i - 1) * 9 - (Math.min(level, 6) - 1) * 4.5, middle - TILE_SIZE / 2 - 9, 7, 7).fill(ARROW_COLOR).stroke({ width: 1, color: GAUGE_BACK_COLOR }),
       );
     }
     objects.addChild(root);
-    return { root, image, output, input, running: false, level, shownTotal: -1, shownInput: -1 };
+    return { root, image, output, input, running: false, level, dir: m.dir, shownTotal: -1, shownInput: -1 };
   };
 
   const syncStructure = (): void => {
@@ -149,7 +165,7 @@ export function createMachinesView(
     for (const m of world.machines) {
       alive.add(m.id);
       const old = views.get(m.id);
-      if (old && old.level === (m.level ?? 1)) continue;
+      if (old && old.level === (m.level ?? 1) && old.dir === m.dir) continue;
       old?.root.destroy({ children: true });
       views.set(m.id, create(m));
     }
@@ -188,7 +204,7 @@ export function createMachinesView(
       }
       if (v.output && total !== v.shownTotal) {
         v.shownTotal = total;
-        const ratio = Math.min(1, total / (balance?.bufferCapacity || 1));
+        const ratio = Math.min(1, total / ((balance && capacityOf(balance, m.level)) || 1));
         v.output.width = GAUGE_W * ratio;
         v.output.tint = ratio >= 1 ? GAUGE_FULL_COLOR : GAUGE_FILL_COLOR;
       }

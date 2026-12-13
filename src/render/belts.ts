@@ -202,7 +202,7 @@ export function createBeltsView(world: Readonly<WorldState>, sprites?: SpriteSet
   };
 
   const animate = (nowMs: number): void => {
-    // Images jouées à rebours : ainsi la bande avance dans le sens des objets.
+    // Images jouées à rebours (voir aussi `beltFile`, sprites.ts).
     const next = BELT_FRAMES - 1 - (Math.floor((nowMs * BELT_FPS) / 1000) % BELT_FRAMES);
     if (next === frame || !sprites) return;
     frame = next;

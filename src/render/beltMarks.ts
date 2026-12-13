@@ -49,7 +49,8 @@ function draw(kind: number, dir: number): Graphics {
   g.poly([...at(half, -half, 0), ...at(half, half, 0), ...at(half, half, lift), ...at(half, -half, lift)]).fill(color).stroke({ width: 1, color: EDGE_COLOR });
   g.poly(top).fill(color).stroke({ width: 2, color: EDGE_COLOR });
   if (kind === BELT_SPLITTER) {
-    // Une entrée, deux flèches de part et d'autre.
+    // Une entrée, trois flèches : devant, droite, gauche.
+    arrow(g, DX[dir as 0] * 0.14, DY[dir as 0] * 0.14, dir, lift);
     arrow(g, DX[((dir + 1) % 4) as 0] * 0.14, DY[((dir + 1) % 4) as 0] * 0.14, (dir + 1) % 4, lift);
     arrow(g, DX[((dir + 3) % 4) as 0] * 0.14, DY[((dir + 3) % 4) as 0] * 0.14, (dir + 3) % 4, lift);
   } else {

@@ -15,6 +15,7 @@ import {
   BELT_TUNNEL_IN,
   BELT_TUNNEL_OUT,
   BELT_UNITS_PER_TILE,
+  capacityOf,
   DIRECTION_DX,
   DIRECTION_DY,
   portOffset,
@@ -23,11 +24,12 @@ import {
   TILE_MACHINE,
 } from '../core/types';
 import type { BeltSegment, GameData, ItemId, MachineState, WorldState } from '../core/types';
-import { offerToCrafter } from './crafters';
+import { addToStacks, offerToCrafter, totalCount } from './crafters';
 import { offerToLab } from './research';
 import { discoverItem, sellItem } from './market';
 import { offerToGenerator } from './energy';
 import { findMachineDef } from './data';
+import { deliverToOrder } from './orders';
 
 const U = BELT_UNITS_PER_TILE;
 
@@ -57,7 +59,7 @@ export function machineOutputTile(world: Readonly<WorldState>, m: Readonly<Machi
 
 const kindOf = (world: Readonly<WorldState>, t: number): number => world.beltKinds?.[t] ?? BELT_PLAIN;
 
-/** Sorties d'un splitter : au plus deux cases, devant, droite puis gauche (voir le contrat). */
+/** Sorties d'un splitter : au plus trois cases, devant, droite puis gauche (voir le contrat). */
 function splitterOutputs(world: Readonly<WorldState>, t: number): number[] {
   const { width, height } = world.grid;
   const d = world.beltDirs[t] ?? 0;
@@ -67,7 +69,7 @@ function splitterOutputs(world: Readonly<WorldState>, t: number): number[] {
   for (const turn of [0, 1, 3]) {
     const side = (d + turn) % 4;
     const o = outTile(width, height, x, y, side);
-    if (o < 0 || world.tiles[o] !== TILE_BELT || out.length >= 2) continue;
+    if (o < 0 || world.tiles[o] !== TILE_BELT) continue;
     const od = world.beltDirs[o] ?? 0;
     const k = kindOf(world, o);
     if (k === BELT_TUNNEL_OUT) continue;
@@ -364,12 +366,22 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   const def = findMachineDef(data, m.machine);
   if (def === undefined) return false;
   if (def.kind === 'lab') return offerToLab(world, data, item); // aucun côté de sortie
-  if (def.kind === 'seller') return sellItem(world, data, item); // F2.1 : vendu aussitôt
-  if (def.kind !== 'crafter' && def.kind !== 'generator') return false;
+  if (def.kind === 'seller') {
+    if (!sellItem(world, data, item)) return false; // F2.1 : vendu aussitôt
+    deliverToOrder(world, data, item);
+    return true;
+  }
+  if (def.kind !== 'crafter' && def.kind !== 'generator' && def.kind !== 'storage') return false;
   const bal = data.balance.machines[m.machine];
   if (bal === undefined) return false;
   if (def.kind === 'generator') return offerToGenerator(m, item, bal, data); // F2.2 : aucun côté de sortie
-  if (machineOutputTile(world, m) === head) return false; // tapis de sortie de la machine
+  // Une seule face d'entrée, à l'arrière : le tapis avance dans le sens de la sortie.
+  if ((world.beltDirs[head] ?? 0) !== m.dir) return false;
+  if (def.kind === 'storage') {
+    if (totalCount(m.buffer) >= capacityOf(bal, m.level)) return false;
+    addToStacks(m.buffer, item, 1);
+    return true;
+  }
   return offerToCrafter(m, item, bal, data);
 }
 

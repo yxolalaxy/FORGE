@@ -40,5 +40,13 @@
     "name": "Cagette",
     "era": "artisanat",
     "color": "#e8cf8e"
-  }
+  },
+  {"id": "minerai-fer", "name": "Minerai de fer", "era": "fer", "color": "#9c5b4a"},
+  {"id": "minerai-cuivre", "name": "Minerai de cuivre", "era": "fer", "color": "#3f9e86"},
+  {"id": "cuivre", "name": "Cuivre", "era": "fer", "color": "#d9822b"},
+  {"id": "fonte", "name": "Fonte", "era": "fer", "color": "#565b63"},
+  {"id": "acier", "name": "Acier", "era": "fer", "color": "#a9c1d9"},
+  {"id": "clou", "name": "Clou", "era": "fer", "color": "#d5d8dd"},
+  {"id": "engrenage", "name": "Engrenage", "era": "fer", "color": "#7d8794"},
+  {"id": "fil-cuivre", "name": "Fil de cuivre", "era": "fer", "color": "#ffb066"}
 ]

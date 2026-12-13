@@ -16,6 +16,8 @@ export const TOOLBAR_PADDING_PX = 8;
 export const TOOLBAR_HEIGHT_PX = TOOL_BUTTON_HEIGHT_PX + 2 * TOOLBAR_PADDING_PX;
 
 /** Ordre d'empilement des couches HTML au-dessus du canvas. */
+/** Variable CSS : hauteur prise par les variantes du tapis, à ajouter au-dessus de la barre. */
+export const STRIP_VAR = '--forge-strip';
 export const Z_TOOLBAR = '20';
 export const Z_FEEDBACK = '21';
 /** Menu de construction, au-dessus des boutons flottants. */

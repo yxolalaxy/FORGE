@@ -42,9 +42,12 @@ Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le reco
 - Faits : F2.3 niveaux 2/3 (débit ×2, ×4) · tout se paie en or (tapis et blocs gratuits, démolir rend la moitié) · 5 sources d'énergie et rivières · câbles souterrains (un réseau = une sorte de source) · vue énergie.
 - Fait : F2.4 splitter à 2 sorties et tapis souterrain (recherche « Logistique », gratuits comme les tapis).
 - Faits : menu de construction (mode construction, rotation au tap) · emprises des machines (`size` dans data/machines.json, 1 à 3 cases de côté ; les machines d'anciennes sauvegardes restent en 1×1).
-- F2.5 : âge du fer (fonte, acier, clous, engrenages, fil de cuivre), recettes à 2 intrants, fiches découverte, panneau de débit.
+- Fait : stockage, démolition par zone, entrée des usines par la face arrière, splitter à 3 sorties, extracteurs 1×1.
+- Fait : F2.5 âge du fer (haut fourneau, atelier, forge), recettes à 2 intrants, fiches découverte, panneau de débit. Minerais : `ores` dans data/balance/worldgen.json.
+- Fait : stockage agrandissable (`expand` dans data/balance/machines.json), commandes clients (data/balance/orders.json), annulation (20 actions, session), copier-coller de zone (plans).
 - Idée retenue, à explorer plus tard (ne pas faire sans demande) : branche « Rendement » dans l'arbre des compétences.
-- Idées proposées, pas encore validées : commandes clients, nouvelles du marché.
+- Fait : revenu par minute, nouvelles du marché (data/balance/news.json), 3 offres de commandes avec clients et série ; force selon le nombre de recherches (`tiers` dans news.json et orders.json).
+- Idée retenue pour plus tard (ne pas faire sans demande) : blocs cosmétiques.
 - Énergie : seules les machines électriques et les niveaux 2/3 consomment ; le niveau 1 artisanal reste sans énergie.
 
 ## Économie de tokens
@@ -71,6 +74,11 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/cables.ts — placeCables, removeCables, mixesSources
 - src/sim/economy.ts — or : machinePrice (extracteur de secours), refundOf, claimStartingGold, niveaux (upgradeMachine, speedOf, powerOf)
 - src/sim/data.ts — buildGameData (validation), findMachineDef, findRecipeDef, recipeTicks
+- src/ui/discovery.ts — fiche découverte : initDiscovery ; src/ui/flow.ts — panneau de débit : initFlowPanel, flowRows
+- src/sim/history.ts — annulation (takeSnapshot, undo, canUndo) ; src/sim/blueprint.ts — captureBlueprint
+- src/sim/orders.ts — commandes clients (stepOrders, deliverToOrder)
+- src/sim/{news,progress}.ts — nouvelles du marché (stepNews) ; palier d'avancement (tierFor)
+- src/ui/orders.ts — initOrders ; src/ui/undo.ts — initUndoButton
 - src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
@@ -105,6 +113,6 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
 - tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone, MARKET), belts.ts (aides tapis), realData.ts (realFiles : vrais data/)
-- tests/sim/ — {admin,belts-commands,belts-flow,belts-segments,bench,cables,commands,crafters,determinism,economy,energy,footprint,levels,market,production,research,runner,sources,splitter-tunnel,terrain,world,worldgen}.test
+- tests/sim/ — {admin,iron,storage-area,belts-commands,belts-flow,belts-segments,bench,cables,commands,crafters,determinism,economy,energy,footprint,levels,market,news-orders,production,research,runner,sources,splitter-tunnel,terrain,undo-plans-orders,world,worldgen}.test
 - tests/{input,render}/ — {beltPath,cables,camera,controller}.test ; belts.test
 - tests/{ui,save}/ — {energy,energyView,feedback,market,research,researchTree,toolbar}.test, fakeDom.ts ; save.test

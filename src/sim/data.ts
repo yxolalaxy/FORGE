@@ -21,6 +21,8 @@ import type {
   ItemId,
   ItemStack,
   MachineBalance,
+  NewsBalance,
+  OrderBalance,
   MachineBalanceTable,
   MachineDef,
   MachineId,
@@ -42,7 +44,7 @@ const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Familles de machine connues (doit couvrir MachineKind). */
-const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true, seller: true, generator: true };
+const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true, seller: true, generator: true, storage: true };
 
 /** Durée maximale d'une recette, en secondes. */
 const MAX_RECIPE_S = 10;
@@ -257,6 +259,7 @@ function validateMachines(
         case 'lab':
         case 'seller':
         case 'generator':
+        case 'storage':
           break;
         default: {
           const unreachable: never = kind;
@@ -391,6 +394,12 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
         else b.powerKw = e.powerKw;
       }
     } else if (e.powerKw !== undefined) p.add(`${where} : powerKw réservé aux extracteurs et machines à recette`);
+    if (e.expand !== undefined) {
+      const x = isRecord(e.expand) ? e.expand : {};
+      if (kind === 'storage' && isInt(x.cost) && x.cost >= 1 && isInt(x.costFactor) && x.costFactor >= 1 && isInt(x.capacity) && x.capacity >= 1) {
+        b.expand = { cost: x.cost, costFactor: x.costFactor, capacity: x.capacity };
+      } else p.add(`${where} : expand (stockage seulement) attend { cost, costFactor, capacity } entiers ≥ 1`);
+    }
     if (e.levels !== undefined) {
       if (kind === 'extractor' || kind === 'crafter') b.levels = readLevels(p, where, e.levels, b);
       else p.add(`${where} : levels réservé aux extracteurs et machines à recette`);
@@ -495,8 +504,8 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
     }
   }
 
-  out.deposits = readArray(p, `${file} deposits`, raw.deposits).map((rec, i): DepositGenDef => {
-    const where = `${file} deposits[${i}]`;
+  const readGens = (field: string, list: unknown): DepositGenDef[] => readArray(p, `${file} ${field}`, list).map((rec, i): DepositGenDef => {
+    const where = `${file} ${field}[${i}]`;
     const resource = readRef(p, where, 'resource', rec.resource, known, 'ressource');
     if (resource !== '') {
       if (seen.has(resource)) p.add(`${where} : ressource « ${resource} » présente plusieurs fois`);
@@ -516,6 +525,8 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
     }
     return d;
   });
+  out.deposits = readGens('deposits', raw.deposits);
+  if (raw.ores !== undefined) out.ores = readGens('ores', raw.ores);
   for (const r of resourceIds) {
     if (!seen.has(r)) p.add(`${file} : ressource « ${r} » absente de deposits`);
   }
@@ -729,6 +740,114 @@ function validateEconomy(p: Problems, raw: unknown): EconomyBalance {
   return out;
 }
 
+/** Liste d'objets à champs entiers ≥ `min` (et un texte facultatif `text`). */
+function validateRows<T>(
+  p: Problems,
+  where: string,
+  raw: unknown,
+  ints: readonly string[],
+  min: number,
+  text?: string,
+): T[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    p.add(`${where} : liste non vide attendue`);
+    return [];
+  }
+  return raw.map((row: unknown, i) => {
+    const out: Record<string, unknown> = {};
+    const rec = isRecord(row) ? row : {};
+    for (const key of ints) {
+      const v = rec[key];
+      if (!isInt(v) || v < min) p.add(`${where}[${i}] : ${key} doit être un entier ≥ ${min}`);
+      out[key] = v;
+    }
+    if (text !== undefined) {
+      const v = rec[text];
+      if (typeof v !== 'string' || v === '') p.add(`${where}[${i}] : ${text} manquant`);
+      out[text] = v;
+    }
+    return out as T;
+  });
+}
+
+/** Paliers d'avancement : `research` croissant à partir de 0. */
+function validateTiers<T extends { research: number }>(p: Problems, where: string, raw: unknown, ints: readonly string[]): T[] {
+  const tiers = validateRows<T>(p, where, raw, ['research', ...ints], 0);
+  tiers.forEach((t, i) => {
+    const prev = tiers[i - 1];
+    if (i === 0 ? t.research !== 0 : prev !== undefined && t.research <= prev.research) {
+      p.add(`${where} : « research » doit croître à partir de 0`);
+    }
+  });
+  return tiers;
+}
+
+function validateOrders(p: Problems, raw: unknown, itemIds: Set<string>): OrderBalance | undefined {
+  if (raw === undefined) return undefined;
+  const file = 'balance/orders.json';
+  const out: OrderBalance = {
+    firstDelayS: 1,
+    cooldownS: 1,
+    durationS: 1,
+    rewardPct: 1,
+    streakPct: 0,
+    maxStreak: 0,
+    clients: [],
+    choices: [],
+    tiers: [],
+    quantities: {},
+  };
+  if (!isRecord(raw) || !isRecord(raw.quantities)) {
+    p.add(`${file} : attend { firstDelayS, cooldownS, durationS, rewardPct, quantities, … }`);
+    return out;
+  }
+  for (const key of ['firstDelayS', 'cooldownS', 'durationS', 'rewardPct'] as const) {
+    const v = raw[key];
+    if (!isInt(v) || v < 1) p.add(`${file} : ${key} doit être un entier ≥ 1`);
+    else out[key] = v;
+  }
+  for (const key of ['streakPct', 'maxStreak'] as const) {
+    const v = raw[key];
+    if (!isInt(v) || v < 0) p.add(`${file} : ${key} doit être un entier ≥ 0`);
+    else out[key] = v;
+  }
+  if (!Array.isArray(raw.clients) || raw.clients.length === 0 || raw.clients.some((c) => typeof c !== 'string' || c === '')) {
+    p.add(`${file} : clients : liste de noms attendue`);
+  } else out.clients = [...(raw.clients as string[])];
+  out.choices = validateRows(p, `${file} : choices`, raw.choices, ['quantityPct', 'rewardPct'], 1, 'name');
+  out.tiers = validateTiers(p, `${file} : tiers`, raw.tiers, ['quantityPct', 'rewardPct']);
+  for (const [item, v] of Object.entries(raw.quantities)) {
+    if (!itemIds.has(item)) p.add(`${file} : objet inconnu « ${item} »`);
+    else if (!isInt(v) || v < 1) p.add(`${file} : quantité de « ${item} » : entier ≥ 1 attendu`);
+    else out.quantities[item] = v;
+  }
+  return out;
+}
+
+function validateNews(p: Problems, raw: unknown, itemIds: Set<string>): NewsBalance | undefined {
+  if (raw === undefined) return undefined;
+  const file = 'balance/news.json';
+  const out: NewsBalance = { firstDelayS: 1, intervalS: 1, durationS: 1, tiers: [], events: [] };
+  if (!isRecord(raw) || !Array.isArray(raw.events)) {
+    p.add(`${file} : attend { firstDelayS, intervalS, durationS, tiers, events }`);
+    return out;
+  }
+  for (const key of ['firstDelayS', 'intervalS', 'durationS'] as const) {
+    const v = raw[key];
+    if (!isInt(v) || v < 1) p.add(`${file} : ${key} doit être un entier ≥ 1`);
+    else out[key] = v;
+  }
+  out.tiers = validateTiers(p, `${file} : tiers`, raw.tiers, ['bonusPct']);
+  raw.events.forEach((e: unknown, i) => {
+    const rec = isRecord(e) ? e : {};
+    const items = Array.isArray(rec.items) ? (rec.items as unknown[]) : [];
+    if (typeof rec.title !== 'string' || items.length === 0 || items.some((id) => typeof id !== 'string' || !itemIds.has(id))) {
+      p.add(`${file} : events[${i}] : titre et objets connus attendus`);
+    } else out.events.push({ title: rec.title, items: items as string[] });
+  });
+  return out;
+}
+
 /** Valide le contenu brut des fichiers et renvoie un GameData indépendant (copies). */
 export function buildGameData(files: GameDataFiles): GameData {
   const p = new Problems();
@@ -753,6 +872,10 @@ export function buildGameData(files: GameDataFiles): GameData {
     energy: validateEnergyBalance(p, files.energyBalance, itemIds, machines),
     economy: validateEconomy(p, files.economy),
   };
+  const orders = validateOrders(p, files.orders, itemIds);
+  if (orders !== undefined) balance.orders = orders;
+  const news = validateNews(p, files.news, itemIds);
+  if (news !== undefined) balance.news = news;
   checkCrafterCapacities(p, recipes, balance.machines);
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);
 

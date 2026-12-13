@@ -8,7 +8,8 @@
     "extracteur": ["drill_idle", "drill_run"],
     "four": ["furnace_off", "furnace_on"],
     "usine": ["assembler_idle", "assembler_run"],
-    "labo": ["lab", "lab"]
+    "labo": ["lab", "lab"],
+    "entrepot": ["crates", "crates"]
   },
   "items": {
     "pierre": "icons/stone",

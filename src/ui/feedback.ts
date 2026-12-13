@@ -5,7 +5,7 @@
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
 import type { CommandRejectReason } from '../core/types';
-import { TOOLBAR_HEIGHT_PX, Z_FEEDBACK } from './layout';
+import { STRIP_VAR, TOOLBAR_HEIGHT_PX, Z_FEEDBACK } from './layout';
 
 export interface FeedbackHandle {
   showRefusal(reason: CommandRejectReason): void;
@@ -34,10 +34,6 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Machine inconnue';
     case 'invalidDirection':
       return 'Orientation invalide';
-    case 'noDeposit':
-      return 'Un extracteur se pose sur un gisement';
-    case 'wrongDeposit':
-      return 'Cet extracteur ne peut pas exploiter ce gisement';
     case 'emptyPath':
       return 'Tracé vide';
     case 'duplicateCell':
@@ -72,6 +68,10 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Réservé au mode admin';
     case 'invalidAmount':
       return 'Montant invalide';
+    case 'nothingToUndo':
+      return 'Rien à annuler';
+    case 'noOrder':
+      return 'Cette commande n’est plus là';
     default: {
       const never: never = reason;
       return never;
@@ -87,7 +87,7 @@ export function initFeedback(host: HTMLElement): FeedbackHandle {
   Object.assign(el.style, {
     position: 'fixed',
     left: '50%',
-    bottom: `calc(${TOOLBAR_HEIGHT_PX + 12}px + env(safe-area-inset-bottom, 0px))`,
+    bottom: `calc(${TOOLBAR_HEIGHT_PX + 12}px + var(${STRIP_VAR}, 0px) + env(safe-area-inset-bottom, 0px))`,
     transform: 'translateX(-50%)',
     zIndex: Z_FEEDBACK,
     maxWidth: 'calc(100vw - 32px)',

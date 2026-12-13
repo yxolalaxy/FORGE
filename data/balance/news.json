@@ -1,0 +1,75 @@
+{
+  "firstDelayS": 90,
+  "intervalS": 150,
+  "durationS": 90,
+  "tiers": [
+    {
+      "research": 0,
+      "bonusPct": 50
+    },
+    {
+      "research": 5,
+      "bonusPct": 80
+    },
+    {
+      "research": 10,
+      "bonusPct": 120
+    },
+    {
+      "research": 15,
+      "bonusPct": 180
+    }
+  ],
+  "events": [
+    {
+      "title": "Chantier en ville",
+      "items": [
+        "planche",
+        "brique",
+        "clou"
+      ]
+    },
+    {
+      "title": "Hiver rigoureux",
+      "items": [
+        "bois",
+        "charbon-de-bois"
+      ]
+    },
+    {
+      "title": "Foire aux artisans",
+      "items": [
+        "cagette",
+        "brique"
+      ]
+    },
+    {
+      "title": "Grands travaux",
+      "items": [
+        "pierre",
+        "argile",
+        "acier"
+      ]
+    },
+    {
+      "title": "Essor du rail",
+      "items": [
+        "fonte",
+        "acier"
+      ]
+    },
+    {
+      "title": "Électrification de la région",
+      "items": [
+        "cuivre",
+        "fil-cuivre"
+      ]
+    },
+    {
+      "title": "Fièvre de l'horlogerie",
+      "items": [
+        "engrenage"
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@
  *
  * - N'importe que `../core/types` et `./x`.
  */
-import { machineCovers } from '../core/types';
+import { expandCost, machineCovers } from '../core/types';
 import type {
   CommandRejectReason,
   GameData,
@@ -14,7 +14,9 @@ import type {
   MachineState,
   WorldState,
 } from '../core/types';
+import { findMachineDef } from './data';
 import { isLevelLocked } from './research';
+import { extractableResource } from './terrain';
 
 /** Niveau d'une machine posée (≥ 1). */
 export function levelOf(m: Readonly<MachineState>): number {
@@ -53,13 +55,19 @@ export function machineAt(world: Readonly<WorldState>, x: number, y: number): Ma
   return undefined;
 }
 
+/** Vrai si la machine est un extracteur sans gisement compatible : elle ne produira rien. */
+export function isBarrenExtractor(world: Readonly<WorldState>, data: Readonly<GameData>, m: Readonly<MachineState>): boolean {
+  const def = findMachineDef(data, m.machine);
+  return def?.kind === 'extractor' && extractableResource(world, data, def, m.x, m.y, m.size ?? 1) === undefined;
+}
+
 /** Vrai si un extracteur qui produit sans énergie est déjà posé. */
 function hasFreeRunningExtractor(world: Readonly<WorldState>, data: Readonly<GameData>): boolean {
   const ms = world.machines;
   for (let i = 0; i < ms.length; i += 1) {
     const m = ms[i] as MachineState;
     const bal = data.balance.machines[m.machine];
-    if (bal?.ratePerMin === undefined) continue;
+    if (bal?.ratePerMin === undefined || isBarrenExtractor(world, data, m)) continue;
     if (powerOf(bal, levelOf(m)) === 0) return true;
   }
   return false;
@@ -69,10 +77,16 @@ function hasFreeRunningExtractor(world: Readonly<WorldState>, data: Readonly<Gam
  * Prix demandé pour poser `machine` maintenant : celui des données, sauf
  * l'extracteur de secours (voir `PlaceMachineCommand`).
  */
-export function machinePrice(world: Readonly<WorldState>, data: Readonly<GameData>, machine: MachineId): number {
+export function machinePrice(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  machine: MachineId,
+  /** Faux pour une pose hors gisement : l'extracteur de secours n'est alors pas offert. */
+  productive = true,
+): number {
   const bal = data.balance.machines[machine];
   const cost = bal?.cost ?? 0;
-  if (bal === undefined || cost <= world.gold) return cost;
+  if (bal === undefined || cost <= world.gold || !productive) return cost;
   const rescue = bal.ratePerMin !== undefined && (bal.powerKw ?? 0) === 0 && !hasFreeRunningExtractor(world, data);
   return rescue ? 0 : cost;
 }
@@ -102,6 +116,15 @@ export function upgradeMachine(
   if (m === undefined) return 'empty';
   const bal = data.balance.machines[m.machine];
   const level = levelOf(m);
+  if (bal?.expand !== undefined) {
+    const cost = expandCost(bal.expand, level);
+    if (world.gold < cost) return 'notEnoughGold';
+    world.gold -= cost;
+    m.level = level + 1;
+    m.paid = (m.paid ?? 0) + cost;
+    world.revision += 1;
+    return null;
+  }
   const next = bal === undefined ? undefined : nextLevel(bal, level);
   if (next === undefined) return 'noUpgrade';
   if (isLevelLocked(world, data, level + 1)) return 'locked';

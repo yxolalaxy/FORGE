@@ -33,5 +33,13 @@
     "Procédé : on débite des planches en fines lattes, puis on les cloue ou on les agrafe sur des montants d'angle.",
     "Usage : transport et étal des fruits et légumes.",
     "Atout : légère, ajourée et empilable, elle laisse l'air circuler autour des produits."
-  ]
+  ],
+  "minerai-fer": ["Procédé : on extrait l'hématite ou la magnétite, on la concasse puis on la grille avant de la réduire.", "Usage : presque tout le minerai de fer extrait sert à faire de la fonte et de l'acier.", "Date clé : vers 3200 av. J.-C., à Gerzeh (Égypte), on façonne déjà des perles dans du fer tombé du ciel, des siècles avant de savoir traiter le minerai."],
+  "minerai-cuivre": ["Procédé : on extrait la malachite ou la chalcopyrite, puis on trie et on broie la roche.", "Usage : matière première du cuivre, du bronze et du laiton.", "Date clé : vers 5000 av. J.-C., à Belovode (Serbie), on fond du minerai de cuivre : une des plus anciennes métallurgies connues."],
+  "cuivre": ["Procédé : on chauffe le minerai avec du charbon de bois ; le métal fond vers 1085 °C et se rassemble au fond du four.", "Usage : outils, récipients, canalisations et conducteurs électriques.", "Date clé : vers 3300 av. J.-C., Ötzi, l'homme des glaces, porte une hache à lame de cuivre."],
+  "fonte": ["Procédé : dans un haut fourneau, le charbon arrache l'oxygène au minerai ; le fer absorbe 2 à 4 % de carbone et coule liquide.", "Usage : marmites, tuyaux, bâtis de machines, et matière première de l'acier.", "Date clé : dès le Ve siècle av. J.-C., la Chine coule des outils en fonte."],
+  "acier": ["Procédé : on retire à la fonte une partie de son carbone, jusqu'à moins de 2 %.", "Usage : outils, lames, rails, charpentes et machines.", "Date clé : 1856 : Henry Bessemer présente son convertisseur, qui rend l'acier abondant et bon marché."],
+  "clou": ["Procédé : on étire l'acier en fil, on le coupe, puis on frappe la tête et la pointe.", "Usage : assembler le bois : charpentes, caisses, meubles.", "Date clé : vers 87 apr. J.-C., à Inchtuthil (Écosse), des légionnaires romains enterrent des centaines de milliers de clous en quittant leur fort."],
+  "engrenage": ["Procédé : on coule un disque dans un moule, puis on ajuste ses dents.", "Usage : transmettre un mouvement en changeant sa vitesse ou sa force : moulins, horloges, machines.", "Date clé : vers 100 av. J.-C., le mécanisme d'Anticythère (Grèce) calcule les éclipses avec des engrenages de bronze."],
+  "fil-cuivre": ["Procédé : on tire une tige à travers des trous de plus en plus fins, les filières.", "Usage : câbles, bobines, moteurs et télécommunications.", "Date clé : 1831 : Michael Faraday découvre l'induction électromagnétique avec des bobines de fil de cuivre."]
 }

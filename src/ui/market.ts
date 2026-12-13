@@ -5,8 +5,10 @@
  * Lit `world.gold` et `world.market` sans jamais les écrire.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
+import { TICKS_PER_MINUTE, TICK_RATE } from '../core/types';
 import type { GameData, ItemId, WorldState } from '../core/types';
-import { TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK, Z_TOOLBAR } from './layout';
+import { STRIP_VAR, TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK, Z_TOOLBAR } from './layout';
+import { formatDelay } from './orders';
 
 export interface MarketHandle {
   /** Colonne d'indicateurs en bas à gauche (le solde, puis d'autres : énergie F2.2). */
@@ -80,7 +82,32 @@ const PANEL_BG = 'rgba(95, 63, 34, 0.97)';
 /** Ticks entre deux rafraîchissements du panneau ouvert (½ s). */
 const PANEL_REFRESH_TICKS = 10;
 
-export function initMarket(host: HTMLElement, world: Readonly<WorldState>, data: Readonly<GameData>): MarketHandle {
+/** Relevé de l'or gagné à un instant. */
+export interface IncomeSample {
+  tick: number;
+  earned: number;
+}
+
+/** Or gagné par minute entre deux relevés ; les 10 premières secondes ne sont pas extrapolées. */
+export function incomePerMinute(first: Readonly<IncomeSample>, last: Readonly<IncomeSample>): number {
+  const span = Math.max(last.tick - first.tick, 10 * TICK_RATE);
+  return Math.round(((last.earned - first.earned) * TICKS_PER_MINUTE) / span);
+}
+
+/** « 📰 Chantier en ville · Planche +50 % · 1:30 », ou null sans nouvelle. */
+export function newsText(world: Readonly<WorldState>, data: Readonly<GameData>): string | null {
+  const news = world.news?.current;
+  if (!news) return null;
+  const name = data.items.find((i) => i.id === news.item)?.name ?? news.item;
+  return `📰 ${news.title} · ${name} +${news.bonusPct} % · ${formatDelay(news.endTick - world.tick)}`;
+}
+
+export function initMarket(
+  host: HTMLElement,
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  notify: (text: string) => void = () => {},
+): MarketHandle {
   const listeners: Array<{ el: HTMLElement; fn: () => void }> = [];
   const button = (label: string, onPress: () => void): HTMLButtonElement => {
     const b = document.createElement('button');
@@ -108,7 +135,7 @@ export function initMarket(host: HTMLElement, world: Readonly<WorldState>, data:
   Object.assign(hud.style, {
     position: 'fixed',
     left: 'calc(4px + env(safe-area-inset-left, 0px))',
-    bottom: `calc(${TOOLBAR_HEIGHT_PX + 8}px + env(safe-area-inset-bottom, 0px))`,
+    bottom: `calc(${TOOLBAR_HEIGHT_PX + 8}px + var(${STRIP_VAR}, 0px) + env(safe-area-inset-bottom, 0px))`,
     zIndex: Z_TOOLBAR,
     display: 'flex',
     flexDirection: 'column',
@@ -210,13 +237,55 @@ export function initMarket(host: HTMLElement, world: Readonly<WorldState>, data:
 
   const marketButton = button('Marché', () => setOpen(!open));
   marketButton.setAttribute('aria-label', 'Ouvrir le marché');
+  const income = document.createElement('div');
+  income.dataset.forgeIncome = '';
+  Object.assign(income.style, {
+    display: 'none',
+    padding: '2px 10px',
+    borderRadius: '8px',
+    color: '#8fe388',
+    background: 'rgba(20, 22, 27, 0.82)',
+    pointerEvents: 'none',
+  } satisfies Partial<CSSStyleDeclaration>);
+  const newsButton = button('', () => setOpen(!open));
+  newsButton.dataset.forgeNews = '';
+  Object.assign(newsButton.style, { display: 'none', background: '#ffd54a', maxWidth: 'min(70vw, 320px)' } satisfies Partial<CSSStyleDeclaration>);
+
   hud.appendChild(gold);
+  hud.appendChild(income);
   hud.appendChild(marketButton);
+  hud.appendChild(newsButton);
   host.appendChild(hud);
   host.appendChild(panel);
 
   let shownGold = -1;
+  let shownIncome = 0;
+  let shownNews: string | null = null;
+  let newsEnd = world.news?.current?.endTick ?? 0;
+  // Un relevé par seconde sur la dernière minute.
+  const samples: IncomeSample[] = [];
   const update = (): void => {
+    const last = samples[samples.length - 1];
+    if (last === undefined || world.tick - last.tick >= TICK_RATE) {
+      const now = { tick: world.tick, earned: world.stats?.earned ?? 0 };
+      samples.push(now);
+      while (samples.length > 1 && now.tick - samples[0]!.tick > TICKS_PER_MINUTE) samples.shift();
+      const rate = incomePerMinute(samples[0]!, now);
+      if (rate !== shownIncome) {
+        shownIncome = rate;
+        income.textContent = `+${formatGold(rate)} / min`;
+        income.style.display = rate > 0 ? 'block' : 'none';
+      }
+    }
+    const news = newsText(world, data);
+    if (news !== shownNews) {
+      shownNews = news;
+      newsButton.textContent = news ?? '';
+      newsButton.style.display = news === null ? 'none' : 'block';
+      const end = world.news?.current?.endTick ?? 0;
+      if (news !== null && end !== newsEnd) notify(news);
+      newsEnd = end || newsEnd;
+    }
     if (world.gold !== shownGold) {
       shownGold = world.gold;
       gold.textContent = formatGold(world.gold);

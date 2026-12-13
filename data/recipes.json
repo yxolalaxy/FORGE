@@ -83,5 +83,11 @@
       }
     ],
     "durationS": 1
-  }
+  },
+  {"id": "fonte", "machine": "haut-fourneau", "inputs": [{"item": "minerai-fer", "count": 2}, {"item": "charbon-de-bois", "count": 1}], "outputs": [{"item": "fonte", "count": 1}], "durationS": 6},
+  {"id": "cuivre", "machine": "haut-fourneau", "inputs": [{"item": "minerai-cuivre", "count": 2}, {"item": "charbon-de-bois", "count": 1}], "outputs": [{"item": "cuivre", "count": 1}], "durationS": 5},
+  {"id": "engrenages", "machine": "atelier", "inputs": [{"item": "fonte", "count": 2}], "outputs": [{"item": "engrenage", "count": 1}], "durationS": 4},
+  {"id": "fil-cuivre", "machine": "atelier", "inputs": [{"item": "cuivre", "count": 1}], "outputs": [{"item": "fil-cuivre", "count": 2}], "durationS": 2},
+  {"id": "clous", "machine": "atelier", "inputs": [{"item": "acier", "count": 1}], "outputs": [{"item": "clou", "count": 4}], "durationS": 3},
+  {"id": "acier", "machine": "forge", "inputs": [{"item": "fonte", "count": 2}, {"item": "charbon-de-bois", "count": 1}], "outputs": [{"item": "acier", "count": 1}], "durationS": 8}
 ]

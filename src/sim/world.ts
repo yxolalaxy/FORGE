@@ -10,7 +10,6 @@
 import {
   DEFAULT_GRID_SIZE,
   DEFAULT_WORLD_SEED,
-  DEPOSIT_NONE,
   TICKS_PER_MINUTE,
   TILE_EMPTY,
 } from '../core/types';
@@ -27,11 +26,13 @@ import type {
 import { stepBelts } from './belts';
 import { crafterWantsWork, stepCrafter, totalCount } from './crafters';
 import { chargeAndRun, isElectric, stepPower } from './energy';
-import { findMachineDef, findResourceDef } from './data';
+import { findMachineDef, findRecipeDef, findResourceDef } from './data';
 import { levelOf, speedOf } from './economy';
 import { generateDeposits } from './deposits';
 import { createMarket, stepMarket } from './market';
-import { depositAt } from './terrain';
+import { stepNews } from './news';
+import { extractableResource } from './terrain';
+import { stepOrders } from './orders';
 
 export { generateDeposits };
 
@@ -67,7 +68,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
       revision: 0,
       seed,
       deposits: {},
-      depositResources: data.balance.worldgen.deposits.map((d) => d.resource),
+      depositResources: [...data.balance.worldgen.deposits, ...(data.balance.worldgen.ores ?? [])].map((d) => d.resource),
       machines: [],
       nextEntityId: 1,
       beltDirs: {},
@@ -106,27 +107,15 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
   };
 }
 
-/**
- * Objet extrait : celui du premier gisement exploitable sous l'emprise (ordre de
- * lecture) ; undefined si aucun.
- */
+/** Objet extrait ; undefined : aucun gisement compatible sous l'emprise. */
 function extractedItem(
   world: Readonly<WorldState>,
   data: Readonly<GameData>,
   m: Readonly<MachineState>,
   def: Readonly<MachineDef>,
 ): ItemId | undefined {
-  const size = m.size ?? 1;
-  for (let dy = 0; dy < size; dy += 1) {
-    for (let dx = 0; dx < size; dx += 1) {
-      const k = depositAt(world, data, m.x + dx, m.y + dy);
-      if (k === DEPOSIT_NONE) continue;
-      const resId = world.depositResources[k - 1];
-      if (resId === undefined || (size > 1 && !def.extracts?.includes(resId))) continue;
-      return findResourceDef(data, resId)?.item;
-    }
-  }
-  return undefined;
+  const res = extractableResource(world, data, def, m.x, m.y, m.size ?? 1);
+  return res === undefined ? undefined : findResourceDef(data, res)?.item;
 }
 
 /** Ajoute un objet au tampon (forme canonique : une pile par objet, ordre d'arrivée). */
@@ -160,6 +149,11 @@ function machineWantsWork(
   }
 }
 
+function count(world: WorldState, side: 'made' | 'used', item: ItemId, n: number): void {
+  const stats = (world.stats ??= { made: {}, used: {} });
+  stats[side][item] = (stats[side][item] ?? 0) + n;
+}
+
 /**
  * Avance la simulation d'un tick (mutation en place), ordre figé :
  * 0) cotation du marché si `tick` est un multiple de la période (F2.1), puis
@@ -173,6 +167,7 @@ function machineWantsWork(
  * définition ou l'équilibrage a disparu des données est ignorée.
  */
 export function step(world: WorldState, data: Readonly<GameData>): void {
+  stepNews(world, data);
   stepMarket(world, data);
   const q = stepPower(world, data, machineWantsWork);
   const machines = world.machines;
@@ -197,6 +192,7 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
           m.progress += rate;
           if (m.progress >= TICKS_PER_MINUTE) {
             pushItem(m, item);
+            count(world, 'made', item, 1);
             m.progress -= TICKS_PER_MINUTE;
           }
         } else {
@@ -204,12 +200,24 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
         }
         break;
       }
-      case 'crafter':
+      case 'crafter': {
+        const before = m.progress;
+        const id = m.recipe;
         stepCrafter(m, bal, data, speedOf(bal, level));
+        // Un cycle qui démarre consomme ses intrants, un cycle fini produit.
+        if (id === null || (before === 0) === (m.progress === 0)) break;
+        const r = findRecipeDef(data, id);
+        const stacks = before === 0 ? r?.inputs : r?.outputs;
+        for (let j = 0; j < (stacks?.length ?? 0); j += 1) {
+          const s = stacks![j]!;
+          count(world, before === 0 ? 'used' : 'made', s.item, s.count);
+        }
         break;
+      }
       case 'lab':
       case 'seller':
       case 'generator':
+      case 'storage':
         break; // nourris par les tapis (stepBelts) ; générateurs : stepPower
       default: {
         const unreachable: never = def.kind;
@@ -218,5 +226,6 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
     }
   }
   stepBelts(world, data);
+  stepOrders(world, data);
   world.tick += 1;
 }

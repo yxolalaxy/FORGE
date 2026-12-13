@@ -59,20 +59,28 @@ function consumes(r: Readonly<RecipeDef>, item: ItemId): boolean {
   return false;
 }
 
+/** Vrai si `r` consomme tout ce que contient le tampon d'entrée. */
+function consumesAll(r: Readonly<RecipeDef>, input: readonly ItemStack[]): boolean {
+  for (let i = 0; i < input.length; i += 1) if (!consumes(r, (input[i] as ItemStack).item)) return false;
+  return true;
+}
+
 /**
  * Recette qui accepterait `item` dans la machine `m` : sa recette calée si elle
- * le consomme, sinon (machine libre) la 1re recette de la machine qui le
- * consomme. undefined si aucune.
+ * le consomme. Sinon, au repos, la 1re recette de la machine qui consomme
+ * `item` et tout ce qui est déjà entré (deux recettes peuvent partager un
+ * intrant : le charbon arrivé en premier ne condamne pas la machine).
  */
 function recipeFor(m: Readonly<MachineState>, item: ItemId, data: Readonly<GameData>): RecipeDef | undefined {
   if (m.recipe !== null) {
     const r = findRecipeDef(data, m.recipe);
-    return r !== undefined && consumes(r, item) ? r : undefined;
+    if (r !== undefined && consumes(r, item)) return r;
+    if (m.progress !== 0) return undefined;
   }
   const list = data.recipes;
   for (let i = 0; i < list.length; i += 1) {
     const r = list[i];
-    if (r !== undefined && r.machine === m.machine && consumes(r, item)) return r;
+    if (r !== undefined && r.machine === m.machine && consumes(r, item) && consumesAll(r, m.input)) return r;
   }
   return undefined;
 }

@@ -107,7 +107,66 @@ export interface AdminState {
  * (pas de classes, pas de Map/Set, pas de TypedArray, pas de références au
  * rendu) : `JSON.parse(JSON.stringify(world))` doit redonner un monde égal.
  */
+/** Cumul d'objets fabriqués et utilisés par les machines (panneau de débit). */
+export interface FlowStats {
+  made: Record<ItemId, number>;
+  used: Record<ItemId, number>;
+  /** Or gagné depuis le début (ventes et primes). */
+  earned?: number;
+}
+
+/** Commande d'un client : livrer `count` objets au comptoir avant l'échéance. */
+export interface CustomerOrder {
+  /** Nom du client. */
+  client: string;
+  /** Nom de la taille d'offre (« Petite »…). */
+  size: string;
+  item: ItemId;
+  count: number;
+  /** Prime versée en or à la livraison complète, en plus des ventes. */
+  reward: number;
+  delivered: number;
+  /** Tick limite ; 0 tant que la commande n'est pas acceptée. */
+  deadline: number;
+}
+
+export interface OrderState {
+  /** Générateur des propositions (entier 32 bits non signé). */
+  rng: number;
+  /** Tick à partir duquel une nouvelle proposition peut arriver. */
+  nextTick: number;
+  /** Offres au choix ; vide tant qu'une commande est en cours. */
+  offers: CustomerOrder[];
+  active: CustomerOrder | null;
+  /** Commandes honorées depuis le début. */
+  completed: number;
+  /** Commandes honorées d'affilée. */
+  streak: number;
+}
+
+/** Nouvelle du marché en cours : le prix de `item` est majoré jusqu'à `endTick`. */
+export interface MarketNews {
+  title: string;
+  item: ItemId;
+  bonusPct: number;
+  endTick: number;
+}
+
+export interface NewsState {
+  /** Générateur des nouvelles (entier 32 bits non signé). */
+  rng: number;
+  /** Tick à partir duquel la prochaine peut tomber. */
+  nextTick: number;
+  current: MarketNews | null;
+}
+
 export interface WorldState {
+  /** Commandes clients ; absent tant qu'aucun comptoir n'a été posé. */
+  orders?: OrderState;
+  /** Nouvelles du marché ; absent au début de partie. */
+  news?: NewsState;
+  /** Absent tant que rien n'a été produit. */
+  stats?: FlowStats;
   /** Nombre de ticks écoulés depuis la création de la partie. */
   tick: number;
   /** Dimensions de la grille (F0.2). */

@@ -14,8 +14,6 @@ const ALL: Record<CommandRejectReason, true> = {
   empty: true,
   unknownMachine: true,
   invalidDirection: true,
-  noDeposit: true,
-  wrongDeposit: true,
   emptyPath: true,
   duplicateCell: true,
   locked: true,
@@ -29,7 +27,7 @@ const ALL: Record<CommandRejectReason, true> = {
   noWater: true,
   mixedSources: true,
   adminDisabled: true,
-  invalidAmount: true, noRotation: true, tunnelShape: true, tunnelTooLong: true,
+  invalidAmount: true, noRotation: true, tunnelShape: true, tunnelTooLong: true, nothingToUndo: true, noOrder: true,
 };
 const REASONS = Object.keys(ALL) as CommandRejectReason[];
 
@@ -46,9 +44,7 @@ describe('ui/feedback — refusalMessage', () => {
     expect(new Set(msgs).size).toBe(msgs.length);
   });
 
-  it('noDeposit et wrongDeposit parlent de gisement ; occupied de case occupée', () => {
-    expect(refusalMessage('noDeposit')).toMatch(/gisement/i);
-    expect(refusalMessage('wrongDeposit')).toMatch(/gisement/i);
+  it('occupied parle de case occupée', () => {
     expect(refusalMessage('occupied')).toMatch(/occup/i);
   });
 
@@ -75,8 +71,8 @@ describe('ui/feedback — initFeedback (doublure DOM)', () => {
     const el = host.children[0]!;
     expect(el.getAttribute('aria-live')).toBe('polite');
     expect(el.style.pointerEvents).toBe('none');
-    fb.showRefusal('noDeposit');
-    expect(el.textContent).toBe(refusalMessage('noDeposit'));
+    fb.showRefusal('noWater');
+    expect(el.textContent).toBe(refusalMessage('noWater'));
     expect(el.style.visibility).toBe('visible');
     vi.advanceTimersByTime(FEEDBACK_DURATION_MS + 1);
     expect(el.style.visibility).toBe('hidden');
@@ -89,8 +85,8 @@ describe('ui/feedback — initFeedback (doublure DOM)', () => {
     const el = host.children[0]!;
     fb.showRefusal('occupied');
     vi.advanceTimersByTime(FEEDBACK_DURATION_MS - 100);
-    fb.showRefusal('wrongDeposit');
-    expect(el.textContent).toBe(refusalMessage('wrongDeposit'));
+    fb.showRefusal('occupied');
+    expect(el.textContent).toBe(refusalMessage('occupied'));
     vi.advanceTimersByTime(200);
     expect(el.style.visibility).toBe('visible');
     vi.advanceTimersByTime(FEEDBACK_DURATION_MS);

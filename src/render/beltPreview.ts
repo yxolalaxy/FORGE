@@ -12,6 +12,7 @@ const PREVIEW_ALPHA = 0.65;
 const PREVIEW_TINT = 0xd6ecff;
 const BLOCKED_COLOR = 0xe5484d;
 const BLOCKED_ALPHA = 0.55;
+const COPY_COLOR = 0x5aa9e6;
 
 export interface BeltPreviewView {
   readonly layer: Container;
@@ -35,6 +36,8 @@ export function createBeltPreviewView(grid: Readonly<GridSize>, sprites: SpriteS
   blocked.alpha = BLOCKED_ALPHA;
   blocked.visible = false;
   layer.addChild(blocked);
+  const zone = new Graphics();
+  layer.addChild(zone);
 
   const inGrid = (x: number, y: number): boolean =>
     Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < grid.width && y < grid.height;
@@ -76,7 +79,19 @@ export function createBeltPreviewView(grid: Readonly<GridSize>, sprites: SpriteS
     const b = preview?.blocked ?? null;
     blocked.visible = b !== null && inGrid(b.x, b.y);
     if (b) blocked.position.set(isoX(b.x * t, b.y * t), isoY(b.x * t, b.y * t));
-    layer.visible = used > 0 || blocked.visible;
+    zone.clear();
+    const area = preview?.area;
+    if (area && inGrid(area.from.x, area.from.y) && inGrid(area.to.x, area.to.y)) {
+      const x0 = Math.min(area.from.x, area.to.x) * t;
+      const y0 = Math.min(area.from.y, area.to.y) * t;
+      const x1 = (Math.max(area.from.x, area.to.x) + 1) * t;
+      const y1 = (Math.max(area.from.y, area.to.y) + 1) * t;
+      zone
+        .poly([isoX(x0, y0), isoY(x0, y0), isoX(x1, y0), isoY(x1, y0), isoX(x1, y1), isoY(x1, y1), isoX(x0, y1), isoY(x0, y1)])
+        .fill({ color: preview.copy ? COPY_COLOR : BLOCKED_COLOR, alpha: 0.3 })
+        .stroke({ width: 2, color: preview.copy ? COPY_COLOR : BLOCKED_COLOR });
+    }
+    layer.visible = used > 0 || blocked.visible || area !== undefined;
   };
 
   return {

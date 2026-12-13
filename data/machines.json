@@ -4,11 +4,12 @@
     "name": "Extracteur",
     "era": "artisanat",
     "kind": "extractor",
-    "size": 2,
     "extracts": [
       "foret",
       "roche",
-      "glaisiere"
+      "glaisiere",
+      "mine-fer",
+      "mine-cuivre"
     ],
     "color": "#f2c14e"
   },
@@ -53,6 +54,13 @@
     "color": "#d4af37"
   },
   {
+    "id": "entrepot",
+    "name": "Stockage",
+    "era": "artisanat",
+    "kind": "storage",
+    "color": "#a9825a"
+  },
+  {
     "id": "machine-a-vapeur",
     "name": "Machine à vapeur",
     "era": "artisanat",
@@ -65,11 +73,12 @@
     "name": "Extracteur électrique",
     "era": "artisanat",
     "kind": "extractor",
-    "size": 2,
     "extracts": [
       "foret",
       "roche",
-      "glaisiere"
+      "glaisiere",
+      "mine-fer",
+      "mine-cuivre"
     ],
     "color": "#4fb3d9"
   },
@@ -118,5 +127,8 @@
       "charbon-de-bois"
     ],
     "color": "#c264ff"
-  }
+  },
+  {"id": "haut-fourneau", "name": "Haut fourneau", "era": "fer", "kind": "crafter", "size": 2, "color": "#5b4a63"},
+  {"id": "atelier", "name": "Atelier", "era": "fer", "kind": "crafter", "size": 2, "color": "#3f8f6b"},
+  {"id": "forge", "name": "Forge", "era": "fer", "kind": "crafter", "size": 2, "color": "#c0502e"}
 ]

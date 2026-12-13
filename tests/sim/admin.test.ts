@@ -85,3 +85,23 @@ describe('sim — mode admin', () => {
     expect(a.advance(60_000)).toBe(MAX_TICKS_PER_FRAME);
   });
 });
+
+describe('sim — mode admin : commandes clients', () => {
+  it('propose une commande sans comptoir, puis l’honore et verse la prime', () => {
+    const w = createWorld(REAL, { size, admin: true });
+    step(w, REAL); // première cotation du marché
+    expect(applyCommand(w, { type: 'adminOrder', action: 'complete' }, REAL)).toEqual({ ok: false, reason: 'noOrder' });
+    expect(applyCommand(w, { type: 'adminOrder', action: 'offer' }, REAL)).toEqual({ ok: true });
+    const reward = w.orders!.offers[0]!.reward;
+    const gold = w.gold;
+    expect(applyCommand(w, { type: 'adminOrder', action: 'complete' }, REAL)).toEqual({ ok: true });
+    expect(w.gold).toBe(gold + reward);
+    expect(w.orders).toMatchObject({ offers: [], active: null, completed: 1, streak: 1 });
+  });
+
+  it('refuse hors mode admin', () => {
+    const w = createWorld(REAL, { size });
+    expect(applyCommand(w, { type: 'adminOrder', action: 'offer' }, REAL)).toEqual({ ok: false, reason: 'adminDisabled' });
+    expect(w.orders).toBeUndefined();
+  });
+});

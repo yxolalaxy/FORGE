@@ -16,7 +16,7 @@ import type {
   WorldState,
 } from '../core/types';
 import { applyCommand } from './commands';
-import { depositAt } from './terrain';
+import { depositAt, extractableResource } from './terrain';
 
 /** Zone des bancs : toute la grille, ou le centre d'une carte naturelle. */
 function benchArea(world: Readonly<WorldState>): { x: number; y: number; width: number; height: number } {
@@ -64,6 +64,7 @@ export function benchExtractorCommands(
     for (let x = area.x; x < area.x + area.width && out.length < n; x++) {
       for (const def of data.machines) {
         if (def.kind !== 'extractor') continue;
+        if (extractableResource(sim, data, def, x, y, def.size ?? 1) === undefined) continue;
         const cmd: PlaceMachineCommand = { type: 'placeMachine', machine: def.id, x, y, dir: 1 };
         if (!applyCommand(sim, cmd, data).ok) continue;
         out.push(cmd);
@@ -82,6 +83,7 @@ function compatible(def: Readonly<MachineDef>, res: ResourceId): boolean {
     case 'lab':
     case 'seller':
     case 'generator':
+    case 'storage':
       return false;
     default: {
       const unreachable: never = def.kind;

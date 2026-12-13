@@ -15,7 +15,7 @@ import {
   NATURE_WATER,
   TERRAIN_CHUNK,
 } from '../core/types';
-import type { GameData, NatureGenDef, RiverGenDef, TerrainQuery, WorldState } from '../core/types';
+import type { GameData, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
 
@@ -112,6 +112,44 @@ function carveRivers(def: Readonly<RiverGenDef>, nature: Uint8Array, deposits: n
   }
 }
 
+/**
+ * Ajoute les gisements `ores` sur les cases sans gisement ni décor, avec leur
+ * propre tirage : le reste du bloc est identique à celui d'avant les minerais.
+ */
+function addOres(gen: Readonly<WorldGenDef>, deposits: number[], nature: Uint8Array, seed: number, start: boolean): void {
+  const size = TERRAIN_CHUNK;
+  const rng = createRng(seed ^ 0x6c8e9cf5);
+  gen.ores?.forEach((ore, k) => {
+    for (let c = 0; c < ore.clusters; c += 1) {
+      const near = start && c === 0;
+      const span = near ? 2 * gen.startRadius + 1 : size;
+      const from = near ? size / 2 - gen.startRadius : 0;
+      let x = from + rngInt(rng, span);
+      let y = from + rngInt(rng, span);
+      const target = ore.minSize + rngInt(rng, ore.maxSize - ore.minSize + 1);
+      // Marche aléatoire bornée : l'amas reste groupé sans frontière à tenir.
+      for (let placed = 0, step = 0; placed < target && step < target * 8; step += 1) {
+        const i = y * size + x;
+        if (deposits[i] === DEPOSIT_NONE && nature[i] === NATURE_NONE) {
+          deposits[i] = gen.deposits.length + k + 1;
+          placed += 1;
+        }
+        const d = rngInt(rng, 4);
+        x = Math.min(size - 1, Math.max(0, x + (d === 0 ? 1 : d === 1 ? -1 : 0)));
+        y = Math.min(size - 1, Math.max(0, y + (d === 2 ? 1 : d === 3 ? -1 : 0)));
+      }
+    }
+  });
+}
+
+/** Parties d'avant de nouveaux gisements : ajoute leurs noms (au chargement). */
+export function addMissingResources(world: WorldState, data: Readonly<GameData>): void {
+  if (!world.natural) return;
+  const gen = data.balance.worldgen;
+  const all = [...gen.deposits, ...(gen.ores ?? [])].map((d) => d.resource);
+  for (let k = world.depositResources.length; k < all.length; k += 1) world.depositResources.push(all[k] as string);
+}
+
 function chunkOf(world: Readonly<WorldState>, data: Readonly<GameData>, cx: number, cy: number): Chunk {
   let cache = caches.get(world);
   if (cache === undefined) {
@@ -130,6 +168,7 @@ function chunkOf(world: Readonly<WorldState>, data: Readonly<GameData>, cx: numb
     const def = data.balance.worldgen.nature;
     const nature = def ? generateNature(def, deposits, seed) : new Uint8Array(TERRAIN_CHUNK * TERRAIN_CHUNK);
     if (def?.river) carveRivers(def.river, nature, deposits, seed, cx === 0 && cy === 0);
+    addOres(gen, deposits, nature, seed, cx === 0 && cy === 0);
     chunk = { deposits, nature };
     cache.set(key, chunk);
   }
@@ -154,6 +193,29 @@ export function depositAt(world: Readonly<WorldState>, data: Readonly<GameData>,
   const cy = Math.floor(ly / TERRAIN_CHUNK);
   const i = (ly - cy * TERRAIN_CHUNK) * TERRAIN_CHUNK + (lx - cx * TERRAIN_CHUNK);
   return chunkOf(world, data, cx, cy).deposits[i] ?? DEPOSIT_NONE;
+}
+
+/**
+ * Ressource qu'un extracteur `def` posé en (x, y) exploite : le premier gisement
+ * compatible de l'emprise (ordre de lecture) ; undefined : il reste à l'arrêt.
+ */
+export function extractableResource(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  def: Readonly<MachineDef>,
+  x: number,
+  y: number,
+  size: number,
+): ResourceId | undefined {
+  for (let dy = 0; dy < size; dy += 1) {
+    for (let dx = 0; dx < size; dx += 1) {
+      const k = depositAt(world, data, x + dx, y + dy);
+      if (k === DEPOSIT_NONE) continue;
+      const res = world.depositResources[k - 1];
+      if (res !== undefined && def.extracts?.includes(res)) return res;
+    }
+  }
+  return undefined;
 }
 
 export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number {

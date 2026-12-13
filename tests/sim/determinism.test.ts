@@ -83,7 +83,7 @@ describe('sim — déterminisme des commandes', () => {
         }
         if (t === 0) runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 0, y: 0, dir: 1 });
         if (t === 37) runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 2, y: 1, dir: 0 });
-        if (t === 50) runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 3, y: 1, dir: 0 }); // refusé
+        if (t === 50) runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 3, y: 1, dir: 0 }); // gisement incompatible : à l'arrêt
         if (t === 900) runner.enqueue({ type: 'removeTile', x: 0, y: 0 });
         if (t === 1300) runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 1, y: 0, dir: 2 });
         runner.advance(50);
@@ -93,8 +93,8 @@ describe('sim — déterminisme des commandes', () => {
     const a = playX(null);
     expect(JSON.stringify(playX(null))).toBe(JSON.stringify(a));
     expect(JSON.stringify(playX(1111))).toBe(JSON.stringify(a));
-    expect(a.machines.map((m) => m.id)).toEqual([2, 3]);
-    expect(a.machines.every((m) => m.buffer.length === 1)).toBe(true);
+    expect(a.machines.map((m) => m.id)).toEqual([2, 3, 4]);
+    expect(a.machines.map((m) => m.buffer.length)).toEqual([1, 0, 1]);
     expect(a.tick).toBe(3000);
   });
 

@@ -1,5 +1,6 @@
 /** Contrat partagé — états de vue : outil de construction et caméra. Voir ./index.ts. */
 import type { MachineId } from './base';
+import type { Blueprint } from './commands';
 import type { Direction } from './grid';
 
 // ---------------------------------------------------------------------------
@@ -18,6 +19,8 @@ import type { Direction } from './grid';
  *                placeBelts au relâcher (voir f1.2-tapis.md, « Geste de tracé »).
  *                `dir` sert à la pose d'une case isolée.
  * - 'demolish' : case occupée (bloc, machine ou tapis) → removeTile ; vide → rien.
+ *                Glissé → zone rectangulaire, UNE commande removeArea au
+ *                relâcher (la vue se déplace à deux doigts).
  *
  * Outils de la vue énergie (seuls utilisés quand elle est active) :
  * - 'inspect'    : aucune commande (le tap affiche le réseau) ; glissé = pan.
@@ -35,6 +38,10 @@ export type BuildTool =
   /** Se pose en glissant de l'entrée à la sortie. */
   | { kind: 'tunnel' }
   | { kind: 'demolish' }
+  /** Encadrer une zone pour en faire un plan (aucune commande). */
+  | { kind: 'copy' }
+  /** Tap : pose le plan copié, coin nord-ouest sur la case. */
+  | { kind: 'paste'; blueprint: Blueprint }
   | { kind: 'inspect' }
   | { kind: 'cable' }
   | { kind: 'cableErase' };

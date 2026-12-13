@@ -108,9 +108,11 @@ export type ResearchBalanceTable = Record<ResearchId, ItemStack[]>;
  * (F2.1 : comme le labo, sans sortie ni tampon ; nourri par tapis, il accepte
  * tout objet ayant une valeur et le vend aussitôt au cours du moment) ou
  * générateur électrique (F2.2 : sans sortie ni tampon de sortie, nourri par
- * tapis en combustible ; voir `EnergyBalance` et src/sim/energy.ts).
+ * tapis en combustible ; voir `EnergyBalance` et src/sim/energy.ts) ou
+ * stockage (entrée par l'arrière, sortie devant ; garde jusqu'à
+ * `bufferCapacity` objets dans `buffer`).
  */
-export type MachineKind = 'extractor' | 'crafter' | 'lab' | 'seller' | 'generator';
+export type MachineKind = 'extractor' | 'crafter' | 'lab' | 'seller' | 'generator' | 'storage';
 
 export interface MachineDef {
   id: MachineId;
@@ -150,7 +152,19 @@ export interface EraDef {
 // --- Équilibrage (data/balance/, possédé par economie) ----------------------
 
 /** Valeurs d'équilibrage d'une machine. */
+/** Agrandissement d'un stockage, sans limite de niveau. */
+export interface StorageExpansion {
+  /** Prix du premier agrandissement, en or. */
+  cost: number;
+  /** Multiplicateur du prix à chaque agrandissement. */
+  costFactor: number;
+  /** Objets de capacité ajoutés par agrandissement. */
+  capacity: number;
+}
+
 export interface MachineBalance {
+  /** Stockage seulement : agrandissements payés en or. */
+  expand?: StorageExpansion;
   /** Prix de pose en or, entier ≥ 0. Absent : gratuit. */
   cost?: number;
   /**
@@ -254,6 +268,11 @@ export interface WorldGenDef {
   startRadius: number;
   /** Une entrée par ResourceDef (toutes les ressources sont générées). */
   deposits: DepositGenDef[];
+  /**
+   * Gisements ajoutés après coup (cartes naturelles) : tirés à part, sur les
+   * seules cases libres, pour ne pas déplacer le terrain des parties en cours.
+   */
+  ores?: DepositGenDef[];
 }
 
 /**
@@ -350,6 +369,50 @@ export interface BalanceDef {
   /** F2.2 */
   energy: EnergyBalance;
   economy: EconomyBalance;
+  orders?: OrderBalance;
+  news?: NewsBalance;
+}
+
+/**
+ * Données de jeu validées, passées en paramètre à la simulation, au rendu et à
+ * l'interface. Lecture seule partout ; ne fait PAS partie de WorldState.
+ */
+/**
+ * Palier d'avancement : s'applique dès `research` recherches terminées. Liste
+ * croissante, le premier palier à 0.
+ */
+export interface ProgressTier {
+  research: number;
+}
+
+/** data/balance/orders.json : commandes clients. */
+export interface OrderBalance {
+  firstDelayS: number;
+  cooldownS: number;
+  durationS: number;
+  /** Prime, en % de la valeur de base des objets demandés. */
+  rewardPct: number;
+  /** Bonus de prime par commande honorée d'affilée, en %. */
+  streakPct: number;
+  /** Série au-delà de laquelle le bonus ne monte plus. */
+  maxStreak: number;
+  /** Noms des clients. */
+  clients: string[];
+  /** Offres proposées en même temps : multiplicateurs en % de la quantité et de la prime. */
+  choices: Array<{ name: string; quantityPct: number; rewardPct: number }>;
+  tiers: Array<ProgressTier & { quantityPct: number; rewardPct: number }>;
+  /** Objets demandables → quantité ; proposés une fois découverts. */
+  quantities: Record<ItemId, number>;
+}
+
+/** data/balance/news.json : nouvelles du marché, qui font monter un prix un moment. */
+export interface NewsBalance {
+  firstDelayS: number;
+  /** Attente entre la fin d'une nouvelle et la suivante. */
+  intervalS: number;
+  durationS: number;
+  tiers: Array<ProgressTier & { bonusPct: number }>;
+  events: Array<{ title: string; items: ItemId[] }>;
 }
 
 /**
@@ -403,4 +466,8 @@ export interface GameDataFiles {
   energyBalance: unknown;
   /** data/balance/economy.json */
   economy: unknown;
+  /** data/balance/orders.json (facultatif). */
+  orders?: unknown;
+  /** data/balance/news.json (facultatif). */
+  news?: unknown;
 }

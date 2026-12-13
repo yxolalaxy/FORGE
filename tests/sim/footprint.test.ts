@@ -14,6 +14,8 @@ import { handWorld } from '../fixtures/gameData';
 import { realFiles } from '../fixtures/realData';
 
 const DATA = buildGameData(realFiles(true));
+// Les extracteurs du jeu tiennent sur une case : un 2×2 sert ici de cobaye.
+DATA.machines.find((m) => m.id === 'extracteur')!.size = 2;
 const W = 10;
 
 /** Monde 10×10 avec un seul gisement de forêt en (3, 3). */
@@ -29,14 +31,16 @@ const extractor = (x: number, y: number): Command => ({ type: 'placeMachine', ma
 const occupied = (w: DenseWorld) => w.tiles.flatMap((t, i) => (t === TILE_MACHINE ? [i] : []));
 
 describe('sim — emprises des machines', () => {
-  it('occupe son carré ; refus si chevauchement, débordement ou aucun gisement dessous', () => {
+  it('occupe son carré ; refus si chevauchement, débordement ; hors gisement, posé mais à l’arrêt', () => {
     const w = world();
     expect(run(w, extractor(2, 2))).toEqual({ ok: true });
     expect(occupied(w)).toEqual([22, 23, 32, 33]);
     expect(w.machines[0]?.size).toBe(2);
     expect(run(w, extractor(3, 3))).toEqual({ ok: false, reason: 'occupied' });
     expect(run(w, extractor(9, 0))).toEqual({ ok: false, reason: 'outOfBounds' });
-    expect(run(w, extractor(6, 6))).toEqual({ ok: false, reason: 'noDeposit' });
+    expect(run(w, extractor(6, 6))).toEqual({ ok: true });
+    for (let t = 0; t < 200; t += 1) step(w, DATA);
+    expect(w.machines[1]?.buffer).toEqual([]);
   });
 
   it('sort au milieu du côté et extrait le gisement pris sous n’importe quelle case', () => {

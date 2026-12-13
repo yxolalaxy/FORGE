@@ -200,14 +200,20 @@ describe('sim/commands — placeMachine (F1.1)', () => {
     ['y négatif', pm(1, -1), 'outOfBounds'],
     ['case occupée (machine)', pm(2, 1), 'occupied'],
     ['case occupée (bloc sur gisement)', pm(5, 3), 'occupied'],
-    ['case sans gisement', pm(0, 0), 'noDeposit'],
-    ['gisement incompatible', pm(3, 1), 'wrongDeposit'],
   ])('%s → refus, monde strictement inchangé', (_label, cmd, reason) => {
     const w = depWorld();
     expect(applyCommand(w, pm(2, 1))).toEqual({ ok: true });
     expect(applyCommand(w, { type: 'placeTile', x: 5, y: 3 })).toEqual({ ok: true });
     for (let i = 0; i < 25; i++) step(w);
     expectRefusal(w, cmd, reason);
+  });
+
+  it('extracteur hors gisement ou sur un gisement incompatible : posé mais à l’arrêt', () => {
+    const w = depWorld();
+    expect(applyCommand(w, pm(0, 0))).toEqual({ ok: true });
+    expect(applyCommand(w, pm(3, 1))).toEqual({ ok: true });
+    for (let i = 0; i < 200; i++) step(w);
+    expect(w.machines.map((m) => m.buffer)).toEqual([[], []]);
   });
 
   it('ordre de validation', () => {
@@ -221,7 +227,7 @@ describe('sim/commands — placeMachine (F1.1)', () => {
     expectRefusal(w, pm(-1.5, 99), 'invalidCoord');
     // hors grille → outOfBounds
     expectRefusal(w, pm(-1, 0), 'outOfBounds');
-    // occupée (même sur gisement compatible) → occupied avant noDeposit/wrongDeposit
+    // occupée → occupied, même sur gisement compatible
     expectRefusal(w, pm(2, 1), 'occupied');
     applyCommand(w, { type: 'placeTile', x: 0, y: 0 });
     expectRefusal(w, pm(0, 0), 'occupied');

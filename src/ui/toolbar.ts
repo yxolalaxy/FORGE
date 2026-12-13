@@ -1,7 +1,9 @@
 /**
  * Barre de construction (HTML/CSS en bas d'écran, jouable au pouce).
- * - Barre : « Construire » (menu), jusqu'à 3 constructions récentes, Démolir,
- *   et « Terminer » en mode construction.
+ * - Barre : « Construire » (menu), Tapis (toujours là), jusqu'à 2 constructions
+ *   récentes, Démolir, et « Terminer » en mode construction.
+ * - Variantes : tant qu'un tapis, splitter ou souterrain est choisi, une
+ *   rangée au-dessus de la barre passe de l'un à l'autre en un appui.
  * - Menu : toutes les constructions sur un seul écran, rangées par catégories ;
  *   un appui choisit et referme.
  * Choisir une construction ouvre le mode construction ; la rappuyer ou
@@ -11,12 +13,13 @@
  * ni src/render/, ni src/sim/.
  */
 import { SPLITTER_ID, TUNNEL_ID } from '../core/types';
-import type { BuildTool, Direction, GameData, MachineDef, MachineId } from '../core/types';
+import type { Blueprint, BuildTool, Direction, GameData, MachineDef, MachineId } from '../core/types';
 import {
   TOOL_BUTTON_HEIGHT_PX,
   TOOLBAR_HEIGHT_PX,
   TOOLBAR_PADDING_PX,
   TOUCH_TARGET_PX,
+  STRIP_VAR,
   Z_MENU,
   Z_TOOLBAR,
 } from './layout';
@@ -26,6 +29,8 @@ export interface ToolbarHandle {
   getTool(): BuildTool;
   /** Sens de la prochaine pose (suit la dernière rotation faite sur la carte). */
   setDirection(dir: Direction): void;
+  /** Passe à la pose du plan qui vient d'être copié. */
+  startPaste(blueprint: Blueprint): void;
   /** Masque la barre et le menu (vue énergie : elle a ses propres outils). */
   setVisible(visible: boolean): void;
   /** Machines verrouillées (F1.4) : bouton grisé, un appui ne les choisit pas. */
@@ -59,7 +64,10 @@ export function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolea
     case 'inspect':
     case 'cable':
     case 'cableErase':
+    case 'copy':
       return b.kind === a.kind;
+    case 'paste':
+      return b.kind === 'paste' && a.blueprint === b.blueprint;
     case 'machine':
       return b.kind === 'machine' && a.machine === b.machine && a.dir === b.dir;
     case 'belt':
@@ -76,6 +84,8 @@ export function sameTool(a: Readonly<BuildTool>, b: Readonly<BuildTool>): boolea
 const TOOLBAR_GAP_PX = 4;
 const TOOLBAR_SIDE_PADDING_PX = 6;
 const BUTTON_SIDE_PADDING_PX = 6;
+/** Largeur d'un bouton de variante : les trois laissent la place à « ↺ » à 360 px. */
+const VARIANT_WIDTH_PX = 92;
 
 const COLOR_BG = 'linear-gradient(#8a5f36, #5f3f22)';
 const COLOR_BUTTON = '#f3e3c3';
@@ -86,13 +96,17 @@ const COLOR_TOO_EXPENSIVE = '#a01818';
 /** Hauteur réservée à l'image dans un bouton (px CSS). */
 const ICON_HEIGHT_PX = 40;
 
-/** Nombre de raccourcis (constructions récentes) dans la barre. */
+/** Nombre de raccourcis dans la barre : le tapis, puis les constructions récentes. */
 export const QUICK_SLOTS = 3;
+
+/** Le tapis et ses variantes : toujours à portée, jamais parmi les récentes. */
+const BELT_KEYS: readonly string[] = ['belt', SPLITTER_ID, TUNNEL_ID];
 
 /** Catégories du menu, dans l'ordre d'affichage. */
 const CATEGORIES: ReadonlyArray<{ title: string; kinds: ReadonlyArray<MachineDef['kind']> }> = [
   { title: 'Extraction', kinds: ['extractor'] },
   { title: 'Fabrication', kinds: ['crafter'] },
+  { title: 'Stockage', kinds: ['storage'] },
   { title: 'Énergie', kinds: ['generator'] },
   { title: 'Commerce et science', kinds: ['seller', 'lab'] },
 ];
@@ -134,23 +148,26 @@ export function initToolbar(
   for (const cat of CATEGORIES) {
     const entries = data.machines
       .filter((d) => cat.kinds.includes(d.kind))
-      .map((d): Entry => ({ key: d.id, name: d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter', machine: d.id, lock: d.id }));
+      .map((d): Entry => ({ key: d.id, name: d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter' || d.kind === 'storage', machine: d.id, lock: d.id }));
     if (entries.length > 0) sections.push({ title: cat.title, entries });
   }
+  sections.push({ title: 'Plans', entries: [{ key: 'copy', name: 'Copier\nune zone', oriented: false, machine: null, lock: null }] });
   const byKey = new Map(sections.flatMap((s) => s.entries).map((e) => [e.key, e]));
 
   const keyOf = (t: BuildTool): string | null =>
-    t.kind === 'machine' ? t.machine : byKey.has(t.kind) ? t.kind : null;
+    t.kind === 'machine' ? t.machine : t.kind === 'paste' ? 'copy' : byKey.has(t.kind) ? t.kind : null;
   const toolOf = (e: Entry): BuildTool => {
     if (e.machine !== null) return { kind: 'machine', machine: e.machine, dir };
     if (e.key === SPLITTER_ID) return { kind: 'splitter', dir };
     if (e.key === TUNNEL_ID) return { kind: 'tunnel' };
+    if (e.key === 'copy') return { kind: 'copy' };
     return e.key === 'block' ? { kind: 'block' } : { kind: 'belt', dir };
   };
   /** Raccourcis (position stable) et leur ordre d'usage, du plus ancien au plus récent. */
   const quick: string[] = ['belt'];
-  const usage: string[] = ['belt'];
+  const usage: string[] = [];
   const remember = (key: string): void => {
+    if (BELT_KEYS.includes(key)) return;
     if (!quick.includes(key)) {
       if (quick.length < QUICK_SLOTS) quick.push(key);
       else quick[quick.indexOf(usage.find((k) => quick.includes(k)) as string)] = key;
@@ -322,7 +339,40 @@ export function initToolbar(
   doneButton.textContent = '✓\nTerminer';
   setIcon(doneButton, '');
 
+  // --- Variantes du tapis ---------------------------------------------------
+  const variants = document.createElement('div');
+  variants.setAttribute('role', 'toolbar');
+  variants.setAttribute('aria-label', 'Variantes du tapis');
+  variants.dataset.forgeBeltVariants = '';
+  Object.assign(variants.style, {
+    position: 'fixed',
+    left: 'calc(4px + env(safe-area-inset-left, 0px))',
+    bottom: `calc(${TOOLBAR_HEIGHT_PX + 8}px + env(safe-area-inset-bottom, 0px))`,
+    zIndex: Z_TOOLBAR,
+    display: 'none',
+    gap: `${TOOLBAR_GAP_PX}px`,
+    userSelect: 'none',
+  } satisfies Partial<CSSStyleDeclaration>);
+  const variantButtons = BELT_KEYS.map((key) => {
+    const entry = byKey.get(key) as Entry;
+    const button = makeButton(variants, () => choose(entry));
+    button.style.flex = '0 0 auto';
+    button.style.width = `${VARIANT_WIDTH_PX}px`;
+    button.style.minHeight = `${TOUCH_TARGET_PX}px`;
+    return { entry, button };
+  });
+
   function refresh(): void {
+    const onBelt = BELT_KEYS.includes(keyOf(tool) ?? '');
+    variants.style.display = visible && !menuOpen && onBelt ? 'flex' : 'none';
+    for (const v of variantButtons) {
+      dress(v.button, v.entry);
+      // Rangée basse : texte seul.
+      v.button.style.backgroundImage = 'none';
+      v.button.style.padding = `0 ${BUTTON_SIDE_PADDING_PX}px`;
+    }
+    // Les indicateurs et les messages remontent au-dessus de la rangée.
+    host.style.setProperty?.(STRIP_VAR, variants.style.display === 'none' ? '0px' : `${TOUCH_TARGET_PX + 8}px`);
     menu.style.display = visible && menuOpen ? 'block' : 'none';
     bar.style.display = visible ? 'flex' : 'none';
     for (const m of menuButtons) dress(m.button, m.entry);
@@ -340,6 +390,7 @@ export function initToolbar(
 
   refresh();
   host.appendChild(menu);
+  host.appendChild(variants);
   host.appendChild(bar);
 
   return {
@@ -348,6 +399,7 @@ export function initToolbar(
       dir = next;
       if (tool.kind === 'machine' || tool.kind === 'belt' || tool.kind === 'splitter') select({ ...tool, dir });
     },
+    startPaste: (blueprint) => select({ kind: 'paste', blueprint }),
     setVisible: (next) => {
       visible = next;
       menuOpen = false;
@@ -366,6 +418,7 @@ export function initToolbar(
       for (const { el, fn } of listeners) el.removeEventListener('click', fn);
       listeners.length = 0;
       menu.remove();
+      variants.remove();
       bar.remove();
     },
   };

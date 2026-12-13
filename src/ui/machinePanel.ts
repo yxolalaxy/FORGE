@@ -3,7 +3,7 @@
  * d'amélioration. Lit le monde sans l'écrire : émet `upgradeMachine`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { machineCovers } from '../core/types';
+import { capacityOf, expandCost, machineCovers } from '../core/types';
 import type { Command, GameData, MachineState, WorldState } from '../core/types';
 import { TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK } from './layout';
 import { formatGold } from './market';
@@ -24,6 +24,8 @@ export interface MachineSheet {
   upgrade: string | null;
   /** Vrai si l'amélioration serait acceptée. */
   ready: boolean;
+  /** Vrai si la machine a un sens (bouton « Tourner »). */
+  rotatable: boolean;
 }
 
 /** Vrai si un câble passe sous l'une des cases de la machine. */
@@ -35,7 +37,13 @@ function isWired(world: Readonly<WorldState>, m: Readonly<MachineState>): boolea
   return false;
 }
 
-export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameData>, m: Readonly<MachineState>): MachineSheet {
+export function machineSheet(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  m: Readonly<MachineState>,
+  /** Extracteur sans gisement compatible. */
+  barren = false,
+): MachineSheet {
   const def = data.machines.find((d) => d.id === m.machine);
   const bal = data.balance.machines[m.machine];
   const level = m.level ?? 1;
@@ -43,12 +51,24 @@ export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameDat
   const next = bal?.levels?.[level - 1];
   const speed = current?.speed ?? 1;
   const power = current?.powerKw ?? bal?.powerKw ?? 0;
-  const lines = [`${def?.name ?? m.machine}${bal?.levels ? ` — niveau ${level}` : ''}`];
+  const lines = [`${def?.name ?? m.machine}${bal?.levels || bal?.expand ? ` — niveau ${level}` : ''}`];
   if (def?.kind === 'extractor') lines.push(`Débit : ${(bal?.ratePerMin ?? 0) * speed} / min`);
   else if (def?.kind === 'crafter') lines.push(`Vitesse : ×${speed}`);
+  if (barren) lines.push('⚠ Aucun gisement compatible : ne produit rien');
   if (def?.kind === 'extractor' || def?.kind === 'crafter') {
     lines.push(power > 0 ? `Énergie : ${power} kW` : 'Sans énergie');
     if (power > 0 && !isWired(world, m)) lines.push('⚠ Non reliée : aucun câble');
+  }
+  if (def?.kind === 'crafter') {
+    const names = (stacks: readonly { item: string; count: number }[]): string =>
+      stacks.map((s) => `${s.count} ${data.items.find((i) => i.id === s.item)?.name ?? s.item}`).join(' + ');
+    for (const r of data.recipes.filter((o) => o.machine === m.machine)) lines.push(`• ${names(r.inputs)} → ${names(r.outputs)}`);
+  }
+  if (def?.kind === 'storage') {
+    const total = m.buffer.reduce((n, s) => n + s.count, 0);
+    lines.push(`Contenu : ${total} / ${bal ? capacityOf(bal, level) : 0}`);
+    if (total === 0) lines.push('• vide');
+    for (const s of m.buffer) lines.push(`• ${data.items.find((i) => i.id === s.item)?.name ?? s.item} × ${s.count}`);
   }
   if (def?.kind === 'generator') {
     const fuels = def.fuels?.map((f) => data.items.find((i) => i.id === f)?.name ?? f).join(', ');
@@ -57,7 +77,13 @@ export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameDat
   }
   const refund = Math.floor((m.paid ?? 0) / 2);
   lines.push(`Démolir rend ${formatGold(refund)}`);
-  if (next === undefined) return { text: lines.join('\n'), upgrade: null, ready: false };
+  const rotatable = def?.kind === 'extractor' || def?.kind === 'crafter' || def?.kind === 'storage';
+  if (bal?.expand) {
+    const cost = expandCost(bal.expand, level);
+    const upgrade = `Agrandir (+${bal.expand.capacity}) — ${formatGold(cost)}`;
+    return { text: lines.join('\n'), upgrade, ready: world.gold >= cost, rotatable };
+  }
+  if (next === undefined) return { text: lines.join('\n'), upgrade: null, ready: false, rotatable };
   const locked = data.research.some((r) => r.unlocksLevel === level + 1 && !world.research.done.includes(r.id));
   const gain = `×${next.speed}, ${next.powerKw} kW`;
   return {
@@ -66,6 +92,7 @@ export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameDat
       ? `🔒 Niveau ${level + 1} (${gain}) — à rechercher`
       : `Niveau ${level + 1} (${gain}) — ${formatGold(next.cost)}`,
     ready: !locked && world.gold >= next.cost,
+    rotatable,
   };
 }
 
@@ -74,6 +101,7 @@ export function initMachinePanel(
   world: Readonly<WorldState>,
   data: Readonly<GameData>,
   emit: (cmd: Command) => void,
+  isBarren: (m: Readonly<MachineState>) => boolean = () => false,
 ): MachinePanelHandle {
   const panel = document.createElement('div');
   panel.dataset.forgeMachine = '';
@@ -126,10 +154,16 @@ export function initMachinePanel(
     if (cell !== null) emit({ type: 'upgradeMachine', x: cell.x, y: cell.y });
   });
   upgrade.dataset.forgeUpgrade = '';
+  const rotate = button(() => {
+    if (cell !== null) emit({ type: 'rotate', x: cell.x, y: cell.y });
+  });
+  rotate.dataset.forgeRotate = '';
+  rotate.textContent = '⟳ Tourner';
   const closeButton = button(() => close());
   closeButton.textContent = 'Fermer';
   panel.appendChild(info);
   panel.appendChild(upgrade);
+  panel.appendChild(rotate);
   panel.appendChild(closeButton);
   host.appendChild(panel);
 
@@ -147,7 +181,7 @@ export function initMachinePanel(
       close();
       return;
     }
-    const sheet = machineSheet(world, data, m);
+    const sheet = machineSheet(world, data, m, isBarren(m));
     const key = `${sheet.text}|${sheet.upgrade}|${sheet.ready}`;
     if (key === shown) return;
     shown = key;
@@ -155,6 +189,7 @@ export function initMachinePanel(
     upgrade.textContent = sheet.upgrade ?? '';
     upgrade.style.display = sheet.upgrade === null ? 'none' : 'block';
     upgrade.style.opacity = sheet.ready ? '1' : '0.55';
+    rotate.style.display = sheet.rotatable ? 'block' : 'none';
   };
 
   return {

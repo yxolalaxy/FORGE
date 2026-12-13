@@ -91,12 +91,39 @@ export function computeItemValues(
 }
 
 /** Prix de vente d'un objet de valeur `value` sous le cours `q` (voir `ItemQuote.price`). */
-export function quotePrice(value: number, trend: number, saturation: number, bal: Readonly<MarketBalance>): number {
+export function quotePrice(
+  value: number,
+  trend: number,
+  saturation: number,
+  bal: Readonly<MarketBalance>,
+  /** Majoration d'une nouvelle du marché, en %, hors des bornes du cours. */
+  bonusPct = 0,
+): number {
   let f = Math.floor((trend * (PERMILLE - saturation)) / PERMILLE);
   if (f < bal.minPermille) f = bal.minPermille;
   if (f > bal.maxPermille) f = bal.maxPermille;
-  const p = Math.floor((value * f) / PERMILLE);
+  const p = Math.floor((value * f * (100 + bonusPct)) / (PERMILLE * 100));
   return p < 1 ? 1 : p;
+}
+
+function newsBonus(world: Readonly<WorldState>, item: ItemId): number {
+  const news = world.news?.current;
+  return news && news.item === item ? news.bonusPct : 0;
+}
+
+/** Recalcule le prix d'un objet coté (début ou fin d'une nouvelle). */
+export function requote(world: WorldState, data: Readonly<GameData>, item: ItemId): void {
+  const q = world.market.quotes[item];
+  const value = data.itemValues[item];
+  if (q === undefined || value === undefined) return;
+  q.price = quotePrice(value, q.trend, q.saturation, data.balance.market, newsBonus(world, item));
+}
+
+/** Ajoute `gold` au solde et au total gagné (revenu par minute). */
+export function earn(world: WorldState, gold: number): void {
+  world.gold += gold;
+  const stats = (world.stats ??= { made: {}, used: {} });
+  stats.earned = (stats.earned ?? 0) + gold;
 }
 
 /**
@@ -124,10 +151,10 @@ export function sellItem(world: WorldState, data: Readonly<GameData>, item: Item
   const q = discoverItem(world, data, item);
   if (q === undefined) return false;
   const bal = data.balance.market;
-  world.gold += q.price;
+  earn(world, q.price);
   const s = q.saturation + bal.saturationPerSalePermille;
   q.saturation = s > bal.maxSaturationPermille ? bal.maxSaturationPermille : s;
-  q.price = quotePrice(data.itemValues[item] as number, q.trend, q.saturation, bal);
+  requote(world, data, item);
   return true;
 }
 
@@ -165,7 +192,7 @@ export function stepMarket(world: WorldState, data: Readonly<GameData>): void {
     if (t > bal.maxPermille) t = bal.maxPermille;
     q.trend = t;
     q.saturation -= Math.floor((q.saturation * bal.saturationRecoveryPct + 99) / 100);
-    q.price = quotePrice(value, q.trend, q.saturation, bal);
+    q.price = quotePrice(value, q.trend, q.saturation, bal, newsBonus(world, id));
     const h = q.history;
     if (h.length < bal.historyLength) {
       h.push(q.price);

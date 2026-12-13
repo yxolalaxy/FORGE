@@ -116,6 +116,20 @@ describe('ui/toolbar — initToolbar (doublure DOM)', () => {
     for (const re of [/^Tapis/, /^M-b/, /^M-c/]) expect(inBar(re)).toBeDefined();
   });
 
+  it('variantes du tapis : à un appui, sans prendre la place des raccourcis', () => {
+    const { h } = start();
+    const strip = host.all().find((e) => e.dataset.forgeBeltVariants !== undefined)!;
+    expect(strip.style.display).toBe('none');
+    inBar(/^Tapis/)!.click();
+    expect(strip.style.display).toBe('flex');
+    strip.children.find((b) => /^Splitter/.test(b.textContent))!.click();
+    expect(h.getTool()).toEqual({ kind: 'splitter', dir: 1 });
+    expect(inBar(/^Tapis/)).toBeDefined();
+    expect(inBar(/^Splitter/)).toBeUndefined();
+    inBar(/Terminer/)!.click();
+    expect(strip.style.display).toBe('none');
+  });
+
   it('setDirection garde l’outil au sens de la dernière rotation', () => {
     const { h } = start();
     inBar(/^Tapis/)!.click();

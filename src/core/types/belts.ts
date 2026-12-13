@@ -33,8 +33,8 @@ import type { Direction, TileCoord } from './grid';
 // Splitter et tapis souterrain (F2.4) : des tapis (TILE_BELT) marqués dans
 // `WorldState.beltKinds`.
 //   - Splitter : forme son segment à lui seul, `next` = −1, `outs` = segments de
-//     sortie. Il n'est alimenté que par l'arrière. Sorties : les deux premiers
-//     tapis voisins parmi devant, droite, gauche qui repartent (devant : tout
+//     sortie. Il n'est alimenté que par l'arrière. Sorties : les tapis voisins
+//     (3 au plus) parmi devant, droite, gauche qui repartent (devant : tout
 //     sens sauf le retour ; côtés : flèche vers l'extérieur).
 //   - Souterrain : le segment [entrée, sortie], long de `hidden` cases de plus.
 //     L'entrée n'est alimentée que par l'arrière, la sortie que par l'entrée.
@@ -82,7 +82,7 @@ export interface BeltSegment {
   next: number;
   /** Souterrain : nombre de cases sous terre entre tiles[0] et tiles[1]. */
   hidden?: number;
-  /** Splitter : index des segments de sortie (0 à 2), à la place de `next`. */
+  /** Splitter : index des segments de sortie (0 à 3), à la place de `next`. */
   outs?: number[];
   /** Splitter : sortie servie en premier au prochain objet (index dans `outs`). */
   turn?: number;
@@ -119,4 +119,8 @@ export interface BeltCell {
 export interface BeltPreview {
   cells: BeltCell[];
   blocked: TileCoord | null;
+  /** Zone à démolir (coins inclus), affichée en rouge. */
+  area?: { from: TileCoord; to: TileCoord };
+  /** La zone est copiée, pas démolie. */
+  copy?: boolean;
 }

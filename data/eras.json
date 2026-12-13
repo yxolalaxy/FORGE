@@ -1,3 +1,4 @@
 [
-  { "id": "artisanat", "index": 1, "name": "Artisanat" }
+  { "id": "artisanat", "index": 1, "name": "Artisanat" },
+  {"id": "fer", "index": 2, "name": "Âge du fer"}
 ]

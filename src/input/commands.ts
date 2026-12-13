@@ -57,7 +57,10 @@ export function commandForTap(
     case 'cableErase':
       return { type: 'removeCables', cells: [{ x, y }] };
     case 'inspect':
+    case 'copy':
       return null;
+    case 'paste':
+      return { type: 'pasteBlueprint', blueprint: tool.blueprint, x, y };
     default: {
       const never: never = tool;
       return never;
@@ -84,6 +87,8 @@ export function commandForTile(
   const i = tile.y * world.grid.width + tile.x;
   // Vue énergie : le décor et les constructions ne comptent pas.
   if (tool.kind === 'inspect') return null;
+  // Plans : un tap ne retire pas le décor.
+  if (tool.kind === 'copy' || tool.kind === 'paste') return commandForTap(tool, TILE_EMPTY, tile.x, tile.y);
   if (tool.kind === 'cable' || tool.kind === 'cableErase') {
     const wired = Boolean(world.cables[i]);
     return wired === (tool.kind === 'cable') ? null : commandForTap(tool, TILE_EMPTY, tile.x, tile.y);
@@ -109,7 +114,9 @@ export function commandForTrace(
   path: TileCoord[],
   natureAt?: NatureAt,
 ): Command | null {
+  if (tool.kind === 'copy') return null;
   if (path.length >= 2) {
+    if (tool.kind === 'demolish') return { type: 'removeArea', from: path[0]!, to: path[path.length - 1]! };
     if (tool.kind === 'tunnel') return { type: 'placeTunnel', from: path[0]!, to: path[path.length - 1]! };
     if (tool.kind === 'cable' || tool.kind === 'cableErase') {
       const cells = path.map((p) => ({ x: p.x, y: p.y }));

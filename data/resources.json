@@ -1,5 +1,7 @@
 [
   { "id": "foret", "name": "Forêt", "era": "artisanat", "item": "bois", "color": "#2e7d32" },
   { "id": "roche", "name": "Roche", "era": "artisanat", "item": "pierre", "color": "#b8bcc2" },
-  { "id": "glaisiere", "name": "Glaisière", "era": "artisanat", "item": "argile", "color": "#d98c4a" }
+  { "id": "glaisiere", "name": "Glaisière", "era": "artisanat", "item": "argile", "color": "#d98c4a" },
+  {"id": "mine-fer", "name": "Gisement de fer", "era": "fer", "item": "minerai-fer", "color": "#c2705a"},
+  {"id": "mine-cuivre", "name": "Gisement de cuivre", "era": "fer", "item": "minerai-cuivre", "color": "#4fc3a5"}
 ]
