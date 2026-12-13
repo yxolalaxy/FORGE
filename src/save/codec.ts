@@ -9,7 +9,7 @@ import type { Camera, SaveFile, WorldState } from '../core/types';
 import { checkBelts } from '../sim/index';
 
 /** Côté de grille au-delà duquel une sauvegarde est jugée corrompue. */
-const MAX_GRID_SIDE = 1024;
+const MAX_GRID_SIDE = 8192;
 
 export function encodeSave(world: Readonly<WorldState>, camera: Readonly<Camera>): string {
   return JSON.stringify({ version: SAVE_VERSION, world, camera });
@@ -23,9 +23,14 @@ const isInt = (v: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): v is number 
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isArrayOf = (v: unknown, ok: (e: unknown) => boolean, length?: number): v is unknown[] =>
   Array.isArray(v) && (length === undefined || v.length === length) && v.every(ok);
+/** Valeurs par case : tableau dense de longueur n, ou objet creux index → valeur. */
+const isCells = (v: unknown, n: number, ok: (e: unknown) => boolean): v is Record<number, number> =>
+  Array.isArray(v)
+    ? v.length === n && v.every(ok)
+    : isObj(v) && Object.entries(v).every(([k, e]) => isInt(Number(k), 0, n - 1) && ok(e));
 const isStacks = (v: unknown): boolean => isArrayOf(v, (s) => isObj(s) && isStr(s.item) && isInt(s.count, 1));
 
-function isMachines(v: unknown, tiles: unknown[], width: number, height: number, nextId: number): boolean {
+function isMachines(v: unknown, tiles: Record<number, number>, width: number, height: number, nextId: number): boolean {
   if (!Array.isArray(v)) return false;
   const used = new Set<number>();
   let prevId = 0;
@@ -39,7 +44,7 @@ function isMachines(v: unknown, tiles: unknown[], width: number, height: number,
     used.add(t);
     prevId = m.id;
   }
-  return used.size === tiles.filter((k) => k === TILE_MACHINE).length;
+  return used.size === Object.values(tiles).filter((k) => k === TILE_MACHINE).length;
 }
 
 function isWorld(w: unknown): w is WorldState {
@@ -48,12 +53,14 @@ function isWorld(w: unknown): w is WorldState {
   if (!isInt(width, 1, MAX_GRID_SIDE) || !isInt(height, 1, MAX_GRID_SIDE)) return false;
   const n = width * height;
   if (!isInt(w.tick) || !isInt(w.revision) || !isInt(w.seed) || !isInt(w.nextEntityId, 1)) return false;
-  if (!isArrayOf(w.tiles, (k) => isInt(k, 0, TILE_BELT), n)) return false;
+  if (!isCells(w.tiles, n, (k) => isInt(k, 0, TILE_BELT))) return false;
+  if (w.natural !== undefined && typeof w.natural !== 'boolean') return false;
+  if (w.cleared !== undefined && !isCells(w.cleared, n, (k) => isInt(k, 0, 1))) return false;
   if (!isArrayOf(w.depositResources, isStr)) return false;
   const resources = w.depositResources.length;
-  if (!isArrayOf(w.deposits, (k) => isInt(k, 0, resources), n)) return false;
+  if (!isCells(w.deposits, n, (k) => isInt(k, 0, resources))) return false;
   if (!isMachines(w.machines, w.tiles, width, height, w.nextEntityId)) return false;
-  if (!isArrayOf(w.beltDirs, (d) => isInt(d, 0, 3), n)) return false;
+  if (!isCells(w.beltDirs, n, (d) => isInt(d, 0, 3))) return false;
   const isSegment = (s: unknown): boolean =>
     isObj(s) &&
     isArrayOf(s.tiles, (t) => isInt(t, 0, n - 1)) &&

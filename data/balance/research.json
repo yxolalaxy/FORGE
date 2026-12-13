@@ -4,5 +4,9 @@
   "terre-cuite": [
     { "item": "brique", "count": 20 },
     { "item": "charbon-de-bois", "count": 20 }
+  ],
+  "usine": [
+    { "item": "planche", "count": 60 },
+    { "item": "brique", "count": 30 }
   ]
 }

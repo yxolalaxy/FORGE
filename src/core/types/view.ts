@@ -53,6 +53,15 @@ export const CAMERA_MIN_ZOOM = 0.2;
 /** Zoom maximal : 4 → 128 px CSS par tuile. */
 export const CAMERA_MAX_ZOOM = 4;
 
+/**
+ * Projection entre les axes du monde (pixels de grille, ceux de la caméra) et
+ * ceux de l'écran, à zoom 1. Linéaire.
+ */
+export interface Projection {
+  toScreen(v: { x: number; y: number }): { x: number; y: number };
+  toWorld(v: { x: number; y: number }): { x: number; y: number };
+}
+
 /** Point 2D (écran ou monde selon le contexte, nombres réels). */
 export interface Vec2 {
   x: number;

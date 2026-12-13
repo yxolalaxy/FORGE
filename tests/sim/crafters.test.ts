@@ -68,10 +68,10 @@ function run(w: WorldState, data: GameData, ticks: number): void {
 const count = (buf: MachineState['buffer'], item: string): number => buf.find((s) => s.item === item)?.count ?? 0;
 
 describe('data — recettes (F1.3)', () => {
-  it('les vrais fichiers : scierie et four, recettes de l’ère 1', () => {
+  it('les vrais fichiers : scierie, four et usine, recettes de l’ère 1', () => {
     const d = buildGameData(REAL_FILES());
-    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four']);
-    expect(d.recipes.map((r) => r.id)).toEqual(['planches', 'charbon-de-bois', 'briques']);
+    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four', 'usine']);
+    expect(d.recipes.map((r) => r.id)).toEqual(['planches', 'charbon-de-bois', 'briques', 'cagettes']);
     for (const r of d.recipes) for (const s of [...r.inputs, ...r.outputs]) {
       expect(d.items.some((i) => i.id === s.item && i.color !== undefined && (i.discovery?.length ?? 0) >= 3)).toBe(true);
     }

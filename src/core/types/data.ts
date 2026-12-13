@@ -149,8 +149,27 @@ export interface DepositGenDef {
   maxSize: number;
 }
 
+/** Décor naturel, réglé par bloc de TERRAIN_CHUNK × TERRAIN_CHUNK cases. */
+export interface NatureGenDef {
+  /** Lacs par bloc et taille en cases. */
+  lakes: number;
+  lakeMinSize: number;
+  lakeMaxSize: number;
+  /** Cases de chaque petit décor par bloc. */
+  bushes: number;
+  flowers: number;
+  rocks: number;
+  stumps: number;
+  trees: number;
+  boulders: number;
+  /** Rayon (distance de Chebyshev) laissé libre autour du centre de la carte. */
+  clearRadius: number;
+}
+
 /** data/balance/worldgen.json : génération des gisements. */
 export interface WorldGenDef {
+  /** Décor des cartes naturelles (absent : aucun). */
+  nature?: NatureGenDef;
   /**
    * Le 1er amas de chaque ressource a son centre à une distance de Chebyshev
    * ≤ startRadius du centre de la grille (départ jouable), entier ≥ 0.

@@ -17,6 +17,7 @@ import {
   worldToScreen,
   worldToTile,
   zoomCameraAt,
+  ISO_PROJECTION,
 } from '../../src/input/camera';
 
 const GRID: GridSize = { width: 64, height: 64 };
@@ -367,5 +368,32 @@ describe('input/camera — pureté (aucune mutation, nouvelle valeur)', () => {
     expect(panCamera(cam, { x: 0, y: 0 }, GRID)).not.toBe(cam);
     expect(zoomCameraAt(cam, VP, { x: 0, y: 0 }, 1, GRID)).not.toBe(cam);
     expect(zoomCameraAt(cam, VP, { x: 0, y: 0 }, Number.NaN, GRID)).not.toBe(cam);
+  });
+});
+
+describe('projection isométrique', () => {
+  const grid = { width: 64, height: 64 };
+  const viewport = { width: 390, height: 844 };
+  const camera = { x: 500, y: 700, zoom: 1.5 };
+
+  it('écran → monde est l’inverse de monde → écran', () => {
+    const world = { x: 640, y: 320 };
+    const screen = worldToScreen(camera, viewport, world, ISO_PROJECTION);
+    const back = screenToWorld(camera, viewport, screen, ISO_PROJECTION);
+    expect(back.x).toBeCloseTo(world.x);
+    expect(back.y).toBeCloseTo(world.y);
+  });
+
+  it('le monde suit le doigt', () => {
+    const before = worldToScreen(camera, viewport, { x: 500, y: 700 }, ISO_PROJECTION);
+    const moved = panCamera(camera, { x: 30, y: -20 }, grid, ISO_PROJECTION);
+    const after = worldToScreen(moved, viewport, { x: 500, y: 700 }, ISO_PROJECTION);
+    expect(after.x - before.x).toBeCloseTo(30);
+    expect(after.y - before.y).toBeCloseTo(-20);
+  });
+
+  it('grande carte : la vue de départ est au zoom 1, au centre', () => {
+    const c = centerCamera({ width: 5000, height: 5000 }, viewport, ISO_PROJECTION);
+    expect(c).toEqual({ x: 80000, y: 80000, zoom: 1 });
   });
 });

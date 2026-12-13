@@ -2,9 +2,8 @@
  * F1.2 — rendu des tapis : côté d'entrée de chaque case (entrySides) et forme
  * (droit / coin), règle « Géométrie d'un objet » de la note amendée.
  * pixi.js se charge en node ; on ne fait que construire des Sprites (pas de
- * renderer). Les textures sont toutes Texture.WHITE : seule la table compte.
+ * renderer, pas d'images) : seule la table compte.
  */
-import { Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { BeltCell, WorldState } from '../../src/core/types';
 import { beltShapeFor, createBeltsView, sideTowards } from '../../src/render/belts';
@@ -12,7 +11,6 @@ import {
   BELT_SHAPE_FROM_LEFT,
   BELT_SHAPE_FROM_RIGHT,
   BELT_SHAPE_STRAIGHT,
-  type BeltTextures,
 } from '../../src/render/beltTextures';
 import { applyCommand } from '../../src/sim/index';
 import { placeLine } from '../fixtures/belts';
@@ -20,10 +18,9 @@ import { clone, DATA, handWorld, lineCells, MACHINE } from '../fixtures/gameData
 
 const W = 8;
 const idx = (x: number, y: number) => y * W + x;
-const TEX = { shapes: [Texture.WHITE, Texture.WHITE, Texture.WHITE] } as unknown as BeltTextures;
 
 function view(w: WorldState) {
-  const v = createBeltsView(w, TEX);
+  const v = createBeltsView(w);
   v.sync();
   return v;
 }

@@ -12,7 +12,7 @@ import type {
   GameDataFiles,
   GridSize,
   MachineBalance,
-  WorldState,
+  DenseWorld,
 } from '../../src/core/types';
 
 export const MACHINE = 'foreuse';
@@ -97,7 +97,7 @@ export const DATA: GameData = fixtureData();
 export function handWorld(
   size: GridSize = { width: 8, height: 4 },
   deposits: ReadonlyArray<{ x: number; y: number; k: number }> = [],
-): WorldState {
+): DenseWorld {
   const n = size.width * size.height;
   const d = new Array<number>(n).fill(DEPOSIT_NONE);
   for (const p of deposits) d[p.y * size.width + p.x] = p.k;

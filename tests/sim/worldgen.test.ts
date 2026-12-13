@@ -14,7 +14,7 @@ import beltBalance from '../../data/balance/belts.json';
 import research from '../../data/research.json';
 import researchBalance from '../../data/balance/research.json';
 import { DEFAULT_WORLD_SEED, DEPOSIT_NONE, TILE_EMPTY } from '../../src/core/types';
-import type { GameData, GameDataFiles, WorldState } from '../../src/core/types';
+import type { GameData, GameDataFiles, DenseWorld } from '../../src/core/types';
 import { buildGameData, createRng, createWorld } from '../../src/sim/index';
 import { clone, DATA } from '../fixtures/gameData';
 
@@ -25,7 +25,7 @@ function cheb(x: number, y: number, cx: number, cy: number): number {
 }
 
 /** Vérifie les invariants structurels des gisements. */
-function checkShape(w: WorldState, data: GameData): void {
+function checkShape(w: DenseWorld, data: GameData): void {
   const { width, height } = w.grid;
   expect(w.deposits).toHaveLength(width * height);
   expect(w.depositResources).toEqual(data.balance.worldgen.deposits.map((d) => d.resource));
@@ -37,7 +37,7 @@ function checkShape(w: WorldState, data: GameData): void {
 }
 
 /** Chaque ressource a au moins une case à distance ≤ startRadius + maxSize du centre. */
-function checkStartReach(w: WorldState, data: GameData): void {
+function checkStartReach(w: DenseWorld, data: GameData): void {
   const { width, height } = w.grid;
   const cx = Math.floor(width / 2);
   const cy = Math.floor(height / 2);

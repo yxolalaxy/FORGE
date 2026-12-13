@@ -31,5 +31,12 @@
     "era": "artisanat",
     "kind": "lab",
     "color": "#3f7cac"
+  },
+  {
+    "id": "usine",
+    "name": "Usine",
+    "era": "artisanat",
+    "kind": "crafter",
+    "color": "#6b5b95"
   }
 ]

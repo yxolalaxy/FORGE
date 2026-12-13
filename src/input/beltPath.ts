@@ -6,17 +6,26 @@
  * tapis). Il est tronqué AVANT le premier obstacle (bloc, machine, hors grille) :
  * l'obstacle est renvoyé à part (`blocked`) pour l'aperçu en rouge.
  */
-import { TILE_BELT, TILE_EMPTY } from '../core/types';
+import { NATURE_NONE, TILE_BELT, TILE_EMPTY } from '../core/types';
 import type { BeltCell, Direction, TileCoord, WorldState } from '../core/types';
 
 /** Vrai si la case est dans la grille et vide ou déjà tapis. */
-export function isBeltPlaceable(world: Readonly<WorldState>, x: number, y: number): boolean {
+export function isBeltPlaceable(
+  world: Readonly<WorldState>,
+  x: number,
+  y: number,
+  natureAt?: NatureAt,
+): boolean {
   const { width, height } = world.grid;
   if (!Number.isInteger(x) || !Number.isInteger(y)) return false;
   if (x < 0 || y < 0 || x >= width || y >= height) return false;
   const kind = world.tiles[y * width + x] ?? TILE_EMPTY;
-  return kind === TILE_EMPTY || kind === TILE_BELT;
+  if (kind === TILE_EMPTY) return !natureAt || natureAt(x, y) === NATURE_NONE;
+  return kind === TILE_BELT;
 }
+
+/** Décor d'une case (obstacle tant qu'il n'est pas retiré). */
+export type NatureAt = (x: number, y: number) => number;
 
 function indexOfCoord(path: readonly TileCoord[], x: number, y: number): number {
   for (let i = 0; i < path.length; i++) {
@@ -42,13 +51,14 @@ export function extendBeltPath(
   path: readonly TileCoord[],
   target: TileCoord,
   world: Readonly<WorldState>,
+  natureAt?: NatureAt,
 ): { path: TileCoord[]; blocked: TileCoord | null } {
   const out: TileCoord[] = path.map((p) => ({ x: p.x, y: p.y }));
   const tx = target.x;
   const ty = target.y;
 
   if (out.length === 0) {
-    if (isBeltPlaceable(world, tx, ty)) return { path: [{ x: tx, y: ty }], blocked: null };
+    if (isBeltPlaceable(world, tx, ty, natureAt)) return { path: [{ x: tx, y: ty }], blocked: null };
     return { path: out, blocked: { x: tx, y: ty } };
   }
 
@@ -70,7 +80,7 @@ export function extendBeltPath(
     else if (cy !== ty) ny += ty > cy ? 1 : -1;
     else break;
 
-    if (!isBeltPlaceable(world, nx, ny)) {
+    if (!isBeltPlaceable(world, nx, ny, natureAt)) {
       return { path: out, blocked: { x: nx, y: ny } };
     }
     const again = indexOfCoord(out, nx, ny);

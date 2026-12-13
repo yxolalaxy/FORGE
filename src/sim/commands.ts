@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { DEPOSIT_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { DEPOSIT_NONE, NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -18,6 +18,7 @@ import type {
 import { rebuildBelts } from './belts';
 import { findMachineDef } from './data';
 import { isMachineLocked } from './research';
+import { depositAt, natureAt } from './terrain';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -59,9 +60,10 @@ export function validatePlaceMachine(
   const i = tileIndex(world, cmd.x, cmd.y);
   if (typeof i === 'string') return i;
   if ((world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) return 'occupied';
+  if (natureAt(world, data, cmd.x, cmd.y) !== NATURE_NONE) return 'occupied';
   switch (def.kind) {
     case 'extractor': {
-      const k = world.deposits[i] ?? DEPOSIT_NONE;
+      const k = depositAt(world, data, cmd.x, cmd.y);
       if (k === DEPOSIT_NONE) return 'noDeposit';
       const res = world.depositResources[k - 1];
       if (res === undefined || !(def.extracts ?? []).includes(res)) return 'wrongDeposit';
@@ -85,6 +87,7 @@ export function validatePlaceMachine(
 export function validatePlaceBelts(
   world: Readonly<WorldState>,
   cmd: Readonly<PlaceBeltsCommand>,
+  data?: Readonly<GameData>,
 ): number[] | CommandRejectReason {
   const cells: unknown = cmd.cells;
   if (!Array.isArray(cells) || cells.length === 0) return 'emptyPath';
@@ -100,6 +103,7 @@ export function validatePlaceBelts(
     seen.add(i);
     const t = world.tiles[i] ?? TILE_EMPTY;
     if (t !== TILE_EMPTY && t !== TILE_BELT) return 'occupied';
+    if (data && natureAt(world, data, rec.x as number, rec.y as number) !== NATURE_NONE) return 'occupied';
     out.push(i);
   }
   return out;
@@ -114,6 +118,7 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       const i = tileIndex(world, cmd.x, cmd.y);
       if (typeof i === 'string') return reject(i);
       if ((world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) return reject('occupied');
+      if (natureAt(world, data, cmd.x, cmd.y) !== NATURE_NONE) return reject('occupied');
       world.tiles[i] = TILE_BLOCK;
       world.revision += 1;
       return OK;
@@ -122,7 +127,13 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       const i = tileIndex(world, cmd.x, cmd.y);
       if (typeof i === 'string') return reject(i);
       const t = world.tiles[i] ?? TILE_EMPTY;
-      if (t === TILE_EMPTY) return reject('empty');
+      if (t === TILE_EMPTY) {
+        // Case vide : retire le décor naturel s'il y en a un.
+        if (natureAt(world, data, cmd.x, cmd.y) === NATURE_NONE) return reject('empty');
+        (world.cleared ??= {})[i] = 1;
+        world.revision += 1;
+        return OK;
+      }
       if (t === TILE_MACHINE) {
         const ms = world.machines;
         for (let j = 0; j < ms.length; j += 1) {
@@ -161,7 +172,7 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       return OK;
     }
     case 'placeBelts': {
-      const idx = validatePlaceBelts(world, cmd);
+      const idx = validatePlaceBelts(world, cmd, data);
       if (typeof idx === 'string') return reject(idx);
       let changed = false;
       for (let c = 0; c < idx.length; c += 1) {

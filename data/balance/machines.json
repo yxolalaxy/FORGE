@@ -11,5 +11,9 @@
     "bufferCapacity": 10,
     "inputCapacity": 5
   },
+  "usine": {
+    "bufferCapacity": 10,
+    "inputCapacity": 8
+  },
   "labo": {}
 }

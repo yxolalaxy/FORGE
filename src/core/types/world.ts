@@ -2,7 +2,7 @@
 import type { EntityId, ResourceId } from './base';
 import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
-import type { GridSize, TileKind } from './grid';
+import type { CellMap, GridSize } from './grid';
 import type { MachineState } from './machines';
 
 // ---------------------------------------------------------------------------
@@ -34,7 +34,7 @@ export interface WorldState {
    * index = y · width + x (voir section « Tuiles »). Modifié uniquement par
    * `applyCommand` dans src/sim/.
    */
-  tiles: TileKind[];
+  tiles: CellMap;
   /**
    * Compteur de modifications (F0.3) : +1 à chaque commande acceptée qui
    * modifie le monde (jamais par `step` seul, jamais par une commande
@@ -51,7 +51,7 @@ export interface WorldState {
    * `tiles` ; 0 = aucun, k > 0 = `depositResources[k − 1]`. Immuable après
    * `createWorld`.
    */
-  deposits: number[];
+  deposits: CellMap;
   /** Palette des ressources de gisement référencées par `deposits` (F1.1). */
   depositResources: ResourceId[];
   /**
@@ -67,7 +67,7 @@ export interface WorldState {
    * que `tiles`. Si tiles[i] = TILE_BELT : beltDirs[i] ∈ {0, 1, 2, 3} ;
    * sinon beltDirs[i] = 0 (forme canonique).
    */
-  beltDirs: number[];
+  beltDirs: CellMap;
   /**
    * Segments de tapis (F1.2) : décomposition canonique de la géométrie
    * (tiles + beltDirs + sorties des machines), triés par `tiles[0]` strictement
@@ -77,4 +77,18 @@ export interface WorldState {
   belts: BeltSegment[];
   /** Avancement de la recherche (F1.4), partagé entre tous les labos. Modifié par `step`. */
   research: ResearchState;
+  /**
+   * Terrain généré à la demande depuis `seed` (gisements + décor naturel).
+   * Absent : `deposits` fait foi et il n'y a pas de décor.
+   */
+  natural?: boolean;
+  /** Décor retiré par le joueur (index de case → 1). */
+  cleared?: CellMap;
+}
+
+/** Petit monde non naturel : ses trois grilles sont des tableaux de longueur width · height. */
+export interface DenseWorld extends WorldState {
+  tiles: number[];
+  deposits: number[];
+  beltDirs: number[];
 }

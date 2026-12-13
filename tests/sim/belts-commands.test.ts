@@ -12,7 +12,7 @@ import {
   type BuildTool,
   type Command,
   type TileKind,
-  type WorldState,
+  type DenseWorld,
 } from '../../src/core/types';
 import { commandForTap } from '../../src/input/index';
 import { applyCommand as apply, checkBelts } from '../../src/sim/index';
@@ -20,12 +20,12 @@ import { absItems, injectItems, placeLine, segmentOf } from '../fixtures/belts';
 import { clone, DATA, handWorld, lineCells, MACHINE } from '../fixtures/gameData';
 
 const U = BELT_UNITS_PER_TILE;
-const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
+const applyCommand = (w: DenseWorld, c: Command) => apply(w, c, DATA);
 const W = 8;
 const idx = (x: number, y: number) => y * W + x;
 
 /** Monde 8×4 : bloc en (5, 0), foreuse en (6, 3) sur minerai (sortie nord), gisement libre en (0, 3). */
-function world(): WorldState {
+function world(): DenseWorld {
   const w = handWorld({ width: 8, height: 4 }, [
     { x: 6, y: 3, k: 1 },
     { x: 0, y: 3, k: 1 },
@@ -124,7 +124,7 @@ describe('sim/commands — placeBelts accepté', () => {
 });
 
 describe('sim/commands — placeBelts refusé : raison, ordre, tout ou rien', () => {
-  function expectRejected(w: WorldState, cmd: unknown, reason: string): void {
+  function expectRejected(w: DenseWorld, cmd: unknown, reason: string): void {
     const snap = clone(w);
     expect(applyCommand(w, cmd as Command)).toEqual({ ok: false, reason });
     expect(w).toStrictEqual(snap);

@@ -47,15 +47,16 @@ export function initNewGame(host: HTMLElement, onConfirm: () => void): NewGameHa
     width: 'min(300px, calc(100vw - 32px))',
     padding: '20px',
     borderRadius: '14px',
+    border: '2px solid #3d2a14',
     font: FONT,
     textAlign: 'center',
     color: '#e8e8e8',
-    background: 'rgba(20, 22, 27, 0.96)',
+    background: 'rgba(95, 63, 34, 0.97)',
     display: 'none',
   } satisfies Partial<CSSStyleDeclaration>);
   const question = document.createElement('p');
   question.textContent = 'Effacer la partie en cours et recommencer ?';
-  const cancel = makeButton('Annuler', '#2a2e37', () => {
+  const cancel = makeButton('Annuler', '#8a5f36', () => {
     dialog.style.display = 'none';
   });
   const confirm = makeButton('Effacer', '#aa2828', () => {
@@ -66,7 +67,7 @@ export function initNewGame(host: HTMLElement, onConfirm: () => void): NewGameHa
   dialog.appendChild(cancel);
   dialog.appendChild(confirm);
 
-  const open = makeButton('↺', 'rgba(20, 22, 27, 0.92)', () => {
+  const open = makeButton('↺', 'rgba(95, 63, 34, 0.94)', () => {
     dialog.style.display = 'block';
   });
   open.setAttribute('aria-label', 'Nouvelle partie');

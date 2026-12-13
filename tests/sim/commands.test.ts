@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../../src/core/types';
-import type { Command, CommandRejectReason, Direction, WorldState } from '../../src/core/types';
+import type { Command, CommandRejectReason, Direction, DenseWorld } from '../../src/core/types';
 import { applyCommand as apply, createWorld as create, step as stepRaw } from '../../src/sim/index';
 import { clone, DATA, handWorld, MACHINE } from '../fixtures/gameData';
 
 const createWorld = (size?: { width: number; height: number }) => create(DATA, size ? { size } : {});
-const step = (w: WorldState) => stepRaw(w, DATA);
-const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
+const step = (w: DenseWorld) => stepRaw(w, DATA);
+const applyCommand = (w: DenseWorld, c: Command) => apply(w, c, DATA);
 
-function expectRefusal(world: WorldState, cmd: Command, reason: CommandRejectReason): void {
+function expectRefusal(world: DenseWorld, cmd: Command, reason: CommandRejectReason): void {
   const before = clone(world);
   expect(applyCommand(world, cmd)).toEqual({ ok: false, reason });
   expect(world).toStrictEqual(before);
@@ -138,7 +138,7 @@ describe('sim/commands — applyCommand', () => {
 });
 
 /** Monde 8×4 : minerai (k=1) en (1,1), (2,1), (5,3) ; sable (k=2) en (3,1). */
-function depWorld(): WorldState {
+function depWorld(): DenseWorld {
   return handWorld({ width: 8, height: 4 }, [
     { x: 1, y: 1, k: 1 },
     { x: 2, y: 1, k: 1 },

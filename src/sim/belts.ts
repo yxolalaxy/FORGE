@@ -68,68 +68,75 @@ interface SegmentShape {
  * Segmentation canonique de la géométrie (fonction pure) : segments triés par
  * tiles[0] croissant, avec `next`.
  */
+/** Index des cases tapis, croissants (tableau dense ou stockage creux). */
+export function beltTiles(world: Readonly<WorldState>): number[] {
+  const out: number[] = [];
+  for (const key in world.tiles) {
+    if (world.tiles[key] === TILE_BELT) out.push(Number(key));
+  }
+  return out.sort((a, b) => a - b);
+}
+
 function computeSegmentation(world: Readonly<WorldState>): SegmentShape[] {
-  const { width, height } = world.grid;
-  const n = width * height;
-  const tiles = world.tiles;
-  const succ = new Int32Array(n).fill(-1);
+  const cells = beltTiles(world);
+  const succ = new Map<number, number>();
   // Nombre de fournisseurs tapis / machines de chaque case.
-  const beltFeeders = new Int32Array(n);
-  const machineFeeders = new Int32Array(n);
-  for (let t = 0; t < n; t += 1) {
-    if (tiles[t] !== TILE_BELT) continue;
+  const beltFeeders = new Map<number, number>();
+  const machineFeeders = new Set<number>();
+  for (const t of cells) {
     const s = succOf(world, t);
-    succ[t] = s;
-    if (s >= 0) beltFeeders[s] = (beltFeeders[s] ?? 0) + 1;
+    if (s < 0) continue;
+    succ.set(t, s);
+    beltFeeders.set(s, (beltFeeders.get(s) ?? 0) + 1);
   }
   const machines = world.machines;
   for (let j = 0; j < machines.length; j += 1) {
     const m = machines[j];
     if (m === undefined) continue;
     const o = machineOutputTile(world, m);
-    if (o >= 0) machineFeeders[o] = (machineFeeders[o] ?? 0) + 1;
+    if (o >= 0) machineFeeders.add(o);
   }
-  const isStart = (t: number): boolean => !(beltFeeders[t] === 1 && machineFeeders[t] === 0);
+  const isStart = (t: number): boolean => !(beltFeeders.get(t) === 1 && !machineFeeders.has(t));
 
-  const visited = new Uint8Array(n);
+  const visited = new Set<number>();
   const shapes: SegmentShape[] = [];
   // Chaînes ouvertes depuis chaque début, par index croissant.
-  for (let t = 0; t < n; t += 1) {
-    if (tiles[t] !== TILE_BELT || visited[t] === 1 || !isStart(t)) continue;
+  for (const t of cells) {
+    if (visited.has(t) || !isStart(t)) continue;
     const seg: number[] = [t];
-    visited[t] = 1;
+    visited.add(t);
     let cur = t;
     for (;;) {
-      const s = succ[cur] ?? -1;
-      if (s < 0 || visited[s] === 1 || isStart(s)) break;
+      const s = succ.get(cur) ?? -1;
+      if (s < 0 || visited.has(s) || isStart(s)) break;
       seg.push(s);
-      visited[s] = 1;
+      visited.add(s);
       cur = s;
     }
     shapes.push({ tiles: seg, next: -1 });
   }
   // Cycles purs restants, ouverts à leur plus petite case.
-  for (let t = 0; t < n; t += 1) {
-    if (tiles[t] !== TILE_BELT || visited[t] === 1) continue;
+  for (const t of cells) {
+    if (visited.has(t)) continue;
     const seg: number[] = [t];
-    visited[t] = 1;
+    visited.add(t);
     let cur = t;
     for (;;) {
-      const s = succ[cur] ?? -1;
-      if (s < 0 || visited[s] === 1) break;
+      const s = succ.get(cur) ?? -1;
+      if (s < 0 || visited.has(s)) break;
       seg.push(s);
-      visited[s] = 1;
+      visited.add(s);
       cur = s;
     }
     shapes.push({ tiles: seg, next: -1 });
   }
   shapes.sort((a, b) => (a.tiles[0] as number) - (b.tiles[0] as number));
-  const segAtStart = new Int32Array(n).fill(-1);
-  for (let k = 0; k < shapes.length; k += 1) segAtStart[(shapes[k] as SegmentShape).tiles[0] as number] = k;
+  const segAtStart = new Map<number, number>();
+  for (let k = 0; k < shapes.length; k += 1) segAtStart.set((shapes[k] as SegmentShape).tiles[0] as number, k);
   for (const sh of shapes) {
     const head = sh.tiles[sh.tiles.length - 1] as number;
-    const s = succ[head] ?? -1;
-    sh.next = s >= 0 ? (segAtStart[s] ?? -1) : -1;
+    const s = succ.get(head) ?? -1;
+    sh.next = s >= 0 ? (segAtStart.get(s) ?? -1) : -1;
   }
   return shapes;
 }
@@ -145,14 +152,13 @@ function computeSegmentation(world: Readonly<WorldState>): SegmentShape[] {
  */
 export function rebuildBelts(world: WorldState): void {
   const shapes = computeSegmentation(world);
-  const n = world.grid.width * world.grid.height;
-  const segOf = new Int32Array(n).fill(-1);
-  const idxOf = new Int32Array(n);
+  const segOf = new Map<number, number>();
+  const idxOf = new Map<number, number>();
   for (let k = 0; k < shapes.length; k += 1) {
     const ts = (shapes[k] as SegmentShape).tiles;
     for (let c = 0; c < ts.length; c += 1) {
-      segOf[ts[c] as number] = k;
-      idxOf[ts[c] as number] = c;
+      segOf.set(ts[c] as number, k);
+      idxOf.set(ts[c] as number, c);
     }
   }
   // Objets migrés par nouveau segment : positions et objets, dans l'ordre
@@ -170,9 +176,9 @@ export function rebuildBelts(world: WorldState): void {
       const o = p - c * U;
       const tile = old.tiles[c] as number;
       if (world.tiles[tile] !== TILE_BELT) continue;
-      const s = segOf[tile] ?? -1;
+      const s = segOf.get(tile) ?? -1;
       if (s < 0) continue;
-      (pos[s] as number[]).push((idxOf[tile] ?? 0) * U + o);
+      (pos[s] as number[]).push((idxOf.get(tile) ?? 0) * U + o);
       (its[s] as ItemId[]).push(old.items[k] as ItemId);
     }
   }
@@ -232,28 +238,25 @@ let mobileCache = new WeakMap<BeltSegment, number>();
 let cacheSpacing = -1;
 
 /**
- * Index dérivé HORS monde : case → index dans `machines` + 1 (0 = aucune).
+ * Index dérivé HORS monde : case → index dans `machines`.
  * Recalculé quand `revision` ou le nombre de machines change.
  */
 interface MachineIndex {
   revision: number;
   count: number;
-  at: Int32Array;
+  at: Map<number, number>;
 }
 const machineIndexes = new WeakMap<WorldState, MachineIndex>();
 
-function machineIndexOf(world: Readonly<WorldState>): Int32Array {
-  const n = world.grid.width * world.grid.height;
+function machineIndexOf(world: Readonly<WorldState>): Map<number, number> {
   const ms = world.machines;
   let idx = machineIndexes.get(world);
-  if (idx === undefined || idx.revision !== world.revision || idx.count !== ms.length || idx.at.length !== n) {
-    const at = idx !== undefined && idx.at.length === n ? idx.at.fill(0) : new Int32Array(n);
+  if (idx === undefined || idx.revision !== world.revision || idx.count !== ms.length) {
+    const at = new Map<number, number>();
     const { width } = world.grid;
     for (let j = 0; j < ms.length; j += 1) {
       const m = ms[j];
-      if (m === undefined) continue;
-      const t = m.y * width + m.x;
-      if (t >= 0 && t < n) at[t] = j + 1;
+      if (m !== undefined) at.set(m.y * width + m.x, j);
     }
     idx = { revision: world.revision, count: ms.length, at };
     machineIndexes.set(world, idx);
@@ -271,7 +274,7 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   const x = head % width;
   const o = outTile(width, height, x, (head - x) / width, world.beltDirs[head] ?? 0);
   if (o < 0 || world.tiles[o] !== TILE_MACHINE) return false;
-  const j = (machineIndexOf(world)[o] ?? 0) - 1;
+  const j = machineIndexOf(world).get(o) ?? -1;
   const m = world.machines[j];
   if (m === undefined) return false;
   const def = findMachineDef(data, m.machine);
@@ -397,27 +400,28 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
  */
 export function checkBelts(world: Readonly<WorldState>): string[] {
   const errs: string[] = [];
-  const { width, height } = world.grid;
-  const n = width * height;
-  if (!Array.isArray(world.beltDirs) || world.beltDirs.length !== n) {
-    errs.push(`beltDirs : longueur ${String(world.beltDirs?.length)} au lieu de ${n}`);
+  const n = world.grid.width * world.grid.height;
+  const dense = Array.isArray(world.beltDirs);
+  if (dense && (world.beltDirs as number[]).length !== n) {
+    errs.push(`beltDirs : longueur ${(world.beltDirs as number[]).length} au lieu de ${n}`);
     return errs;
   }
   if (!Array.isArray(world.belts)) {
     errs.push('belts : doit être un tableau');
     return errs;
   }
-  for (let i = 0; i < n; i += 1) {
-    const d = world.beltDirs[i];
-    if (world.tiles[i] === TILE_BELT) {
-      if (d !== 0 && d !== 1 && d !== 2 && d !== 3) errs.push(`beltDirs[${i}] = ${String(d)} sur un tapis`);
-    } else if (d !== 0) {
-      errs.push(`beltDirs[${i}] = ${String(d)} hors tapis (attendu 0)`);
-    }
+  const cells = beltTiles(world);
+  for (const i of cells) {
+    const d = world.beltDirs[i] ?? 0;
+    if (d !== 0 && d !== 1 && d !== 2 && d !== 3) errs.push(`beltDirs[${i}] = ${String(d)} sur un tapis`);
+  }
+  for (const key in world.beltDirs) {
+    const d = world.beltDirs[key];
+    if (d !== 0 && world.tiles[key] !== TILE_BELT) errs.push(`beltDirs[${key}] = ${String(d)} hors tapis (attendu 0)`);
   }
   if (errs.length > 0) return errs;
 
-  const seen = new Uint8Array(n);
+  const seen = new Set<number>();
   let prevStart = -1;
   world.belts.forEach((seg, s) => {
     const L = seg.tiles.length;
@@ -433,8 +437,8 @@ export function checkBelts(world: Readonly<WorldState>): string[] {
         errs.push(`belts[${s}] : case ${t} n'est pas un tapis`);
         continue;
       }
-      if (seen[t] === 1) errs.push(`belts[${s}] : case ${t} dans plusieurs segments`);
-      seen[t] = 1;
+      if (seen.has(t)) errs.push(`belts[${s}] : case ${t} dans plusieurs segments`);
+      seen.add(t);
     }
     if (seg.items.length !== seg.gaps.length) {
       errs.push(`belts[${s}] : items.length ${seg.items.length} ≠ gaps.length ${seg.gaps.length}`);
@@ -451,8 +455,8 @@ export function checkBelts(world: Readonly<WorldState>): string[] {
       errs.push(`belts[${s}] : Σ gaps + tailGap = ${sum + seg.tailGap} ≠ ${L * U}`);
     }
   });
-  for (let i = 0; i < n; i += 1) {
-    if (world.tiles[i] === TILE_BELT && seen[i] !== 1) errs.push(`case ${i} : tapis hors de tout segment`);
+  for (const i of cells) {
+    if (!seen.has(i)) errs.push(`case ${i} : tapis hors de tout segment`);
   }
 
   const canon = computeSegmentation(world);

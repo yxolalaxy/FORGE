@@ -1,23 +1,16 @@
 /**
- * Domaine rendu : objets sur les tapis (F1.2).
+ * Domaine rendu : objets sur les tapis.
  *
- * - Un ParticleContainer (Pixi v8) : une seule texture (disque cerclé, teinté),
- *   position et couleur dynamiques, un seul appel de dessin pour tous les objets.
- * - Pool de Particles : on n'en crée que lorsque le nombre d'objets visibles
- *   dépasse le maximum déjà atteint. Les particules non utilisées cette image
- *   sont garées hors champ (jamais retirées ni détruites) : en régime établi,
- *   AUCUNE allocation par image (pas de tableau, de closure ni de Point).
- * - À chaque image, pour chaque segment dont la boîte englobante (calculée par
- *   belts.ts à la synchro) touche l'écran : position de chaque objet selon
- *   « Géométrie d'un objet » (docs/handoff/f1.2-tapis.md), extrapolée de
- *   min(alpha · speed, marge du premier objet mobile) pour les objets à partir
- *   du premier mobile (les objets compressés en tête restent fixes). Jamais
- *   au-delà de la tête ni à travers un autre objet ; aucune copie du monde.
- * - Niveau de détail : zoom < ITEMS_MIN_ZOOM → couche masquée, boucle sautée.
+ * - Pool de Sprites (image de l'objet, sinon pastille teintée) : on n'en crée
+ *   que lorsque le nombre d'objets visibles dépasse le maximum déjà atteint.
+ * - À chaque image, pour chaque segment dont la boîte touche l'écran : position
+ *   de chaque objet, extrapolée de min(alpha · speed, marge du premier objet
+ *   mobile), puis projetée en isométrique.
+ * - Niveau de détail : zoom < ITEMS_MIN_ZOOM → couche masquée.
  *
- * Lit `world` et `data`, ne les écrit jamais. N'importe que ../core/types et pixi.js.
+ * Lit `world` et `data`, ne les écrit jamais.
  */
-import { Particle, ParticleContainer } from 'pixi.js';
+import { Container, Sprite } from 'pixi.js';
 import {
   BELT_UNITS_PER_TILE,
   TILE_SIZE,
@@ -28,18 +21,20 @@ import {
 import { ITEM_TEXTURE_SIZE, type BeltTextures } from './beltTextures';
 import type { BeltsView } from './belts';
 import { parseColor } from './color';
+import { isoX, isoY } from './iso';
+import type { SpriteSet } from './sprites';
 
 /** Couleur d'un objet sans couleur dans les données (magenta, voyant exprès). */
 export const ITEM_FALLBACK_COLOR = 0xe040fb;
 /** Sous ce zoom (≈ 8 px CSS par case), les objets ne sont pas dessinés. */
 export const ITEMS_MIN_ZOOM = 0.25;
 /** Diamètre d'un objet en pixels monde (borné ; sinon = espacement minimal). */
-const ITEM_MIN_SIZE = 5;
-const ITEM_MAX_SIZE = 14;
+const ITEM_MIN_SIZE = 10;
+const ITEM_MAX_SIZE = 20;
 /** Taille utilisée si l'équilibrage des tapis est absent (monde transitoire). */
-const ITEM_DEFAULT_SIZE = 8;
-/** Position de garage des particules inutilisées (hors grille, hors champ). */
-const PARK = -1e6;
+const ITEM_DEFAULT_SIZE = 14;
+/** Hauteur de la bande au-dessus du sol (px monde). */
+const LIFT = 4;
 
 const U = BELT_UNITS_PER_TILE;
 const HALF_U = U / 2;
@@ -48,7 +43,7 @@ const DX = Int8Array.of(0, 1, 0, -1);
 const DY = Int8Array.of(-1, 0, 1, 0);
 
 export interface BeltItemsView {
-  readonly layer: ParticleContainer;
+  readonly layer: Container;
   /** Place les objets pour l'image courante. Appeler après `belts.sync()`. */
   update(alpha: number): void;
   /** Rectangle visible en pixels monde + zoom (changement de caméra seulement). */
@@ -61,6 +56,7 @@ export function createBeltItemsView(
   data: Readonly<GameData>,
   belts: BeltsView,
   textures: BeltTextures,
+  sprites: SpriteSet,
 ): BeltItemsView {
   const width = world.grid.width;
 
@@ -72,21 +68,17 @@ export function createBeltItemsView(
     spacing > 0
       ? Math.min(ITEM_MAX_SIZE, Math.max(ITEM_MIN_SIZE, (spacing / U) * TILE_SIZE))
       : ITEM_DEFAULT_SIZE;
-  const itemScale = itemSize / ITEM_TEXTURE_SIZE;
   const margin = itemSize / 2;
 
   // Table ItemId → couleur, précalculée (GameData ne change pas en partie).
   const colors = new Map<ItemId, number>();
   for (const def of data.items) colors.set(def.id, parseColor(def.color, ITEM_FALLBACK_COLOR));
 
-  const layer = new ParticleContainer({
-    texture: textures.item,
-    dynamicProperties: { position: true, color: true, rotation: false, vertex: false, uvs: false },
-  });
+  const layer = new Container();
   layer.eventMode = 'none';
   layer.interactiveChildren = false;
 
-  const pool: Particle[] = [];
+  const pool: Sprite[] = [];
   let prevUsed = 0;
 
   // Vue : infinie tant que la caméra n'est pas connue.
@@ -100,18 +92,11 @@ export function createBeltItemsView(
   let tMaxY = Infinity;
   let detailed = true;
 
-  const grow = (): Particle => {
-    const p = new Particle({
-      texture: textures.item,
-      anchorX: 0.5,
-      anchorY: 0.5,
-      scaleX: itemScale,
-      scaleY: itemScale,
-      x: PARK,
-      y: PARK,
-    });
+  const grow = (): Sprite => {
+    const p = new Sprite();
+    p.anchor.set(0.5);
     pool.push(p);
-    layer.addParticle(p);
+    layer.addChild(p);
     return p;
   };
 
@@ -187,20 +172,25 @@ export function createBeltItemsView(
         }
         if (x < vMinX || x > vMaxX || y < vMinY || y > vMaxY) continue;
 
-        const particle = used < pool.length ? (pool[used] as Particle) : grow();
+        const sprite = used < pool.length ? (pool[used] as Sprite) : grow();
         used++;
-        particle.x = x;
-        particle.y = y;
-        particle.tint = colors.get(items[k] ?? '') ?? ITEM_FALLBACK_COLOR;
+        const item = items[k] ?? '';
+        const image = sprites.item(item);
+        const texture = image ?? textures.item;
+        if (sprite.texture !== texture) {
+          sprite.texture = texture;
+          sprite.width = itemSize;
+          sprite.scale.y = sprite.scale.x;
+        }
+        sprite.tint = image ? 0xffffff : (colors.get(item) ?? ITEM_FALLBACK_COLOR);
+        sprite.position.set(isoX(x, y), isoY(x, y) - LIFT);
+        sprite.visible = true;
       }
     }
 
-    // Particules libérées depuis l'image précédente : garées hors champ.
     for (let i = used; i < prevUsed; i++) {
-      const particle = pool[i];
-      if (!particle) continue;
-      particle.x = PARK;
-      particle.y = PARK;
+      const sprite = pool[i];
+      if (sprite) sprite.visible = false;
     }
     prevUsed = used;
   };

@@ -12,9 +12,10 @@ import worldgen from '../data/balance/worldgen.json';
 import beltBalance from '../data/balance/belts.json';
 import research from '../data/research.json';
 import researchBalance from '../data/balance/research.json';
-import { DEFAULT_WORLD_SEED, TICK_MS } from './core/types';
+import spriteLooks from '../data/sprites.json';
+import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, TICK_MS } from './core/types';
 import type { Command, CommandResult } from './core/types';
-import { initInput } from './input/index';
+import { initInput, ISO_PROJECTION } from './input/index';
 import { initRenderer } from './render/index';
 import {
   BENCH_BELT_PREWARM_TICKS,
@@ -23,6 +24,7 @@ import {
   benchPlaceCommands,
   buildGameData,
   createSimRunner,
+  createTerrain,
   createWorld,
 } from './sim/index';
 import { createAutosave, encodeSave, loadGame } from './save/index';
@@ -41,6 +43,18 @@ function logRefusal(cmd: Command, result: CommandResult, tick: number): void {
   if (!result.ok) {
     console.debug(`FORGE : commande refusée au tick ${tick} (${result.reason})`, cmd);
   }
+}
+
+/** Images des boutons de la barre d'outils. */
+function toolIcons(looks: typeof spriteLooks): Record<string, string> {
+  const url = (file: string): string => `${import.meta.env.BASE_URL}assets/${file}.png`;
+  const icons: Record<string, string> = {
+    block: url('machines/crates'),
+    belt: url('belts/belt_straight_E_f0'),
+    demolish: url('nature/rocks_small'),
+  };
+  for (const [id, [idle]] of Object.entries(looks.machines)) icons[id] = url(`machines/${idle}`);
+  return icons;
 }
 
 /** Paramètre d'URL entier ≥ `min`, sinon `fallback`. */
@@ -69,9 +83,10 @@ async function main(): Promise<void> {
   const store = benching ? null : openIndexedDbStore();
   const loaded = store ? await loadGame(store) : null;
   const saved = loaded?.status === 'loaded' ? loaded.save : null;
-  const world = saved ? saved.world : createWorld(data, { seed });
+  const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true });
+  const terrain = createTerrain(world, data);
 
-  const renderer = await initRenderer(host, world, data);
+  const renderer = await initRenderer(host, world, data, terrain, spriteLooks);
   const feedback = initFeedback(host);
   const runner = createSimRunner(world, data, (cmd, result, tick) => {
     if (result.ok) return;
@@ -85,12 +100,14 @@ async function main(): Promise<void> {
     (cmd) => runner.enqueue(cmd),
     (preview) => renderer.setBeltPreview(preview),
     saved?.camera,
+    { projection: ISO_PROJECTION, natureAt: terrain.natureAt },
   );
   const toolbar = initToolbar(
     host,
     data,
     (tool) => input.setTool(tool),
     () => feedback.showRefusal('locked'),
+    toolIcons(spriteLooks),
   );
   const researchPanel = initResearchPanel(host, world, data, (done) => toolbar.setLocked(lockedMachines(data, done)));
 

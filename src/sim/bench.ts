@@ -3,7 +3,7 @@
  * Aucun hasard : damier (x + y pair) en ordre ligne par ligne, puis cases
  * impaires dans le même ordre si `count` dépasse le damier.
  */
-import { DEPOSIT_NONE, TILE_EMPTY } from '../core/types';
+import { DEPOSIT_NONE, TERRAIN_CHUNK, TILE_EMPTY } from '../core/types';
 import type {
   BeltCell,
   Command,
@@ -16,6 +16,16 @@ import type {
   WorldState,
 } from '../core/types';
 import { applyCommand } from './commands';
+import { depositAt } from './terrain';
+
+/** Zone des bancs : toute la grille, ou le centre d'une carte naturelle. */
+function benchArea(world: Readonly<WorldState>): { x: number; y: number; width: number; height: number } {
+  const { width, height } = world.grid;
+  if (!world.natural) return { x: 0, y: 0, width, height };
+  const w = Math.min(width, TERRAIN_CHUNK);
+  const h = Math.min(height, TERRAIN_CHUNK);
+  return { x: Math.floor((width - w) / 2), y: Math.floor((height - h) / 2), width: w, height: h };
+}
 
 export function benchPlaceCommands(grid: Readonly<GridSize>, count: number): PlaceTileCommand[] {
   const { width, height } = grid;
@@ -46,11 +56,12 @@ export function benchExtractorCommands(
 ): PlaceMachineCommand[] {
   const n = Number.isFinite(count) ? Math.floor(Math.max(0, count)) : 0;
   const out: PlaceMachineCommand[] = [];
-  const { width, height } = world.grid;
-  for (let y = 0; y < height && out.length < n; y++) {
-    for (let x = 0; x < width && out.length < n; x++) {
+  const { width } = world.grid;
+  const area = benchArea(world);
+  for (let y = area.y; y < area.y + area.height && out.length < n; y++) {
+    for (let x = area.x; x < area.x + area.width && out.length < n; x++) {
       const i = y * width + x;
-      const k = world.deposits[i] ?? DEPOSIT_NONE;
+      const k = depositAt(world, data, x, y);
       if (k === DEPOSIT_NONE || (world.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) continue;
       const res = world.depositResources[k - 1];
       if (res === undefined) continue;
@@ -99,7 +110,8 @@ export function benchBeltCommands(
   data: Readonly<GameData>,
   rings: number,
 ): Command[] {
-  const { width: w, height: h } = world.grid;
+  const gridW = world.grid.width;
+  const { x: ox, y: oy, width: w, height: h } = benchArea(world);
   const want = Number.isFinite(rings) ? Math.floor(Math.max(0, rings)) : 0;
   const count = Math.min(want, Math.floor(h / 4));
   const out: Command[] = [];
@@ -107,14 +119,14 @@ export function benchBeltCommands(
   const sim = JSON.parse(JSON.stringify(world)) as WorldState;
   const placed: number[] = [];
   for (let j = 0; j < count; j += 1) {
-    const y0 = 4 * j;
+    const y0 = oy + 4 * j;
     const cells: BeltCell[] = [];
-    for (let x = 0; x < w - 1; x += 1) cells.push({ x, y: y0, dir: 1 });
-    cells.push({ x: w - 1, y: y0, dir: 2 });
-    cells.push({ x: w - 1, y: y0 + 1, dir: 2 });
-    for (let x = w - 1; x > 0; x -= 1) cells.push({ x, y: y0 + 2, dir: 3 });
-    cells.push({ x: 0, y: y0 + 2, dir: 0 });
-    cells.push({ x: 0, y: y0 + 1, dir: 0 });
+    for (let x = 0; x < w - 1; x += 1) cells.push({ x: ox + x, y: y0, dir: 1 });
+    cells.push({ x: ox + w - 1, y: y0, dir: 2 });
+    cells.push({ x: ox + w - 1, y: y0 + 1, dir: 2 });
+    for (let x = w - 1; x > 0; x -= 1) cells.push({ x: ox + x, y: y0 + 2, dir: 3 });
+    cells.push({ x: ox, y: y0 + 2, dir: 0 });
+    cells.push({ x: ox, y: y0 + 1, dir: 0 });
     const cmd: Command = { type: 'placeBelts', cells };
     if (applyCommand(sim, cmd, data).ok) {
       out.push(cmd);
@@ -126,10 +138,10 @@ export function benchBeltCommands(
       [y0 + 1, 1, w - 2],
       [y0 + 3, 0, w - 1],
     ] as const) {
-      if (y >= h) continue;
-      for (let x = x0; x <= x1; x += 1) {
-        const i = y * w + x;
-        const k = sim.deposits[i] ?? DEPOSIT_NONE;
+      if (y >= oy + h) continue;
+      for (let x = ox + x0; x <= ox + x1; x += 1) {
+        const i = y * gridW + x;
+        const k = depositAt(sim, data, x, y);
         if (k === DEPOSIT_NONE || (sim.tiles[i] ?? TILE_EMPTY) !== TILE_EMPTY) continue;
         const res = sim.depositResources[k - 1];
         if (res === undefined) continue;

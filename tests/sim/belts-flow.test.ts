@@ -18,7 +18,7 @@ import {
   TICKS_PER_MINUTE,
   type GameData,
   type GameDataFiles,
-  type WorldState,
+  type DenseWorld,
 } from '../../src/core/types';
 import { applyCommand, buildGameData, checkBelts, step } from '../../src/sim/index';
 import { beltItemCount, bufferCount, injectItems, placeLine, segmentOf } from '../fixtures/belts';
@@ -33,7 +33,7 @@ const REAL: GameData = buildGameData(
  * Extracteur en (0, 1) sortie est, ligne de `len` cases (1..len, 1) vers l'est.
  * `realData` : extracteur réel sur une forêt.
  */
-function lineWorld(data: GameData, len: number, real = false): WorldState {
+function lineWorld(data: GameData, len: number, real = false): DenseWorld {
   const w = handWorld({ width: len + 2, height: 3 }, [{ x: 0, y: 1, k: 1 }]);
   if (real) w.depositResources = ['foret'];
   const machine = real ? 'extracteur' : MACHINE;
@@ -180,7 +180,7 @@ describe('sim/belts — ligne bloquée', () => {
  * Ligne (1..len, 1) vers l'est nourrie par un extracteur saturé (1 objet/tick,
  * gros tampon), coupée en 3 segments par deux entrées latérales vides.
  */
-function saturatedLine(data: GameData): { w: WorldState; last: number } {
+function saturatedLine(data: GameData): { w: DenseWorld; last: number } {
   const w = handWorld({ width: 80, height: 3 }, [{ x: 0, y: 1, k: 1 }]);
   expect(applyCommand(w, { type: 'placeMachine', machine: MACHINE, x: 0, y: 1, dir: 1 }, data)).toEqual({ ok: true });
   placeLine(w, lineCells(1, 1, 1, 78), data);

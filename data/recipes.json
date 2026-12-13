@@ -49,5 +49,22 @@
       }
     ],
     "durationS": 4
+  },
+  {
+    "id": "cagettes",
+    "machine": "usine",
+    "inputs": [
+      {
+        "item": "planche",
+        "count": 4
+      }
+    ],
+    "outputs": [
+      {
+        "item": "cagette",
+        "count": 1
+      }
+    ],
+    "durationS": 4
   }
 ]

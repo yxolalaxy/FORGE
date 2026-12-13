@@ -82,6 +82,9 @@ describe('sim — recherche (F1.4)', () => {
     expect(w.research.done).toBe(2);
     deliver(w, 'charbon-de-bois', 20);
     expect(w.research.done).toBe(3);
+    deliver(w, 'planche', 60);
+    deliver(w, 'brique', 30);
+    expect(w.research.done).toBe(4);
     expect(offerToLab(w, REAL, 'brique')).toBe(false); // tout est terminé
   });
 

@@ -3,7 +3,7 @@
  * monde JSON, octet pour octet.
  */
 import { describe, expect, it } from 'vitest';
-import type { Command, WorldState } from '../../src/core/types';
+import type { Command, DenseWorld } from '../../src/core/types';
 import {
   applyCommand,
   benchPlaceCommands,
@@ -15,7 +15,7 @@ import {
 import { DATA, fixtureData, handWorld, lineCells, MACHINE } from '../fixtures/gameData';
 
 const createWorld = (size: { width: number; height: number }) => create(DATA, { size, seed: 3 });
-const createSimRunner = (w: WorldState) => createRunner(w, DATA);
+const createSimRunner = (w: DenseWorld) => createRunner(w, DATA);
 
 /** Suite de commandes fixe (générateur congruentiel local, graine constante). */
 function script(): { cmd: Command | null; ms: number }[] {
@@ -45,7 +45,7 @@ function script(): { cmd: Command | null; ms: number }[] {
   return out;
 }
 
-function play(): WorldState {
+function play(): DenseWorld {
   const world = createWorld({ width: 16, height: 16 });
   const runner = createSimRunner(world);
   for (const c of benchPlaceCommands(world.grid, 50)) runner.enqueue(c);
@@ -68,7 +68,7 @@ describe('sim — déterminisme des commandes', () => {
   });
 
   it('extracteurs en production : deux parties identiques, rechargement JSON compris', () => {
-    function playX(reloadAt: number | null): WorldState {
+    function playX(reloadAt: number | null): DenseWorld {
       let world = handWorld({ width: 6, height: 2 }, [
         { x: 0, y: 0, k: 1 },
         { x: 1, y: 0, k: 1 },
@@ -78,7 +78,7 @@ describe('sim — déterminisme des commandes', () => {
       let runner = createSimRunner(world);
       for (let t = 0; t < 3000; t++) {
         if (t === reloadAt) {
-          world = JSON.parse(JSON.stringify(world)) as WorldState;
+          world = JSON.parse(JSON.stringify(world)) as DenseWorld;
           runner = createSimRunner(world);
         }
         if (t === 0) runner.enqueue({ type: 'placeMachine', machine: MACHINE, x: 0, y: 0, dir: 1 });
@@ -109,7 +109,7 @@ describe('sim — déterminisme des commandes', () => {
     }
     // vider la file : avancer d'un tick entier pour garantir un point de sauvegarde net
     r1.advance(50);
-    const reloaded = JSON.parse(JSON.stringify(original)) as WorldState;
+    const reloaded = JSON.parse(JSON.stringify(original)) as DenseWorld;
     expect(reloaded).toEqual(original);
     // les accumulateurs diffèrent (r1 garde un reste) : on rejoue avec des pas entiers de 50 ms
     const r2 = createSimRunner(reloaded);
@@ -169,7 +169,7 @@ describe('sim — déterminisme des tapis (F1.2)', () => {
     }
   }
 
-  function freshWorld(): WorldState {
+  function freshWorld(): DenseWorld {
     return handWorld({ width: 14, height: 8 }, [
       { x: 0, y: 1, k: 1 },
       { x: 4, y: 0, k: 1 },
@@ -177,7 +177,7 @@ describe('sim — déterminisme des tapis (F1.2)', () => {
     ]);
   }
 
-  function run(world: WorldState, from: number, to: number): WorldState {
+  function run(world: DenseWorld, from: number, to: number): DenseWorld {
     let w = world;
     for (let t = from; t < to; t++) {
       for (const c of commandsAt(t)) applyCommand(w, c, data);
@@ -189,7 +189,7 @@ describe('sim — déterminisme des tapis (F1.2)', () => {
   it('clone JSON au tick 300, puis 600 ticks de plus des deux côtés → strictement égaux', () => {
     const a = run(freshWorld(), 0, 300);
     expect(a.belts.some((s) => s.items.length > 0)).toBe(true);
-    const b = JSON.parse(JSON.stringify(a)) as WorldState;
+    const b = JSON.parse(JSON.stringify(a)) as DenseWorld;
     run(a, 300, 900);
     run(b, 300, 900);
     expect(b).toStrictEqual(a);
@@ -203,7 +203,7 @@ describe('sim — déterminisme des tapis (F1.2)', () => {
     expect(JSON.stringify(b)).toBe(JSON.stringify(a));
     let c = freshWorld();
     for (let t = 0; t < 900; t++) {
-      if (t % 37 === 0) c = JSON.parse(JSON.stringify(c)) as WorldState;
+      if (t % 37 === 0) c = JSON.parse(JSON.stringify(c)) as DenseWorld;
       c = run(c, t, t + 1);
     }
     expect(c).toStrictEqual(a);
@@ -211,7 +211,7 @@ describe('sim — déterminisme des tapis (F1.2)', () => {
 
   it('cache hors monde sans effet : un monde avancé en parallèle d’un autre (entrelacé) reste identique', () => {
     const a = run(freshWorld(), 0, 500);
-    const b = JSON.parse(JSON.stringify(a)) as WorldState;
+    const b = JSON.parse(JSON.stringify(a)) as DenseWorld;
     // b est avancé avec un autre espacement entre-temps sur un troisième monde
     const other = run(freshWorld(), 0, 200);
     for (let t = 500; t < 800; t++) {
@@ -223,7 +223,7 @@ describe('sim — déterminisme des tapis (F1.2)', () => {
   });
 
   it('via le runner (temps irréguliers) : déterministe', () => {
-    function playR(): WorldState {
+    function playR(): DenseWorld {
       const w = freshWorld();
       const r = createRunner(w, data);
       let s = 99;

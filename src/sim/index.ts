@@ -8,4 +8,5 @@ export { createSimRunner, MAX_TICKS_PER_FRAME } from './runner';
 export type { SimRunner } from './runner';
 export { benchPlaceCommands, benchExtractorCommands, benchBeltCommands, BENCH_BELT_PREWARM_TICKS } from './bench';
 export { createRng } from './rng';
+export { createTerrain, depositAt, natureAt } from './terrain';
 export { isMachineLocked, offerToLab } from './research';

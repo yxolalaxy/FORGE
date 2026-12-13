@@ -4,14 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_MINUTE, TILE_MACHINE } from '../../src/core/types';
-import type { GameData, MachineState, WorldState } from '../../src/core/types';
+import type { GameData, MachineState, DenseWorld } from '../../src/core/types';
 import { applyCommand, step } from '../../src/sim/index';
 import { clone, DATA, fixtureData, handWorld, MACHINE } from '../fixtures/gameData';
 
 const total = (m: MachineState | undefined): number => (m?.buffer ?? []).reduce((s, b) => s + b.count, 0);
 
 /** Monde 4×2 avec minerai en (0,0) et (1,0), sable en (2,0) ; un extracteur en (0,0). */
-function setup(data: GameData): WorldState {
+function setup(data: GameData): DenseWorld {
   const w = handWorld({ width: 4, height: 2 }, [
     { x: 0, y: 0, k: 1 },
     { x: 1, y: 0, k: 1 },
@@ -21,7 +21,7 @@ function setup(data: GameData): WorldState {
   return w;
 }
 
-function run(w: WorldState, data: GameData, n: number): void {
+function run(w: DenseWorld, data: GameData, n: number): void {
   for (let i = 0; i < n; i++) step(w, data);
 }
 

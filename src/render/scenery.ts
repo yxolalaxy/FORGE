@@ -1,0 +1,208 @@
+/**
+ * Domaine rendu : sol et décor d'une grande carte, par blocs de CHUNK × CHUNK
+ * cases créés quand ils entrent à l'écran et détruits quand ils en sortent.
+ * - sol particulier (eau, terre, minerai) dans `ground` ;
+ * - décor et arbres des forêts dans `objects` (couche triée en profondeur).
+ * Une case occupée ou nettoyée masque son décor (relu quand `revision` change).
+ */
+import { Container, Graphics, type Sprite } from 'pixi.js';
+import {
+  DEPOSIT_NONE,
+  NATURE_BOULDER,
+  NATURE_BUSH,
+  NATURE_FLOWERS,
+  NATURE_NONE,
+  NATURE_ROCKS,
+  NATURE_STUMP,
+  NATURE_TREE,
+  NATURE_WATER,
+  TILE_EMPTY,
+  TILE_SIZE,
+  type GameData,
+  type TerrainQuery,
+  type WorldState,
+} from '../core/types';
+import { parseColor } from './color';
+import { isoX, isoY } from './iso';
+import { isSpriteName, type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
+
+const CHUNK = 16;
+/** Débord des objets hauts autour de leur case (px monde). */
+const MARGIN = 3 * TILE_SIZE;
+const GRID_LINE_COLOR = 0x000000;
+const GRID_LINE_ALPHA = 0.08;
+
+const NATURE_SPRITES: Readonly<Record<number, SpriteName>> = {
+  [NATURE_BUSH]: 'bush',
+  [NATURE_FLOWERS]: 'flowers',
+  [NATURE_ROCKS]: 'rocks_small',
+  [NATURE_STUMP]: 'stump',
+  [NATURE_TREE]: 'tree_leafy',
+  [NATURE_BOULDER]: 'boulder',
+};
+
+interface Decor {
+  sprite: Sprite;
+  x: number;
+  y: number;
+  nature: boolean;
+}
+
+interface Chunk {
+  ground: Container;
+  decor: Decor[];
+}
+
+export interface SceneryView {
+  readonly ground: Container;
+  /** Rectangle visible en pixels écran monde (projetés). */
+  setView(minX: number, minY: number, maxX: number, maxY: number): void;
+  sync(): void;
+  destroy(): void;
+}
+
+export function createSceneryView(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  terrain: TerrainQuery,
+  sprites: SpriteSet,
+  looks: Readonly<SpriteLooks>,
+  objects: Container,
+): SceneryView {
+  const { width, height } = world.grid;
+  const ground = new Container();
+  const chunks = new Map<number, Chunk>();
+  const chunkCols = Math.ceil(width / CHUNK);
+  let lastRevision = world.revision;
+
+  /** Images de chaque indice de gisement ; sans entrée : terre teintée. */
+  const deposits = world.depositResources.map((id) => {
+    const look = looks.resources[id];
+    if (look) return { ground: look.ground, object: look.object, tint: 0xffffff };
+    const def = data.resources.find((r) => r.id === id);
+    return { ground: 'dirt', object: undefined, tint: parseColor(def?.color, 0xffffff) };
+  });
+
+  const hidden = (d: Decor): boolean =>
+    (world.tiles[d.y * width + d.x] ?? TILE_EMPTY) !== TILE_EMPTY ||
+    (d.nature && terrain.natureAt(d.x, d.y) === NATURE_NONE);
+
+  const groundSprite = (parent: Container, name: SpriteName, x: number, y: number): Sprite => {
+    const s = sprites.make(name);
+    s.position.set(isoX((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE), isoY((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE));
+    if (name === 'water' || name === 'dirt') s.anchor.set(0.5, 1);
+    parent.addChild(s);
+    return s;
+  };
+
+  const build = (cx: number, cy: number): Chunk => {
+    const chunk: Chunk = { ground: new Container(), decor: [] };
+    const water: Array<{ sprite: Sprite; x: number; y: number }> = [];
+    const x0 = cx * CHUNK;
+    const y0 = cy * CHUNK;
+    const x1 = Math.min(width, x0 + CHUNK);
+    const y1 = Math.min(height, y0 + CHUNK);
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const deposit = terrain.depositAt(x, y);
+        const nature = terrain.natureAt(x, y);
+        let name: SpriteName | undefined;
+        if (deposit !== DEPOSIT_NONE) {
+          const look = deposits[deposit - 1];
+          if (isSpriteName(look?.ground)) groundSprite(chunk.ground, look.ground, x, y).tint = look.tint;
+          if (isSpriteName(look?.object)) name = look.object;
+        }
+        if (nature === NATURE_WATER) {
+          water.push({ sprite: groundSprite(chunk.ground, 'water', x, y), x, y });
+          continue;
+        }
+        if (nature !== NATURE_NONE) name = NATURE_SPRITES[nature];
+        if (!name) continue;
+        const sprite = sprites.make(name);
+        const px = (x + 1) * TILE_SIZE;
+        const py = (y + 1) * TILE_SIZE;
+        sprite.position.set(isoX(px, py), isoY(px, py));
+        sprite.zIndex = x + y;
+        const decor: Decor = { sprite, x, y, nature: nature !== NATURE_NONE };
+        sprite.visible = !hidden(decor);
+        objects.addChild(sprite);
+        chunk.decor.push(decor);
+      }
+    }
+    // Lignes de la grille du bloc.
+    const lines = new Graphics();
+    for (let x = x0; x <= x1; x += 1) {
+      lines.moveTo(isoX(x * TILE_SIZE, y0 * TILE_SIZE), isoY(x * TILE_SIZE, y0 * TILE_SIZE));
+      lines.lineTo(isoX(x * TILE_SIZE, y1 * TILE_SIZE), isoY(x * TILE_SIZE, y1 * TILE_SIZE));
+    }
+    for (let y = y0; y <= y1; y += 1) {
+      lines.moveTo(isoX(x0 * TILE_SIZE, y * TILE_SIZE), isoY(x0 * TILE_SIZE, y * TILE_SIZE));
+      lines.lineTo(isoX(x1 * TILE_SIZE, y * TILE_SIZE), isoY(x1 * TILE_SIZE, y * TILE_SIZE));
+    }
+    lines.stroke({ width: 1, pixelLine: true, color: GRID_LINE_COLOR, alpha: GRID_LINE_ALPHA });
+    chunk.ground.addChild(lines);
+    // L'eau retirée disparaît : mémorisée comme un décor.
+    for (const w of water) chunk.decor.push({ sprite: w.sprite, x: w.x, y: w.y, nature: true });
+    ground.addChild(chunk.ground);
+    return chunk;
+  };
+
+  const drop = (chunk: Chunk): void => {
+    for (const d of chunk.decor) d.sprite.destroy();
+    chunk.ground.destroy({ children: true });
+  };
+
+  const setView = (minX: number, minY: number, maxX: number, maxY: number): void => {
+    // Cases couvertes par les quatre coins de l'écran (grille = losange).
+    const gx = (px: number, py: number): number => Math.floor((py + px / 2) / TILE_SIZE);
+    const gy = (px: number, py: number): number => Math.floor((py - px / 2) / TILE_SIZE);
+    const lx = minX - MARGIN;
+    const rx = maxX + MARGIN;
+    const ty = minY - MARGIN;
+    const by = maxY + MARGIN;
+    const cMinX = Math.max(0, Math.floor(gx(lx, ty) / CHUNK));
+    const cMaxX = Math.min(chunkCols - 1, Math.floor(gx(rx, by) / CHUNK));
+    const cMinY = Math.max(0, Math.floor(gy(rx, ty) / CHUNK));
+    const cMaxY = Math.min(Math.ceil(height / CHUNK) - 1, Math.floor(gy(lx, by) / CHUNK));
+    const wanted = new Set<number>();
+    const side = CHUNK * TILE_SIZE;
+    for (let cy = cMinY; cy <= cMaxY; cy += 1) {
+      for (let cx = cMinX; cx <= cMaxX; cx += 1) {
+        const x = cx * side;
+        const y = cy * side;
+        if (x - y - side > rx || x + side - y < lx) continue;
+        if ((x + y) / 2 > by || (x + y) / 2 + side < ty) continue;
+        const key = cy * chunkCols + cx;
+        wanted.add(key);
+        if (!chunks.has(key)) chunks.set(key, build(cx, cy));
+      }
+    }
+    for (const [key, chunk] of chunks) {
+      if (wanted.has(key)) continue;
+      drop(chunk);
+      chunks.delete(key);
+    }
+  };
+
+  const sync = (): void => {
+    if (world.revision === lastRevision) return;
+    lastRevision = world.revision;
+    for (const chunk of chunks.values()) {
+      for (const d of chunk.decor) {
+        // L'eau reste sous un objet posé : seule sa disparition compte.
+        d.sprite.visible = !hidden(d);
+      }
+    }
+  };
+
+  return {
+    ground,
+    setView,
+    sync,
+    destroy(): void {
+      for (const chunk of chunks.values()) drop(chunk);
+      chunks.clear();
+      ground.destroy({ children: true });
+    },
+  };
+}

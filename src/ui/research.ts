@@ -55,7 +55,7 @@ export function initResearchPanel(
     whiteSpace: 'pre-line',
     textAlign: 'center',
     color: '#e8e8e8',
-    background: 'rgba(20, 22, 27, 0.92)',
+    background: 'rgba(95, 63, 34, 0.94)',
     pointerEvents: 'none',
     userSelect: 'none',
   } satisfies Partial<CSSStyleDeclaration>);
@@ -73,10 +73,11 @@ export function initResearchPanel(
     width: 'min(300px, calc(100vw - 32px))',
     padding: '20px',
     borderRadius: '14px',
+    border: '2px solid #3d2a14',
     font: FONT,
     textAlign: 'center',
     color: '#e8e8e8',
-    background: 'rgba(20, 22, 27, 0.96)',
+    background: 'rgba(95, 63, 34, 0.97)',
     display: 'none',
   } satisfies Partial<CSSStyleDeclaration>);
   const title = document.createElement('p');

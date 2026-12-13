@@ -1,5 +1,17 @@
 {
   "startRadius": 10,
+  "nature": {
+    "lakes": 3,
+    "lakeMinSize": 14,
+    "lakeMaxSize": 50,
+    "bushes": 70,
+    "flowers": 50,
+    "rocks": 30,
+    "stumps": 10,
+    "trees": 45,
+    "boulders": 12,
+    "clearRadius": 4
+  },
   "deposits": [
     { "resource": "foret", "clusters": 7, "minSize": 8, "maxSize": 16 },
     { "resource": "roche", "clusters": 6, "minSize": 6, "maxSize": 12 },

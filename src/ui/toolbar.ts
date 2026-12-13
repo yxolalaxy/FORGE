@@ -7,7 +7,12 @@
  * jamais le monde. N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
 import type { BuildTool, Direction, GameData, MachineId } from '../core/types';
-import { TOOLBAR_PADDING_PX, TOUCH_TARGET_PX, Z_TOOLBAR } from './layout';
+import {
+  TOOL_BUTTON_HEIGHT_PX,
+  TOOLBAR_PADDING_PX,
+  TOUCH_TARGET_PX,
+  Z_TOOLBAR,
+} from './layout';
 
 export interface ToolbarHandle {
   getTool(): BuildTool;
@@ -52,17 +57,21 @@ const TOOLBAR_GAP_PX = 4;
 const TOOLBAR_SIDE_PADDING_PX = 6;
 const BUTTON_SIDE_PADDING_PX = 6;
 
-const COLOR_BG = 'rgba(20, 22, 27, 0.92)';
-const COLOR_BUTTON = '#2a2e37';
-const COLOR_BUTTON_ACTIVE = '#e8a33d';
-const COLOR_TEXT = '#e8e8e8';
-const COLOR_TEXT_ACTIVE = '#14161b';
+const COLOR_BG = 'linear-gradient(#8a5f36, #5f3f22)';
+const COLOR_BUTTON = '#f3e3c3';
+const COLOR_BUTTON_ACTIVE = '#ffc54d';
+const COLOR_TEXT = '#3d2a14';
+const COLOR_TEXT_ACTIVE = '#2b1c0a';
+/** Hauteur réservée à l'image dans un bouton (px CSS). */
+const ICON_HEIGHT_PX = 44;
 
 export function initToolbar(
   host: HTMLElement,
   data: Readonly<GameData>,
   onToolChange: (tool: BuildTool) => void,
   onLockedPress: () => void = () => {},
+  /** Image de chaque bouton : clés 'block', 'belt', 'demolish' ou id de machine. */
+  icons: Readonly<Record<string, string>> = {},
 ): ToolbarHandle {
   let tool: BuildTool = { kind: 'block' };
   /** Orientation mémorisée, conservée quand on change de machine. */
@@ -99,7 +108,7 @@ export function initToolbar(
 
   const listeners: Array<{ el: HTMLElement; fn: () => void }> = [];
 
-  const makeButton = (label: string, onPress: () => void): HTMLButtonElement => {
+  const makeButton = (label: string, onPress: () => void, icon?: string): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
@@ -110,13 +119,18 @@ export function initToolbar(
     Object.assign(b.style, {
       flex: '1 1 auto',
       minWidth: `${TOUCH_TARGET_PX}px`,
-      minHeight: `${TOUCH_TARGET_PX}px`,
-      padding: `0 ${BUTTON_SIDE_PADDING_PX}px`,
-      border: '0',
-      borderRadius: '10px',
-      font: '600 14px/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      minHeight: `${TOOL_BUTTON_HEIGHT_PX}px`,
+      padding: `${icons[icon ?? ''] ? ICON_HEIGHT_PX : 0}px ${BUTTON_SIDE_PADDING_PX}px 4px`,
+      backgroundImage: icons[icon ?? ''] ? `url("${icons[icon ?? '']}")` : 'none',
+      backgroundRepeat: 'no-repeat',
+      backgroundPosition: 'center 4px',
+      backgroundSize: `auto ${ICON_HEIGHT_PX - 4}px`,
+      border: '2px solid #3d2a14',
+      borderRadius: '12px',
+      boxShadow: '0 3px 0 #3d2a14',
+      font: '700 13px/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       color: COLOR_TEXT,
-      background: COLOR_BUTTON,
+      backgroundColor: COLOR_BUTTON,
       touchAction: 'manipulation',
       whiteSpace: 'normal',
       overflowWrap: 'normal',
@@ -136,8 +150,8 @@ export function initToolbar(
     onToolChange({ ...tool });
   };
 
-  const blockButton = makeButton('Bloc', () => select({ kind: 'block' }));
-  const beltButton = makeButton('Tapis', () => select({ kind: 'belt', dir }));
+  const blockButton = makeButton('Bloc', () => select({ kind: 'block' }), 'block');
+  const beltButton = makeButton('Tapis', () => select({ kind: 'belt', dir }), 'belt');
 
   let locked: ReadonlySet<MachineId> = new Set();
   const machineButtons: Array<{ id: MachineId; name: string; oriented: boolean; button: HTMLButtonElement }> = [];
@@ -146,7 +160,7 @@ export function initToolbar(
     const button = makeButton(def.name, () => {
       if (locked.has(id)) onLockedPress();
       else select({ kind: 'machine', machine: id, dir });
-    });
+    }, id);
     // Le labo n'a pas de côté de sortie : ni flèche, ni rotation.
     machineButtons.push({ id, name: def.name, oriented: def.kind !== 'lab', button });
   }
@@ -162,11 +176,11 @@ export function initToolbar(
     }
   });
 
-  const demolishButton = makeButton('Démolir', () => select({ kind: 'demolish' }));
+  const demolishButton = makeButton('Démolir', () => select({ kind: 'demolish' }), 'demolish');
 
   const setPressed = (b: HTMLButtonElement, pressed: boolean): void => {
     b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-    b.style.background = pressed ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON;
+    b.style.backgroundColor = pressed ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON;
     b.style.color = pressed ? COLOR_TEXT_ACTIVE : COLOR_TEXT;
   };
 

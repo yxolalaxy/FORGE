@@ -19,6 +19,41 @@ export interface GridSize {
  */
 export const DEFAULT_GRID_SIZE: Readonly<GridSize> = { width: 64, height: 64 };
 
+/** Taille de la carte d'une partie jouée : terrain généré à la demande, stockage creux. */
+export const NEW_GAME_GRID_SIZE: Readonly<GridSize> = { width: 5000, height: 5000 };
+
+/** Côté d'un bloc de terrain généré, en cases. */
+export const TERRAIN_CHUNK = 64;
+
+/**
+ * Valeurs par case, indexées par y · width + x. Une case absente vaut 0 : sur
+ * une grande carte seules les cases occupées sont stockées (les petites cartes
+ * peuvent rester des tableaux denses).
+ */
+export type CellMap = Record<number, number>;
+
+// ---------------------------------------------------------------------------
+// Décor naturel (cartes `natural`) : calculé depuis la graine, jamais stocké.
+// Il bloque la construction jusqu'à son retrait (`removeTile`).
+// ---------------------------------------------------------------------------
+
+export const NATURE_NONE = 0;
+export const NATURE_WATER = 1;
+export const NATURE_BUSH = 2;
+export const NATURE_FLOWERS = 3;
+export const NATURE_ROCKS = 4;
+export const NATURE_STUMP = 5;
+export const NATURE_TREE = 6;
+export const NATURE_BOULDER = 7;
+
+/** Lecture du terrain d'un monde, fournie au rendu et à l'entrée. */
+export interface TerrainQuery {
+  /** Gisement de la case (0 = aucun, k > 0 = `depositResources[k − 1]`). */
+  depositAt(x: number, y: number): number;
+  /** Décor de la case (NATURE_*), NATURE_NONE s'il a été retiré. */
+  natureAt(x: number, y: number): number;
+}
+
 /**
  * Coordonnées entières d'une tuile. Origine (0, 0) = coin haut-gauche,
  * x vers la droite, y vers le bas. Valide si 0 ≤ x < width et 0 ≤ y < height.

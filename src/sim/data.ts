@@ -369,6 +369,24 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
 
   const known = new Set(resourceIds);
   const seen = new Set<string>();
+  if (raw.nature !== undefined) {
+    const n = raw.nature;
+    const keys = ['lakes', 'lakeMinSize', 'lakeMaxSize', 'bushes', 'flowers', 'rocks', 'stumps', 'trees', 'boulders', 'clearRadius'] as const;
+    if (!isRecord(n)) p.add(`${file} : nature doit être un objet`);
+    else {
+      const nature = {} as Record<(typeof keys)[number], number>;
+      for (const key of keys) {
+        const v = n[key];
+        if (!isInt(v) || v < 0) p.add(`${file} : nature.${key} doit être un entier ≥ 0`);
+        else nature[key] = v;
+      }
+      if ((nature.lakeMinSize ?? 0) < 1 || (nature.lakeMaxSize ?? 0) < (nature.lakeMinSize ?? 0)) {
+        p.add(`${file} : nature : 1 ≤ lakeMinSize ≤ lakeMaxSize attendu`);
+      }
+      out.nature = nature;
+    }
+  }
+
   out.deposits = readArray(p, `${file} deposits`, raw.deposits).map((rec, i): DepositGenDef => {
     const where = `${file} deposits[${i}]`;
     const resource = readRef(p, where, 'resource', rec.resource, known, 'ressource');

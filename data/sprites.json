@@ -1,0 +1,19 @@
+{
+  "resources": {
+    "foret": { "object": "tree_pine" },
+    "roche": { "ground": "ore_stone" },
+    "glaisiere": { "ground": "dirt" }
+  },
+  "machines": {
+    "extracteur": ["drill_idle", "drill_run"],
+    "four": ["furnace_off", "furnace_on"],
+    "usine": ["assembler_idle", "assembler_run"],
+    "labo": ["lab", "lab"]
+  },
+  "items": {
+    "pierre": "icons/stone",
+    "charbon-de-bois": "icons/coal",
+    "brique": "icons/brick",
+    "cagette": "machines/crates"
+  }
+}

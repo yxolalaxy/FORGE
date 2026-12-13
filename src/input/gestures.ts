@@ -23,15 +23,17 @@ import type {
   BuildTool,
   Camera,
   Command,
+  Projection,
   TileCoord,
   Vec2,
   Viewport,
   WorldState,
 } from '../core/types';
-import { extendBeltPath, isBeltPlaceable } from './beltPath';
+import { extendBeltPath, isBeltPlaceable, type NatureAt } from './beltPath';
 import {
   centerCamera,
   clampCamera,
+  FLAT_PROJECTION,
   panCamera,
   screenToTile,
   screenToWorld,
@@ -68,6 +70,8 @@ export function initInput(
   onPreview?: (preview: BeltPreview | null) => void,
   /** Caméra restaurée d'une sauvegarde (F1.5), bornée à la grille ; sinon vue centrée. */
   initialCamera: Readonly<Camera> | null = null,
+  /** Projection de l'écran et décor du terrain (défaut : vue de dessus, aucun décor). */
+  { projection = FLAT_PROJECTION, natureAt }: { projection?: Projection; natureAt?: NatureAt } = {},
 ): InputHandle {
   const grid = world.grid;
 
@@ -77,7 +81,7 @@ export function initInput(
   });
 
   let viewport = readViewport();
-  let camera = initialCamera ? clampCamera(initialCamera, grid) : centerCamera(grid, viewport);
+  let camera = initialCamera ? clampCamera(initialCamera, grid) : centerCamera(grid, viewport, projection);
   /** Tant que le joueur n'a pas bougé la caméra, un redimensionnement recentre. */
   let userMoved = initialCamera !== null;
 
@@ -162,17 +166,17 @@ export function initInput(
   };
 
   const tapTile = (tile: TileCoord): void => {
-    const cmd = commandForTile(tool, world, tile);
+    const cmd = commandForTile(tool, world, tile, natureAt);
     if (cmd) onCommand(cmd);
   };
   const handleTap = (screen: Vec2): void => {
-    const tile = screenToTile(camera, viewport, screen, grid);
+    const tile = screenToTile(camera, viewport, screen, grid, projection);
     if (tile) tapTile(tile);
   };
 
   /** Case sous le doigt, ramenée au bord de la grille si le doigt en sort. */
   const clampedTileAt = (screen: Vec2): TileCoord => {
-    const w = screenToWorld(camera, viewport, screen);
+    const w = screenToWorld(camera, viewport, screen, projection);
     const x = Math.floor(w.x / TILE_SIZE);
     const y = Math.floor(w.y / TILE_SIZE);
     return {
@@ -184,7 +188,7 @@ export function initInput(
   const sendPreview = (): void => {
     if (!onPreview) return;
     previewShown = true;
-    const cmd = commandForTrace(tool, world, tracePath);
+    const cmd = commandForTrace(tool, world, tracePath, natureAt);
     const cells = cmd && cmd.type === 'placeBelts' ? cmd.cells : [];
     onPreview({ cells, blocked: traceBlocked });
   };
@@ -214,7 +218,7 @@ export function initInput(
 
   /** Prolonge le tracé vers la case sous le doigt ; aperçu seulement s'il change. */
   const updateTrace = (screen: Vec2): void => {
-    const next = extendBeltPath(tracePath, clampedTileAt(screen), world);
+    const next = extendBeltPath(tracePath, clampedTileAt(screen), world, natureAt);
     const changed = !samePath(next.path, tracePath) || !sameCoord(next.blocked, traceBlocked);
     tracePath = next.path;
     traceBlocked = next.blocked;
@@ -223,7 +227,7 @@ export function initInput(
 
   /** Relâcher en fin de tracé : la commande de `commandForTrace` (celle de l'aperçu). */
   const commitTrace = (): void => {
-    const cmd = commandForTrace(tool, world, tracePath);
+    const cmd = commandForTrace(tool, world, tracePath, natureAt);
     if (cmd) onCommand(cmd);
     cancelTrace();
   };
@@ -250,8 +254,8 @@ export function initInput(
         tapCandidate = true;
         mode = 'pan';
         if (tool.kind === 'belt') {
-          const tile = screenToTile(camera, viewport, p, grid);
-          if (tile && isBeltPlaceable(world, tile.x, tile.y)) {
+          const tile = screenToTile(camera, viewport, p, grid, projection);
+          if (tile && isBeltPlaceable(world, tile.x, tile.y, natureAt)) {
             mode = 'trace';
             tracePath = [{ x: tile.x, y: tile.y }];
             traceBlocked = null;
@@ -291,7 +295,7 @@ export function initInput(
       const dy = p.y - prev.y;
       if (dx !== 0 || dy !== 0) {
         userMoved = true;
-        setCamera(panCamera(camera, { x: dx, y: dy }, grid));
+        setCamera(panCamera(camera, { x: dx, y: dy }, grid, projection));
       }
       return;
     }
@@ -304,9 +308,9 @@ export function initInput(
     const [a, b] = pair;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
-    let next = panCamera(camera, { x: mid.x - pinchMid.x, y: mid.y - pinchMid.y }, grid);
+    let next = panCamera(camera, { x: mid.x - pinchMid.x, y: mid.y - pinchMid.y }, grid, projection);
     if (pinchDist > 0 && dist > 0) {
-      next = zoomCameraAt(next, viewport, mid, dist / pinchDist, grid);
+      next = zoomCameraAt(next, viewport, mid, dist / pinchDist, grid, projection);
     }
     pinchMid = mid;
     pinchDist = dist;
@@ -364,7 +368,7 @@ export function initInput(
       Math.max(1 / WHEEL_MAX_FACTOR, Math.exp(-dy * k)),
     );
     userMoved = true;
-    setCamera(zoomCameraAt(camera, viewport, toScreen(e), factor, grid));
+    setCamera(zoomCameraAt(camera, viewport, toScreen(e), factor, grid, projection));
   };
 
   // --- iOS Safari : bloque le zoom de page natif --------------------------
@@ -381,7 +385,7 @@ export function initInput(
     // Le point monde au centre reste au centre ; on recentre si le joueur
     // n'a encore rien bougé ou si la taille initiale était nulle.
     setCamera(
-      !userMoved || (wasEmpty && !initialCamera) ? centerCamera(grid, viewport) : clampCamera(camera, grid),
+      !userMoved || (wasEmpty && !initialCamera) ? centerCamera(grid, viewport, projection) : clampCamera(camera, grid),
     );
     resetPinch();
   };

@@ -31,6 +31,7 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 - Réponses courtes : ce qui a changé, résultat de `npm run check`, ce qui reste à faire.
 - Pas de sous-agents sauf demande explicite. 
 - Les tests se lancent avec `npm run check`.
+- ne jamais ouvrir les images sauf demande explicite, ajouter les sprites via sprites.js
 ## État actuel
 Phase 0 terminée (grille, caméra, pose de tuiles, déploiement). En cours : phase 1, prototype jouable de l'ère 1.
 Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le recopier ici).
@@ -40,7 +41,8 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/main.ts — composition : charge data/, sauvegarde, rendu, entrée, UI, boucle
 - src/core/types/ — contrat (importer index) : {base,grid,machines,belts,world,save,view,commands,data}.ts
 - src/sim/index.ts — façade publique de la simulation
-- src/sim/world.ts — createWorld, step, generateDeposits
+- src/sim/world.ts — createWorld (option natural), step
+- src/sim/{terrain,deposits}.ts — terrain généré par blocs (createTerrain, natureAt, depositAt) ; generateDeposits
 - src/sim/runner.ts — createSimRunner (pas fixe), MAX_TICKS_PER_FRAME
 - src/sim/commands.ts — applyCommand, tileIndex, validatePlaceMachine, validatePlaceBelts
 - src/sim/belts.ts — stepBelts, rebuildBelts, checkBelts, machineOutputTile
@@ -57,12 +59,13 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/input/beltPath.ts — tracé : extendBeltPath, beltCellsFromPath, isBeltPlaceable
 - src/render/index.ts — initRenderer (ordre des couches, caméra, alpha)
 - src/render/tiles.ts — createTilesView
-- src/render/deposits.ts — createDepositsLayer
+- src/render/scenery.ts — sol et décor par blocs visibles ; src/render/iso.ts — projection 2:1
+- src/render/sprites.ts — chargement des images (public/assets, correspondances dans data/sprites.json)
 - src/render/machines.ts — createMachinesView (corps, flèche, jauges)
 - src/render/belts.ts — createBeltsView
 - src/render/beltItems.ts — createBeltItemsView (objets interpolés)
 - src/render/beltPreview.ts — createBeltPreviewView
-- src/render/beltTextures.ts — createBeltTextures
+- src/render/beltTextures.ts — createBeltTextures (pastille des objets sans image)
 - src/render/color.ts — parseColor
 - src/ui/toolbar.ts — initToolbar, rotateDirection, sameTool
 - src/ui/research.ts — initResearchPanel, lockedMachines, researchText
@@ -72,6 +75,6 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test
 - tests/fixtures/ — gameData.ts (fixtureData, handWorld, lineCells, clone), belts.ts (aides tapis)
-- tests/sim/ — {belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,production,research,runner,world,worldgen}.test
+- tests/sim/ — {belts-commands,belts-flow,belts-segments,bench,commands,crafters,determinism,production,research,runner,terrain,world,worldgen}.test
 - tests/{input,render}/ — {beltPath,camera,controller}.test ; belts.test
 - tests/{ui,save}/ — {feedback,research,toolbar}.test, fakeDom.ts ; save.test

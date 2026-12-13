@@ -2,9 +2,9 @@
  * Traduction d'un tap ou d'un tracé en commande selon l'outil courant.
  * Fonctions pures : ni DOM, ni caméra ; `world` est seulement lu.
  */
-import { TILE_BELT, TILE_BLOCK, TILE_EMPTY } from '../core/types';
+import { NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY } from '../core/types';
 import type { BuildTool, Command, Direction, TileCoord, TileKind, WorldState } from '../core/types';
-import { beltCellsFromPath } from './beltPath';
+import { beltCellsFromPath, type NatureAt } from './beltPath';
 
 /**
  * Matrice outil × case (règle de `BuildTool`, src/core/types/view.ts) :
@@ -60,9 +60,14 @@ export function commandForTile(
   tool: Readonly<BuildTool>,
   world: Readonly<WorldState>,
   tile: TileCoord,
+  natureAt?: NatureAt,
 ): Command | null {
   const i = tile.y * world.grid.width + tile.x;
   const kind = world.tiles[i] ?? TILE_EMPTY;
+  // Un tap sur un décor (buisson, lac…) le retire, quel que soit l'outil.
+  if (kind === TILE_EMPTY && natureAt && natureAt(tile.x, tile.y) !== NATURE_NONE) {
+    return { type: 'removeTile', x: tile.x, y: tile.y };
+  }
   const dir = kind === TILE_BELT ? world.beltDirs[i] : undefined;
   return commandForTap(tool, kind, tile.x, tile.y, dir);
 }
@@ -77,10 +82,11 @@ export function commandForTrace(
   tool: Readonly<BuildTool>,
   world: Readonly<WorldState>,
   path: TileCoord[],
+  natureAt?: NatureAt,
 ): Command | null {
   if (path.length >= 2) {
     return { type: 'placeBelts', cells: beltCellsFromPath(path, tool.kind === 'belt' ? tool.dir : 0) };
   }
   const only = path[0];
-  return only ? commandForTile(tool, world, only) : null;
+  return only ? commandForTile(tool, world, only, natureAt) : null;
 }

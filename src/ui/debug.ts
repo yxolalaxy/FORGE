@@ -43,8 +43,8 @@ export function initDebugOverlay(
   const countTiles = (): number => {
     let n = 0;
     const tiles = world.tiles;
-    for (let i = 0; i < tiles.length; i++) {
-      if (tiles[i] !== TILE_EMPTY) n++;
+    for (const key in tiles) {
+      if (tiles[key] !== TILE_EMPTY) n++;
     }
     return n;
   };

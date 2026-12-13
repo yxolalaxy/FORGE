@@ -64,5 +64,16 @@
       "Usage : murs, voûtes, fours et cheminées.",
       "Date clé : vers 3500 av. J.-C., en Mésopotamie, la brique cuite remplace la brique crue pour les ouvrages exposés à l'eau."
     ]
+  },
+  {
+    "id": "cagette",
+    "name": "Cagette",
+    "era": "artisanat",
+    "color": "#e8cf8e",
+    "discovery": [
+      "Procédé : on débite des planches en fines lattes, puis on les cloue ou on les agrafe sur des montants d'angle.",
+      "Usage : transport et étal des fruits et légumes.",
+      "Atout : légère, ajourée et empilable, elle laisse l'air circuler autour des produits."
+    ]
   }
 ]
