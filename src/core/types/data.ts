@@ -10,6 +10,7 @@ import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from 
 // Fichiers (F1.1) :
 //   data/eras.json               EraDef[]               (contenu)
 //   data/items.json              ItemDef[]              (contenu)
+//   data/discovery.json          Record<ItemId, string[]> (contenu, fiches découverte)
 //   data/resources.json          ResourceDef[]          (contenu)
 //   data/machines.json           MachineDef[]           (contenu)
 //   data/recipes.json            RecipeDef[]            (contenu, F1.3)
@@ -38,7 +39,7 @@ export interface ItemDef {
   era: EraId;
   /** Couleur placeholder "#rrggbb" (objets sur tapis à partir de F1.2). */
   color?: string;
-  /** Fiche découverte : 3-4 lignes (procédé réel, usage, date clé). Affichée en phase 2. */
+  /** Fiche découverte : 3-4 lignes (procédé réel, usage, date clé). Vient de data/discovery.json. Affichée en phase 2. */
   discovery?: string[];
 }
 
@@ -309,6 +310,8 @@ export interface GameData {
 export interface GameDataFiles {
   eras: unknown;
   items: unknown;
+  /** data/discovery.json : fiches découverte par id d'objet (facultatif). */
+  discovery?: unknown;
   resources: unknown;
   machines: unknown;
   /** data/recipes.json (F1.3) */

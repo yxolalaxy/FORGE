@@ -3,77 +3,42 @@
     "id": "bois",
     "name": "Bois",
     "era": "artisanat",
-    "color": "#7a4a24",
-    "discovery": [
-      "Procédé : on abat l'arbre à la hache, on l'ébranche puis on tronçonne le tronc en rondins.",
-      "Usage : combustible, charpente, manches d'outils ; carbonisé, il donne le charbon de bois.",
-      "Date clé : il y a au moins 476 000 ans, à Kalambo Falls (Zambie), deux rondins taillés et emboîtés forment la plus ancienne structure en bois connue."
-    ]
+    "color": "#7a4a24"
   },
   {
     "id": "pierre",
     "name": "Pierre",
     "era": "artisanat",
-    "color": "#c8c8c0",
-    "discovery": [
-      "Procédé : on détache des blocs en carrière, puis on les taille par percussion pour en tirer des éclats tranchants.",
-      "Usage : outils, meules, murs et fondations.",
-      "Date clé : il y a environ 3,3 millions d'années, à Lomekwi 3 (Kenya), des hominines taillent les plus anciens outils de pierre connus."
-    ]
+    "color": "#c8c8c0"
   },
   {
     "id": "argile",
     "name": "Argile",
     "era": "artisanat",
-    "color": "#c97b4a",
-    "discovery": [
-      "Procédé : on la creuse dans une glaisière, on la malaxe avec de l'eau, on la façonne puis on la sèche ou on la cuit.",
-      "Usage : poteries, briques crues ou cuites, enduits et mortiers.",
-      "Date clé : vers 20 000 ans avant nos jours, à Xianrendong (Chine), des chasseurs-cueilleurs cuisent les plus anciennes poteries connues."
-    ]
+    "color": "#c97b4a"
   },
   {
     "id": "planche",
     "name": "Planche",
     "era": "artisanat",
-    "color": "#d9a066",
-    "discovery": [
-      "Procédé : on fend ou on scie le rondin dans le sens du fil, puis on dresse les faces.",
-      "Usage : charpente, coffrages, meubles, coques de bateaux.",
-      "Date clé : vers 2500 av. J.-C., les menuisiers égyptiens scient déjà des planches avec des scies en cuivre."
-    ]
+    "color": "#d9a066"
   },
   {
     "id": "charbon-de-bois",
     "name": "Charbon de bois",
     "era": "artisanat",
-    "color": "#2b2b2b",
-    "discovery": [
-      "Procédé : on chauffe le bois à l'abri de l'air (meule couverte de terre, puis four) : il perd eau et goudrons et devient presque du carbone pur.",
-      "Usage : combustible plus chaud et plus propre que le bois, indispensable pour fondre le cuivre puis réduire le minerai de fer.",
-      "Date clé : il y a plus de 30 000 ans, les peintres de la grotte Chauvet dessinent au charbon de bois ; la métallurgie l'adopte vers 5000 av. J.-C."
-    ]
+    "color": "#2b2b2b"
   },
   {
     "id": "brique",
     "name": "Brique",
     "era": "artisanat",
-    "color": "#a8452c",
-    "discovery": [
-      "Procédé : on moule l'argile humide, on la sèche au soleil puis on la cuit vers 900-1000 °C : elle devient dure et résiste à l'eau.",
-      "Usage : murs, voûtes, fours et cheminées.",
-      "Date clé : vers 3500 av. J.-C., en Mésopotamie, la brique cuite remplace la brique crue pour les ouvrages exposés à l'eau."
-    ]
+    "color": "#a8452c"
   },
   {
     "id": "cagette",
     "name": "Cagette",
     "era": "artisanat",
-    "color": "#e8cf8e",
-    "discovery": [
-      "Procédé : on débite des planches en fines lattes, puis on les cloue ou on les agrafe sur des montants d'angle.",
-      "Usage : transport et étal des fruits et légumes.",
-      "Atout : légère, ajourée et empilable, elle laisse l'air circuler autour des produits."
-    ]
+    "color": "#e8cf8e"
   }
 ]

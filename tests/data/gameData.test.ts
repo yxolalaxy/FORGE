@@ -167,7 +167,7 @@ describe('data — chaque règle de validation rejette', () => {
     ['objet d’une ère inconnue', (f) => (f.items[0].era = 'inconnue')],
     ['couleur d’objet invalide', (f) => (f.items[0].color = 'rouge')],
     ['couleur #rgb courte', (f) => (f.items[0].color = '#f00')],
-    ['discovery non tableau de chaînes', (f) => (f.items[0].discovery = ['ok', 3])],
+    ['discovery non tableau de chaînes', (f) => (f.discovery = { [f.items[0].id]: ['ok', 3] })],
     ['ressource avec item inconnu', (f) => (f.resources[0].item = 'or')],
     ['ressource sans couleur', (f) => delete f.resources[0].color],
     ['couleur de ressource invalide', (f) => (f.resources[0].color = '#12345g')],

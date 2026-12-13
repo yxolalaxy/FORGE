@@ -4,6 +4,7 @@
  */
 import eras from '../../data/eras.json';
 import items from '../../data/items.json';
+import discovery from '../../data/discovery.json';
 import resources from '../../data/resources.json';
 import machines from '../../data/machines.json';
 import recipes from '../../data/recipes.json';
@@ -21,6 +22,7 @@ export function realFiles(): GameDataFiles {
   return clone({
     eras,
     items,
+    discovery,
     resources,
     machines,
     recipes,

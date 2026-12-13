@@ -36,6 +36,21 @@ TypeScript + Vite + PixiJS (WebGL), UI en HTML/CSS par-dessus le canvas, déploy
 Phases 0 et 1 terminées (prototype jouable de l'ère 1). En cours : phase 2 (économie, énergie) — faits : F2.1 argent, marché, comptoir de vente ; F2.2 énergie (générateur, machines électriques).
 Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le recopier ici).
 
+## Phase 2 — lots (ne pas rouvrir le plan pour ça)
+- Faits : F2.1 or, marché, comptoir de vente · F2.2 machine à vapeur, machines électriques.
+- F2.3 : 3 niveaux par machine (débit ×1, ×2, ×4), payés en or, consomment plus d'énergie.
+- F2.4 : splitter à 2 sorties, tapis souterrain.
+- F2.5 : âge du fer (fonte, acier, clous, engrenages, fil de cuivre), recettes à 2 intrants, fiches découverte, panneau de débit.
+- Idées proposées, pas encore validées : commandes clients, nouvelles du marché.
+- Énergie : seules les nouvelles machines et les niveaux 2/3 consomment ; l'artisanal reste gratuit.
+
+## Économie de tokens
+- Plan : utiliser les lots ci-dessus. Fiches découverte : data/discovery.json, à ne lire que pour les modifier.
+- `src/core/types/` : n'ouvrir que les fichiers que la tâche modifie.
+- Vérification : n'afficher que les résultats de tests et les erreurs.
+- Agents : seulement sur demande, pour un gros lot ; sinon coder directement.
+- Ignorer les doublons « … 2.ext » (copies iCloud).
+
 ## Carte du code
 Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à la tâche.
 - src/main.ts — composition : charge data/, sauvegarde, rendu, entrée, UI, boucle

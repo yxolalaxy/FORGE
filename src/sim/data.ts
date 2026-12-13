@@ -149,16 +149,25 @@ function validateItems(p: Problems, raw: unknown, eraIds: Set<string>): ItemDef[
       era: readRef(p, where, 'era', rec.era, eraIds, 'ère'),
     };
     if (rec.color !== undefined) item.color = readColor(p, where, rec.color);
-    if (rec.discovery !== undefined) {
-      const d = rec.discovery;
-      if (!Array.isArray(d) || !d.every(isNonEmptyString)) {
-        p.add(`${where} : discovery doit être un tableau de chaînes non vides`);
-      } else {
-        item.discovery = d.slice();
-      }
-    }
     return item;
   });
+}
+
+/** data/discovery.json : attache chaque fiche à son objet. */
+function addDiscovery(p: Problems, raw: unknown, items: ItemDef[]): void {
+  if (raw === undefined) return;
+  const file = 'discovery.json';
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    p.add(`${file} : doit être un objet { id d’objet: lignes }`);
+    return;
+  }
+  for (const [id, lines] of Object.entries(raw)) {
+    const item = items.find((i) => i.id === id);
+    if (item === undefined) p.add(`${file} : objet inconnu « ${id} »`);
+    else if (!Array.isArray(lines) || !lines.every(isNonEmptyString)) {
+      p.add(`${file} « ${id} » : discovery doit être un tableau de chaînes non vides`);
+    } else item.discovery = lines.slice();
+  }
 }
 
 function validateResources(
@@ -585,6 +594,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   const eras = validateEras(p, files.eras);
   const eraIds = new Set(eras.map((e) => e.id));
   const items = validateItems(p, files.items, eraIds);
+  addDiscovery(p, files.discovery, items);
   const itemIds = new Set(items.map((e) => e.id));
   const resources = validateResources(p, files.resources, eraIds, itemIds);
   const resourceIds = resources.map((r) => r.id);
