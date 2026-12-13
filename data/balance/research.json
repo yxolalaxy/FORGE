@@ -12,5 +12,13 @@
   "commerce": [
     { "item": "cagette", "count": 10 },
     { "item": "brique", "count": 20 }
+  ],
+  "vapeur": [
+    { "item": "brique", "count": 40 },
+    { "item": "charbon-de-bois", "count": 30 }
+  ],
+  "electricite": [
+    { "item": "cagette", "count": 20 },
+    { "item": "charbon-de-bois", "count": 60 }
   ]
 }

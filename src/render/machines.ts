@@ -90,8 +90,10 @@ export function createMachinesView(
 
     let output: Sprite | null = null;
     let input: Sprite | null = null;
-    // Labo et comptoir (F2.1) : ni côté de sortie, ni tampon.
-    if (def?.kind !== 'lab' && def?.kind !== 'seller') {
+    // Labo, comptoir (F2.1) et générateur (F2.2) : ni côté de sortie, ni tampon de sortie.
+    if (def?.kind === 'generator') {
+      input = gauge(root, -TILE_SIZE / 2 + GAUGE_H + 1, INPUT_FILL_COLOR); // combustible en réserve
+    } else if (def?.kind !== 'lab' && def?.kind !== 'seller') {
       // Flèche au sol, sur le bord de sortie (N, E, S, O).
       const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][m.dir] as [number, number];
       const cx = isoX(dx, dy);

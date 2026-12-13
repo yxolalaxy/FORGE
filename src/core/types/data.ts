@@ -19,6 +19,7 @@ import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from 
 //   data/research.json           ResearchDef[]        (contenu, F1.4)
 //   data/balance/research.json   ResearchBalanceTable (economie, F1.4)
 //   data/balance/market.json     MarketBalance        (economie, F2.1)
+//   data/balance/energy.json     EnergyBalance        (economie, F2.2)
 // La simulation n'importe jamais ces fichiers : src/main.ts les importe et
 // les passe à `buildGameData` (src/sim), qui valide et renvoie un GameData.
 
@@ -89,9 +90,11 @@ export type ResearchBalanceTable = Record<ResearchId, ItemStack[]>;
  * Famille de machine : extracteur (F1.1), machine à recette (F1.3), labo
  * (F1.4 : sans sortie ni tampon, `dir` sans effet) ou comptoir de vente
  * (F2.1 : comme le labo, sans sortie ni tampon ; nourri par tapis, il accepte
- * tout objet ayant une valeur et le vend aussitôt au cours du moment).
+ * tout objet ayant une valeur et le vend aussitôt au cours du moment) ou
+ * générateur électrique (F2.2 : sans sortie ni tampon de sortie, nourri par
+ * tapis en combustible ; voir `EnergyBalance` et src/sim/energy.ts).
  */
-export type MachineKind = 'extractor' | 'crafter' | 'lab' | 'seller';
+export type MachineKind = 'extractor' | 'crafter' | 'lab' | 'seller' | 'generator';
 
 export interface MachineDef {
   id: MachineId;
@@ -128,15 +131,25 @@ export interface MachineBalance {
   ratePerMin?: number;
   /**
    * Capacité du tampon de sortie (somme des objets), entier ≥ 1. Machine à
-   * recette : ≥ somme des extrants de chacune de ses recettes. Labo et
-   * comptoir (F2.1) : entrée `{}` dans le JSON, 0 une fois validée.
+   * recette : ≥ somme des extrants de chacune de ses recettes. Labo, comptoir
+   * (F2.1) et générateur (F2.2) : absente du JSON, 0 une fois validée.
    */
   bufferCapacity: number;
   /**
-   * Machine à recette (F1.3, obligatoire, interdit sinon) : objets au plus par
-   * pile du tampon d'entrée, entier ≥ quantité de chaque intrant de ses recettes.
+   * Machine à recette (F1.3, obligatoire) : objets au plus par pile du tampon
+   * d'entrée, entier ≥ quantité de chaque intrant de ses recettes.
+   * Générateur (F2.2, obligatoire) : combustibles au plus par pile, entier ≥ 1.
+   * Interdit sinon.
    */
   inputCapacity?: number;
+  /**
+   * F2.2 — extracteur ou machine à recette ÉLECTRIQUE : puissance demandée
+   * quand elle travaille, en kW, entier ≥ 1. Absent : machine artisanale,
+   * sans énergie (les machines de la phase 1 n'en ont pas). Interdit sinon.
+   */
+  powerKw?: number;
+  /** F2.2 — générateur (obligatoire, interdit sinon) : puissance fournie à pleine charge, kW, entier ≥ 1. */
+  outputKw?: number;
 }
 
 /** data/balance/machines.json : une entrée par MachineDef, clé = MachineId. */
@@ -239,6 +252,20 @@ export interface MarketBalance {
   historyLength: number;
 }
 
+/**
+ * data/balance/energy.json (F2.2). Réseau électrique global, sans câbles.
+ * Énergie d'un combustible dans un générateur = burnS · TICK_RATE · outputKw
+ * (kW·tick) : la durée de combustion vaut à pleine charge ; à charge partielle
+ * il dure plus longtemps, et rien ne brûle sans demande.
+ */
+export interface EnergyBalance {
+  /**
+   * Combustibles acceptés par les générateurs : durée de combustion à pleine
+   * charge en secondes, 0 < burnS ≤ 600, multiple de 1 / TICK_RATE. Clé = ItemId.
+   */
+  fuels: Record<ItemId, number>;
+}
+
 /** Équilibrage regroupé. */
 export interface BalanceDef {
   machines: MachineBalanceTable;
@@ -249,6 +276,8 @@ export interface BalanceDef {
   research: ResearchBalanceTable;
   /** F2.1 */
   market: MarketBalance;
+  /** F2.2 */
+  energy: EnergyBalance;
 }
 
 /**
@@ -296,4 +325,6 @@ export interface GameDataFiles {
   researchBalance: unknown;
   /** data/balance/market.json (F2.1) */
   marketBalance: unknown;
+  /** data/balance/energy.json (F2.2) */
+  energyBalance: unknown;
 }

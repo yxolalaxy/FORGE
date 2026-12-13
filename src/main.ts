@@ -13,6 +13,7 @@ import beltBalance from '../data/balance/belts.json';
 import research from '../data/research.json';
 import researchBalance from '../data/balance/research.json';
 import marketBalance from '../data/balance/market.json';
+import energyBalance from '../data/balance/energy.json';
 import spriteLooks from '../data/sprites.json';
 import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, TICK_MS } from './core/types';
 import type { Command, CommandResult } from './core/types';
@@ -32,6 +33,7 @@ import { createAutosave, encodeSave, loadGame } from './save/index';
 import { openIndexedDbStore } from './save/storage';
 import { initDebugOverlay } from './ui/debug';
 import { initFeedback } from './ui/feedback';
+import { initEnergyIndicator } from './ui/energy';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
 import { initResearchPanel, lockedMachines } from './ui/research';
@@ -74,7 +76,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance });
+  const data = buildGameData({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const bench = readIntParam(params, 'bench', 1, 0);
   const benchx = readIntParam(params, 'benchx', 1, 0);
@@ -113,6 +115,7 @@ async function main(): Promise<void> {
   );
   const researchPanel = initResearchPanel(host, world, data, (done) => toolbar.setLocked(lockedMachines(data, done)));
   const market = initMarket(host, world, data);
+  const energy = initEnergyIndicator(market.hud, world, data);
 
   if (bench > 0) {
     for (const cmd of benchPlaceCommands(world.grid, bench)) runner.enqueue(cmd);
@@ -163,6 +166,7 @@ async function main(): Promise<void> {
     renderer.setAlpha(runner.alpha());
     researchPanel.update();
     market.update();
+    energy.update();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

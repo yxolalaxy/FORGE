@@ -14,9 +14,19 @@ import {
   TICKS_PER_MINUTE,
   TILE_EMPTY,
 } from '../core/types';
-import type { DenseWorld, GameData, GridSize, ItemId, MachineState, WorldState } from '../core/types';
+import type {
+  DenseWorld,
+  GameData,
+  GridSize,
+  ItemId,
+  MachineBalance,
+  MachineDef,
+  MachineState,
+  WorldState,
+} from '../core/types';
 import { stepBelts } from './belts';
-import { stepCrafter } from './crafters';
+import { crafterWantsWork, stepCrafter, totalCount } from './crafters';
+import { chargeAndRun, isElectric, stepPower } from './energy';
 import { findMachineDef, findResourceDef } from './data';
 import { generateDeposits } from './deposits';
 import { createMarket, stepMarket } from './market';
@@ -57,6 +67,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
       research: { done: 0, delivered: [] },
       gold: 0,
       market: createMarket(seed),
+      power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
       natural: true,
       cleared: {},
     };
@@ -77,6 +88,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     research: { done: 0, delivered: [] },
     gold: 0,
     market: createMarket(seed),
+    power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
   };
 }
 
@@ -102,11 +114,31 @@ function pushItem(m: MachineState, item: ItemId): void {
   buf.push({ item, count: 1 });
 }
 
+/** F2.2 — vrai si la machine travaillerait ce tick, énergie mise à part (voir POWER_SCALE). */
+function machineWantsWork(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  m: Readonly<MachineState>,
+  def: Readonly<MachineDef>,
+  bal: Readonly<MachineBalance>,
+): boolean {
+  switch (def.kind) {
+    case 'extractor':
+      return extractedItem(world, data, m) !== undefined && totalCount(m.buffer) < bal.bufferCapacity;
+    case 'crafter':
+      return crafterWantsWork(m, bal, data);
+    default:
+      return false;
+  }
+}
+
 /**
  * Avance la simulation d'un tick (mutation en place), ordre figé :
- * 0) cotation du marché si `tick` est un multiple de la période (F2.1) ;
+ * 0) cotation du marché si `tick` est un multiple de la période (F2.1), puis
+ * bilan électrique (F2.2 : demande, prélèvement sur les générateurs, satisfaction) ;
  * 1) production des machines dans l'ordre de `machines` (extraction, cycles
- * des machines à recette) ; 2) tapis (`stepBelts` : mouvement, transferts de
+ * des machines à recette ; une machine électrique ne travaille que si son
+ * crédit d'énergie le permet) ; 2) tapis (`stepBelts` : mouvement, transferts de
  * tête et entrées des machines à recette, sorties des machines) ;
  * 3) `tick += 1`.
  * Ne touche ni `revision`, ni `tiles`, ni `deposits`. Une machine dont la
@@ -114,6 +146,7 @@ function pushItem(m: MachineState, item: ItemId): void {
  */
 export function step(world: WorldState, data: Readonly<GameData>): void {
   stepMarket(world, data);
+  const q = stepPower(world, data, machineWantsWork);
   const machines = world.machines;
   for (let i = 0; i < machines.length; i += 1) {
     const m = machines[i];
@@ -122,6 +155,7 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
     if (def === undefined) continue;
     const bal = data.balance.machines[m.machine];
     if (bal === undefined) continue;
+    if (isElectric(bal) && (!machineWantsWork(world, data, m, def, bal) || !chargeAndRun(m, q))) continue;
     switch (def.kind) {
       case 'extractor': {
         const item = extractedItem(world, data, m);
@@ -146,7 +180,8 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
         break;
       case 'lab':
       case 'seller':
-        break; // nourris par les tapis (stepBelts)
+      case 'generator':
+        break; // nourris par les tapis (stepBelts) ; générateurs : stepPower
       default: {
         const unreachable: never = def.kind;
         void unreachable;

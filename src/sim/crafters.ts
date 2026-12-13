@@ -95,6 +95,29 @@ export function offerToCrafter(
   return true;
 }
 
+/**
+ * F2.2 — vrai si `stepCrafter` ferait avancer la machine ce tick : cycle en
+ * cours (pas bloqué sortie pleine), ou repos avec tous les intrants.
+ */
+export function crafterWantsWork(m: Readonly<MachineState>, bal: Readonly<MachineBalance>, data: Readonly<GameData>): boolean {
+  if (m.recipe === null) return false;
+  const r = findRecipeDef(data, m.recipe);
+  if (r === undefined) return false;
+  if (m.progress === 0) {
+    const ins = r.inputs;
+    for (let i = 0; i < ins.length; i += 1) {
+      const s = ins[i] as ItemStack;
+      if (stackCount(m.input, s.item) < s.count) return false;
+    }
+    return true;
+  }
+  if (m.progress < recipeTicks(r)) return true;
+  let need = 0;
+  const outs = r.outputs;
+  for (let i = 0; i < outs.length; i += 1) need += outs[i]?.count ?? 0;
+  return totalCount(m.buffer) + need <= bal.bufferCapacity;
+}
+
 /** Un tick d'une machine à recette (mutation en place). */
 export function stepCrafter(m: MachineState, bal: Readonly<MachineBalance>, data: Readonly<GameData>): void {
   if (m.recipe === null) return;

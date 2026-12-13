@@ -55,7 +55,7 @@ export interface RemoveTileCommand {
  *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
  *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine.
  * Une machine à recette (F1.3) se pose sur toute case vide, gisement ou non.
- * Idem pour un labo et un comptoir de vente (F2.1).
+ * Idem pour un labo, un comptoir de vente (F2.1) et un générateur (F2.2).
  * Si acceptée : tiles[i] = TILE_MACHINE, ajout en fin de `machines` de
  * { id: nextEntityId, machine, x, y, dir, progress: 0, buffer: [], input: [],
  * recipe: null },

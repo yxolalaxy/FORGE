@@ -79,6 +79,7 @@ function compatible(def: Readonly<MachineDef>, res: ResourceId): boolean {
     case 'crafter':
     case 'lab':
     case 'seller':
+    case 'generator':
       return false;
     default: {
       const unreachable: never = def.kind;

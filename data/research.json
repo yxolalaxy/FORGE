@@ -3,5 +3,7 @@
   { "id": "four", "name": "Four", "unlocks": ["four"] },
   { "id": "terre-cuite", "name": "Terre et feu", "unlocks": [] },
   { "id": "usine", "name": "Usine", "unlocks": ["usine"] },
-  { "id": "commerce", "name": "Commerce", "unlocks": ["comptoir"] }
+  { "id": "commerce", "name": "Commerce", "unlocks": ["comptoir"] },
+  { "id": "vapeur", "name": "Machine à vapeur", "unlocks": ["machine-a-vapeur"] },
+  { "id": "electricite", "name": "Électricité", "unlocks": ["extracteur-electrique", "scierie-electrique"] }
 ]

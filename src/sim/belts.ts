@@ -20,6 +20,7 @@ import type { BeltSegment, GameData, ItemId, MachineState, WorldState } from '..
 import { offerToCrafter } from './crafters';
 import { offerToLab } from './research';
 import { discoverItem, sellItem } from './market';
+import { offerToGenerator } from './energy';
 import { findMachineDef } from './data';
 
 const U = BELT_UNITS_PER_TILE;
@@ -282,10 +283,11 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   if (def === undefined) return false;
   if (def.kind === 'lab') return offerToLab(world, data, item); // aucun côté de sortie
   if (def.kind === 'seller') return sellItem(world, data, item); // F2.1 : vendu aussitôt
-  if (def.kind !== 'crafter') return false;
-  if (machineOutputTile(world, m) === head) return false; // tapis de sortie de la machine
+  if (def.kind !== 'crafter' && def.kind !== 'generator') return false;
   const bal = data.balance.machines[m.machine];
   if (bal === undefined) return false;
+  if (def.kind === 'generator') return offerToGenerator(m, item, bal, data); // F2.2 : aucun côté de sortie
+  if (machineOutputTile(world, m) === head) return false; // tapis de sortie de la machine
   return offerToCrafter(m, item, bal, data);
 }
 

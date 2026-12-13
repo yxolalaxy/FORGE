@@ -16,5 +16,19 @@
     "inputCapacity": 8
   },
   "labo": {},
-  "comptoir": {}
+  "comptoir": {},
+  "machine-a-vapeur": {
+    "outputKw": 60,
+    "inputCapacity": 5
+  },
+  "extracteur-electrique": {
+    "ratePerMin": 60,
+    "bufferCapacity": 10,
+    "powerKw": 15
+  },
+  "scierie-electrique": {
+    "bufferCapacity": 10,
+    "inputCapacity": 5,
+    "powerKw": 30
+  }
 }

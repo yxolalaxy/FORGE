@@ -31,6 +31,27 @@ import type { Direction } from './grid';
  *   (sinon la machine attend à D). Débit continu : 1 cycle tous les D ticks.
  * - `recipe` redevient null quand la machine est au repos, `input` vide.
  */
+/**
+ * Énergie (F2.2), réseau global. À chaque tick, avant la production :
+ * - demande D = Σ powerKw des machines électriques qui travailleraient ce tick
+ *   (extracteur au tampon non plein ; machine à recette en cycle, ou au repos
+ *   avec tous ses intrants, et pas bloquée sortie pleine) ;
+ * - production disponible P = Σ des générateurs : outputKw si leur réserve
+ *   (`progress`) ≥ outputKw ou s'ils ont un combustible en entrée, sinon leur
+ *   réserve ;
+ * - fourni S = min(D, P), prélevé sur les générateurs au prorata de leur
+ *   disponible (reste entier : un kW de plus aux premiers, ordre de
+ *   `machines`) ; un générateur dont la réserve ne suffit pas brûle le 1er
+ *   combustible de son entrée (réserve += énergie du combustible) ;
+ * - satisfaction q = D = 0 ? POWER_SCALE : ⌊S · POWER_SCALE / D⌋, la même pour
+ *   toutes les machines (indépendante de leur ordre) ;
+ * - chaque machine électrique qui veut travailler ajoute q à `charge` ; si
+ *   `charge` ≥ POWER_SCALE, elle fait un tick de travail et `charge` −=
+ *   POWER_SCALE, sinon elle attend : en sous-production, elle tourne à q / POWER_SCALE
+ *   de sa vitesse (arithmétique entière, déterministe).
+ */
+export const POWER_SCALE = 1024;
+
 export interface MachineState {
   /** Identifiant unique dans le monde (≥ 1, jamais réutilisé). */
   id: EntityId;
@@ -44,11 +65,17 @@ export interface MachineState {
   /**
    * Extracteur : accumulateur entier, 0 ≤ progress ≤ TICKS_PER_MINUTE.
    * Machine à recette : ticks écoulés du cycle en cours, 0 (repos) ≤ progress ≤ D.
+   * Générateur (F2.2) : réserve d'énergie du combustible entamé, kW·tick, ≥ 0.
    */
   progress: number;
   /**
-   * Tampon d'entrée (F1.3, machine à recette ; toujours [] pour un
-   * extracteur). Même forme canonique que `buffer`. Chaque pile ≤
+   * F2.2 — machine électrique : crédit de travail, 0 ≤ charge < POWER_SCALE
+   * (voir POWER_SCALE). Absent = 0 (machines non électriques, anciennes parties).
+   */
+  charge?: number;
+  /**
+   * Tampon d'entrée (F1.3, machine à recette ; F2.2, combustibles d'un
+   * générateur ; toujours [] sinon). Même forme canonique que `buffer`. Chaque pile ≤
    * `inputCapacity` (data/balance). Perdu si la machine est démolie.
    */
   input: ItemStack[];

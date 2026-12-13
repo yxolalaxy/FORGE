@@ -48,6 +48,7 @@ export function fixtureFiles(): GameDataFiles {
     research: [],
     researchBalance: {},
     marketBalance: clone(MARKET),
+    energyBalance: { fuels: {} },
   };
 }
 
@@ -104,6 +105,7 @@ export function fixtureData(
       belts: { ...BELTS, ...belts },
       research: {},
       market: clone(MARKET),
+      energy: { fuels: {} },
     },
     itemValues: { fer: 100, verre: 50 },
   };
@@ -138,6 +140,7 @@ export function handWorld(
     research: { done: 0, delivered: [] },
     gold: 0,
     market: { rng: 1, quotes: {} },
+    power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
   };
 }
 

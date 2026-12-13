@@ -6,7 +6,7 @@
  * Champs ajoutés après F1.5 (même SAVE_VERSION) : absents, ils prennent leur
  * valeur de partie neuve (`withDefaults`) ; présents, ils sont vérifiés.
  */
-import { SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
+import { POWER_SCALE, SAVE_VERSION, TILE_BELT, TILE_MACHINE } from '../core/types';
 import type { Camera, SaveFile, WorldState } from '../core/types';
 import { checkBelts, createMarket } from '../sim/index';
 
@@ -40,6 +40,7 @@ function isMachines(v: unknown, tiles: Record<number, number>, width: number, he
     if (!isObj(m) || !isInt(m.id, prevId + 1, nextId - 1) || !isStr(m.machine)) return false;
     if (!isInt(m.x, 0, width - 1) || !isInt(m.y, 0, height - 1) || !isInt(m.dir, 0, 3)) return false;
     if (!isInt(m.progress) || !isStacks(m.input) || !isStacks(m.buffer)) return false;
+    if (m.charge !== undefined && !isInt(m.charge, 0, POWER_SCALE - 1)) return false;
     if (m.recipe !== null && !isStr(m.recipe)) return false;
     const t = m.y * width + m.x;
     if (tiles[t] !== TILE_MACHINE || used.has(t)) return false;
@@ -64,7 +65,12 @@ const isMarketOrAbsent = (m: unknown): boolean =>
 function withDefaults(w: Obj): void {
   if (w.gold === undefined) w.gold = 0;
   if (w.market === undefined) w.market = createMarket(w.seed as number);
+  if (w.power === undefined) w.power = { capacityKw: 0, demandKw: 0, suppliedKw: 0 };
 }
+
+/** F2.2 : bilan électrique présent et bien formé, ou absent. */
+const isPowerOrAbsent = (p: unknown): boolean =>
+  p === undefined || (isObj(p) && isInt(p.capacityKw) && isInt(p.demandKw) && isInt(p.suppliedKw));
 
 function isWorld(w: unknown): w is WorldState {
   if (!isObj(w) || !isObj(w.grid)) return false;
@@ -91,6 +97,7 @@ function isWorld(w: unknown): w is WorldState {
   if (!isObj(w.research) || !isInt(w.research.done) || !isStacks(w.research.delivered)) return false;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (!isMarketOrAbsent(w.market)) return false;
+  if (!isPowerOrAbsent(w.power)) return false;
   withDefaults(w);
   // Formes vérifiées : la simulation peut contrôler la cohérence des tapis.
   return checkBelts(w as unknown as WorldState).length === 0;

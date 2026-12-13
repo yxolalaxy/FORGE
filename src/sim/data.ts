@@ -12,6 +12,7 @@ import type {
   BalanceDef,
   BeltBalance,
   DepositGenDef,
+  EnergyBalance,
   EraDef,
   GameData,
   GameDataFiles,
@@ -38,7 +39,7 @@ const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Familles de machine connues (doit couvrir MachineKind). */
-const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true, seller: true };
+const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true, lab: true, seller: true, generator: true };
 
 /** Durée maximale d'une recette, en secondes. */
 const MAX_RECIPE_S = 10;
@@ -226,6 +227,7 @@ function validateMachines(
         case 'crafter':
         case 'lab':
         case 'seller':
+        case 'generator':
           break;
         default: {
           const unreachable: never = kind;
@@ -348,7 +350,25 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       } else b.inputCapacity = e.inputCapacity;
       if (e.ratePerMin !== undefined) p.add(`${where} : ratePerMin réservé aux extracteurs`);
     }
-    if (kind === 'lab' || kind === 'seller') {
+    // F2.2 : machines électriques (extracteur, machine à recette) et générateurs.
+    if (kind === 'extractor' || kind === 'crafter') {
+      if (e.powerKw !== undefined) {
+        if (!isInt(e.powerKw) || e.powerKw < 1) p.add(`${where} : powerKw doit être un entier ≥ 1`);
+        else b.powerKw = e.powerKw;
+      }
+    } else if (e.powerKw !== undefined) p.add(`${where} : powerKw réservé aux extracteurs et machines à recette`);
+    if (kind !== 'generator' && e.outputKw !== undefined) p.add(`${where} : outputKw réservé aux générateurs`);
+    if (kind === 'generator') {
+      b.outputKw = 0;
+      b.inputCapacity = 0;
+      if (!isInt(e.outputKw) || e.outputKw < 1) p.add(`${where} : outputKw doit être un entier ≥ 1`);
+      else b.outputKw = e.outputKw;
+      if (!isInt(e.inputCapacity) || e.inputCapacity < 1) p.add(`${where} : inputCapacity doit être un entier ≥ 1`);
+      else b.inputCapacity = e.inputCapacity;
+      for (const key of Object.keys(e)) {
+        if (key !== 'outputKw' && key !== 'inputCapacity') p.add(`${where} : réglage « ${key} » inconnu pour un générateur`);
+      }
+    } else if (kind === 'lab' || kind === 'seller') {
       // Ni tampon ni débit : l'entrée doit être vide.
       if (Object.keys(e).length > 0) p.add(`${where} : un labo ou un comptoir n'a aucun réglage (attendu {})`);
     } else if (!isInt(e.bufferCapacity) || e.bufferCapacity < 1) {
@@ -529,6 +549,34 @@ function validateMarketBalance(p: Problems, raw: unknown, itemIds: Set<string>):
   return out;
 }
 
+/** Durée maximale de combustion d'un combustible, en secondes. */
+const MAX_BURN_S = 600;
+
+function validateEnergyBalance(p: Problems, raw: unknown, itemIds: Set<string>, machines: MachineDef[]): EnergyBalance {
+  const file = 'balance/energy.json';
+  const out: EnergyBalance = { fuels: {} };
+  if (!isRecord(raw) || !isRecord(raw.fuels)) {
+    p.add(`${file} : doit être un objet { fuels: { itemId: burnS } }`);
+    return out;
+  }
+  for (const [item, s] of Object.entries(raw.fuels)) {
+    if (!itemIds.has(item)) p.add(`${file} : combustible « ${item} » ne désigne aucun objet connu`);
+    if (
+      typeof s !== 'number' ||
+      !Number.isFinite(s) ||
+      s <= 0 ||
+      s > MAX_BURN_S ||
+      !Number.isInteger(Math.round(s * TICK_RATE * 1e6) / 1e6)
+    ) {
+      p.add(`${file} : « ${item} » : burnS doit être dans ]0, ${MAX_BURN_S}] et multiple de 1/${TICK_RATE} s`);
+    } else out.fuels[item] = s;
+  }
+  if (machines.some((m) => m.kind === 'generator') && Object.keys(out.fuels).length === 0) {
+    p.add(`${file} : aucun combustible alors qu'il existe un générateur`);
+  }
+  return out;
+}
+
 /** Valide le contenu brut des fichiers et renvoie un GameData indépendant (copies). */
 export function buildGameData(files: GameDataFiles): GameData {
   const p = new Problems();
@@ -549,6 +597,7 @@ export function buildGameData(files: GameDataFiles): GameData {
     belts: validateBeltBalance(p, files.beltBalance),
     research: validateResearchBalance(p, files.researchBalance, research, itemIds),
     market: validateMarketBalance(p, files.marketBalance, itemIds),
+    energy: validateEnergyBalance(p, files.energyBalance, itemIds, machines),
   };
   checkCrafterCapacities(p, recipes, balance.machines);
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);

@@ -70,6 +70,12 @@ describe('data — les vrais fichiers de data/', () => {
         expect(b?.bufferCapacity).toBe(0);
         continue;
       }
+      if (m.kind === 'generator') {
+        expect(b?.bufferCapacity).toBe(0);
+        expect(b?.outputKw).toBeGreaterThanOrEqual(1);
+        expect(b?.inputCapacity).toBeGreaterThanOrEqual(1);
+        continue;
+      }
       expect(b?.bufferCapacity).toBeGreaterThanOrEqual(1);
       if (m.kind === 'crafter') {
         expect(Number.isInteger(b?.inputCapacity)).toBe(true);

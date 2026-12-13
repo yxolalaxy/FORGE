@@ -45,5 +45,31 @@
     "era": "artisanat",
     "kind": "seller",
     "color": "#d4af37"
+  },
+  {
+    "id": "machine-a-vapeur",
+    "name": "Machine à vapeur",
+    "era": "artisanat",
+    "kind": "generator",
+    "color": "#5c6b73"
+  },
+  {
+    "id": "extracteur-electrique",
+    "name": "Extracteur électrique",
+    "era": "artisanat",
+    "kind": "extractor",
+    "extracts": [
+      "foret",
+      "roche",
+      "glaisiere"
+    ],
+    "color": "#4fb3d9"
+  },
+  {
+    "id": "scierie-electrique",
+    "name": "Scierie électrique",
+    "era": "artisanat",
+    "kind": "crafter",
+    "color": "#3c8d7a"
   }
 ]

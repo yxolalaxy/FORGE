@@ -90,10 +90,12 @@ describe('save — compatibilité des anciennes parties (F2)', () => {
     const old = JSON.parse(encodeSave(w, CAMERA));
     delete old.world.gold;
     delete old.world.market;
+    delete old.world.power;
     const save = decodeSave(JSON.stringify(old));
     expect(save).not.toBeNull();
     expect(save!.world.gold).toBe(0);
     expect(save!.world.market).toEqual(createMarket(w.seed));
+    expect(save!.world.power).toEqual({ capacityKw: 0, demandKw: 0, suppliedKw: 0 });
     // Puis elle évolue comme une partie neuve aux mêmes valeurs.
     w.gold = 0;
     w.market = createMarket(w.seed);
@@ -102,7 +104,7 @@ describe('save — compatibilité des anciennes parties (F2)', () => {
     expect(save!.world).toEqual(w);
   });
 
-  it('refuse un marché ou un solde mal formés', () => {
+  it('refuse un marché, un solde ou un bilan électrique mal formés', () => {
     const good = JSON.parse(encodeSave(busyWorld(fixtureData()), CAMERA));
     const broken = (change: (s: typeof good) => void): string => {
       const s = clone(good);
@@ -114,6 +116,8 @@ describe('save — compatibilité des anciennes parties (F2)', () => {
       broken((s) => (s.world.gold = 1.5)),
       broken((s) => (s.world.market = { rng: 1 })),
       broken((s) => (s.world.market.quotes.fer = { trend: 1000, saturation: 0, price: 0, history: [] })),
+      broken((s) => (s.world.power = { capacityKw: 1 })),
+      broken((s) => (s.world.machines[0].charge = 5000)),
     ]) {
       expect(decodeSave(text)).toBeNull();
     }

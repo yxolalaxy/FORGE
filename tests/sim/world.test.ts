@@ -30,6 +30,7 @@ describe('sim/world — monde minimal', () => {
       research: { done: 0, delivered: [] },
       gold: 0,
       market: createMarket(1),
+      power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
     });
   });
 
@@ -50,6 +51,7 @@ describe('sim/world — monde minimal', () => {
       research: { done: 0, delivered: [] },
       gold: 0,
       market: createMarket(1),
+      power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
     });
     expect(w.deposits).toHaveLength(32);
   });

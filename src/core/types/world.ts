@@ -58,6 +58,16 @@ export interface MarketState {
   quotes: Record<ItemId, ItemQuote>;
 }
 
+/** Bilan électrique du dernier tick (F2.2), en kW. Écrit par `step`, lu par l'interface. */
+export interface PowerState {
+  /** Production disponible P (voir POWER_SCALE, src/core/types/machines.ts). */
+  capacityKw: number;
+  /** Demande D des machines électriques qui travailleraient. */
+  demandKw: number;
+  /** Puissance fournie S = min(D, P). */
+  suppliedKw: number;
+}
+
 export interface WorldState {
   /** Nombre de ticks écoulés depuis la création de la partie. */
   tick: number;
@@ -118,6 +128,8 @@ export interface WorldState {
   gold: number;
   /** Marché (F2.1). Absent d'une sauvegarde F1.5 : marché neuf dérivé de `seed`. */
   market: MarketState;
+  /** Bilan électrique (F2.2). Absent d'une sauvegarde plus ancienne : tout à 0. */
+  power: PowerState;
   /**
    * Terrain généré à la demande depuis `seed` (gisements + décor naturel).
    * Absent : `deposits` fait foi et il n'y a pas de décor.

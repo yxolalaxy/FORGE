@@ -13,6 +13,7 @@ import beltBalance from '../../data/balance/belts.json';
 import research from '../../data/research.json';
 import researchBalance from '../../data/balance/research.json';
 import marketBalance from '../../data/balance/market.json';
+import energyBalance from '../../data/balance/energy.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -29,5 +30,6 @@ export function realFiles(): GameDataFiles {
     research,
     researchBalance,
     marketBalance,
+    energyBalance,
   }) as GameDataFiles;
 }

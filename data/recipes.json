@@ -66,5 +66,22 @@
       }
     ],
     "durationS": 4
+  },
+  {
+    "id": "planches-electriques",
+    "machine": "scierie-electrique",
+    "inputs": [
+      {
+        "item": "bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "planche",
+        "count": 2
+      }
+    ],
+    "durationS": 1
   }
 ]
