@@ -17,7 +17,7 @@ import type {
 } from '../core/types';
 import { rebuildBelts } from './belts';
 import { findMachineDef } from './data';
-import { upgradeMachine } from './economy';
+import { claimStartingGold, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch } from './research';
 import { depositAt, natureAt } from './terrain';
 
@@ -68,18 +68,23 @@ export function validatePlaceMachine(
       if (k === DEPOSIT_NONE) return 'noDeposit';
       const res = world.depositResources[k - 1];
       if (res === undefined || !(def.extracts ?? []).includes(res)) return 'wrongDeposit';
-      return i;
+      return affordable(world, data, def.id, i);
     }
     case 'crafter':
     case 'lab':
     case 'seller':
     case 'generator':
-      return i;
+      return affordable(world, data, def.id, i);
     default: {
       const unreachable: never = def.kind;
       return unreachable;
     }
   }
+}
+
+/** Refus faute d'or, vérifié après tous les autres. */
+function affordable(world: Readonly<WorldState>, data: Readonly<GameData>, machine: string, i: number): number | CommandRejectReason {
+  return machinePrice(world, data, machine) > world.gold ? 'notEnoughGold' : i;
 }
 
 /**
@@ -142,6 +147,7 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         for (let j = 0; j < ms.length; j += 1) {
           const m = ms[j];
           if (m !== undefined && m.x === cmd.x && m.y === cmd.y) {
+            world.gold += refundOf(m);
             ms.splice(j, 1);
             break;
           }
@@ -157,6 +163,8 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
     case 'placeMachine': {
       const i = validatePlaceMachine(world, cmd, data);
       if (typeof i === 'string') return reject(i);
+      const price = machinePrice(world, data, cmd.machine);
+      world.gold -= price;
       world.tiles[i] = TILE_MACHINE;
       world.machines.push({
         id: world.nextEntityId,
@@ -168,6 +176,7 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         buffer: [],
         input: [],
         recipe: null,
+        ...(price > 0 ? { paid: price } : {}),
       });
       world.nextEntityId += 1;
       world.revision += 1;
@@ -196,6 +205,10 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
       const i = tileIndex(world, cmd.x, cmd.y);
       if (typeof i === 'string') return reject(i);
       const reason = upgradeMachine(world, data, cmd.x, cmd.y);
+      return reason === null ? OK : reject(reason);
+    }
+    case 'claimStartingGold': {
+      const reason = claimStartingGold(world, data);
       return reason === null ? OK : reject(reason);
     }
     case 'selectResearch': {

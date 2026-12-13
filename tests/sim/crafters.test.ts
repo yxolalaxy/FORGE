@@ -272,6 +272,7 @@ describe('sim — chaîne extracteur → tapis → machine → tapis', () => {
     const w = handWorld({ width: 12, height: 3 }, [{ x: 0, y: 1, k: 1 }]);
     w.depositResources = ['foret'];
     w.research.done = d.research.map((r) => r.id); // scierie débloquée
+    w.gold = 1_000_000;
     expect(applyCommand(w, { type: 'placeMachine', machine: 'extracteur', x: 0, y: 1, dir: 1 }, d)).toEqual({ ok: true });
     placeLine(w, lineCells(1, 1, 1, 3), d);
     placeCrafter(w, d, 4, 1, 1, 'scierie');

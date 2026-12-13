@@ -54,6 +54,8 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Pas d’amélioration possible';
     case 'notEnoughGold':
       return 'Pas assez d’or';
+    case 'alreadyGranted':
+      return 'Capital déjà reçu';
     case 'adminDisabled':
       return 'Réservé au mode admin';
     case 'invalidAmount':

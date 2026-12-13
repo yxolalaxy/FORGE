@@ -42,6 +42,8 @@ export interface CreateWorldOptions {
   natural?: boolean;
   /** Monde du mode admin : accepte les commandes `admin…`. */
   admin?: boolean;
+  /** Solde initial à la place du capital des données (bancs d'essai). */
+  gold?: number;
 }
 
 /**
@@ -55,6 +57,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
   const { width, height } = size;
   const seed = (options.seed ?? DEFAULT_WORLD_SEED) >>> 0;
   const admin = options.admin ? { admin: { unlimitedPower: false } } : {};
+  const gold = options.gold ?? data.balance.economy.startingGold;
   if (options.natural) {
     return {
       ...admin,
@@ -70,7 +73,8 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
       beltDirs: {},
       belts: [],
       research: { done: [], active: null, progress: {} },
-      gold: 0,
+      gold,
+      grantedStartingGold: true,
       market: createMarket(seed),
       power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
       natural: true,
@@ -92,7 +96,8 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     beltDirs: new Array<number>(width * height).fill(0),
     belts: [],
     research: { done: [], active: null, progress: {} },
-    gold: 0,
+    gold,
+    grantedStartingGold: true,
     market: createMarket(seed),
     power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
   };

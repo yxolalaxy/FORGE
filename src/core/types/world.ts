@@ -148,6 +148,11 @@ export interface WorldState {
   natural?: boolean;
   /** Décor retiré par le joueur (index de case → 1). */
   cleared?: CellMap;
+  /**
+   * Vrai une fois le capital de départ reçu (partie neuve, ou commande
+   * `claimStartingGold`). Absent : partie d'avant l'or payant.
+   */
+  grantedStartingGold?: boolean;
   /** Mode admin ; absent d'une partie normale. */
   admin?: AdminState;
 }

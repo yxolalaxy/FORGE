@@ -15,6 +15,7 @@ import research from '../../data/research.json';
 import researchBalance from '../../data/balance/research.json';
 import marketBalance from '../../data/balance/market.json';
 import energyBalance from '../../data/balance/energy.json';
+import economy from '../../data/balance/economy.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -33,5 +34,6 @@ export function realFiles(): GameDataFiles {
     researchBalance,
     marketBalance,
     energyBalance,
+    economy,
   }) as GameDataFiles;
 }

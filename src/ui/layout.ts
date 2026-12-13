@@ -7,7 +7,7 @@
 export const TOUCH_TARGET_PX = 48;
 
 /** Hauteur d'un bouton d'outil : image au-dessus du libellé (px CSS). */
-export const TOOL_BUTTON_HEIGHT_PX = 72;
+export const TOOL_BUTTON_HEIGHT_PX = 84;
 
 /** Marge intérieure verticale de la barre d'outils (px CSS). */
 export const TOOLBAR_PADDING_PX = 8;

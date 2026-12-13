@@ -140,6 +140,8 @@ export interface EraDef {
 
 /** Valeurs d'équilibrage d'une machine. */
 export interface MachineBalance {
+  /** Prix de pose en or, entier ≥ 0. Absent : gratuit. */
+  cost?: number;
   /**
    * Extracteur (obligatoire, interdit sinon) : débit en objets/minute, entier
    * 1 ≤ ratePerMin ≤ TICKS_PER_MINUTE (au plus 1 objet par tick).
@@ -297,6 +299,12 @@ export interface EnergyBalance {
   fuels: Record<ItemId, number>;
 }
 
+/** data/balance/economy.json : or. */
+export interface EconomyBalance {
+  /** Capital d'une partie neuve, reçu aussi une fois par les parties d'avant l'or payant (entier ≥ 0). */
+  startingGold: number;
+}
+
 /** Équilibrage regroupé. */
 export interface BalanceDef {
   machines: MachineBalanceTable;
@@ -309,6 +317,7 @@ export interface BalanceDef {
   market: MarketBalance;
   /** F2.2 */
   energy: EnergyBalance;
+  economy: EconomyBalance;
 }
 
 /**
@@ -360,4 +369,6 @@ export interface GameDataFiles {
   marketBalance: unknown;
   /** data/balance/energy.json (F2.2) */
   energyBalance: unknown;
+  /** data/balance/economy.json */
+  economy: unknown;
 }

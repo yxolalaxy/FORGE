@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BuildTool, Direction, GameData } from '../../src/core/types';
 import { TOUCH_TARGET_PX } from '../../src/ui/layout';
+import { formatGold } from '../../src/ui/market';
 import { DEFAULT_TOOL_DIRECTION, initToolbar, rotateDirection } from '../../src/ui/toolbar';
 import { DATA, fixtureData, MACHINE } from '../fixtures/gameData';
 import { FakeElement, fakeDocument } from './fakeDom';
@@ -156,5 +157,23 @@ describe('ui/toolbar — initToolbar (doublure DOM)', () => {
     h.destroy();
     expect(host.children).toHaveLength(0);
     for (const b of buttons) expect(b.listenerCount()).toBe(0);
+  });
+});
+
+describe('ui/toolbar — prix', () => {
+  beforeEach(() => vi.stubGlobal('document', fakeDocument));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('affiche le prix, « gratuit » à 0, et le signale quand le solde ne suffit pas', () => {
+    const host = new FakeElement('div');
+    const bar = initToolbar(host as unknown as HTMLElement, DATA, () => {});
+    const button = host.all().find((e) => /^Foreuse/.test(e.textContent))!;
+    bar.setPrices({ [MACHINE]: 1500 }, 2000);
+    expect(button.textContent).toBe('Foreuse\n' + formatGold(1500));
+    const color = button.style.color;
+    bar.setPrices({ [MACHINE]: 1500 }, 10);
+    expect(button.style.color).not.toBe(color);
+    bar.setPrices({ [MACHINE]: 0 }, 0);
+    expect(button.textContent).toBe('Foreuse\ngratuit');
   });
 });

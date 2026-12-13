@@ -31,7 +31,7 @@ export interface PlaceTileCommand {
 
 /**
  * Démolit ce qui occupe la case (x, y) : tuile TILE_BLOCK, machine (retirée de
- * `machines`, tampon perdu) ou tapis (F1.2 : beltDirs[i] = 0, les objets
+ * `machines`, tampon perdu, moitié de `paid` remboursée) ou tapis (F1.2 : beltDirs[i] = 0, les objets
  * situés sur CETTE case sont perdus, les autres restent sur les segments
  * recalculés). La case redevient TILE_EMPTY ; le gisement éventuel reste.
  * Démolir une machine ou un tapis recalcule `belts`.
@@ -53,7 +53,11 @@ export interface RemoveTileCommand {
  *   4. 'outOfBounds'      : hors grille ;
  *   5. 'occupied'         : case non vide ;
  *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
- *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine.
+ *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine ;
+ *   8. 'notEnoughGold'    : prix (data/balance) supérieur au solde. Exception :
+ *      un extracteur sans énergie est offert quand le solde ne suffit pas et
+ *      qu'aucun extracteur sans énergie de niveau 1 n'est posé (pas de blocage).
+ * Le prix payé est débité et mémorisé dans `MachineState.paid`.
  * Une machine à recette (F1.3) se pose sur toute case vide, gisement ou non.
  * Idem pour un labo, un comptoir de vente (F2.1) et un générateur (F2.2).
  * Si acceptée : tiles[i] = TILE_MACHINE, ajout en fin de `machines` de
@@ -90,6 +94,14 @@ export interface PlaceMachineCommand {
 export interface PlaceBeltsCommand {
   type: 'placeBelts';
   cells: BeltCell[];
+}
+
+/**
+ * Verse une seule fois le capital de départ à une partie créée avant que les
+ * machines se paient. Refus : 'alreadyGranted'.
+ */
+export interface ClaimStartingGoldCommand {
+  type: 'claimStartingGold';
 }
 
 /**
@@ -146,6 +158,7 @@ export type Command =
   | PlaceMachineCommand
   | PlaceBeltsCommand
   | UpgradeMachineCommand
+  | ClaimStartingGoldCommand
   | SelectResearchCommand
   | AdminAddGoldCommand
   | AdminUnlockResearchCommand
@@ -174,6 +187,7 @@ export type CommandRejectReason =
   // F2.3
   | 'noUpgrade'
   | 'notEnoughGold'
+  | 'alreadyGranted'
   // Mode admin
   | 'adminDisabled'
   | 'invalidAmount';

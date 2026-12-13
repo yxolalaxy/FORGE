@@ -1,6 +1,6 @@
 /**
- * FORGE — or dépensé : niveaux des machines (F2.3). Toutes les valeurs viennent
- * de data/balance.
+ * FORGE — or dépensé : prix et remboursement des machines, capital de départ,
+ * niveaux (F2.3). Toutes les valeurs viennent de data/balance.
  *
  * - N'importe que `../core/types` et `./x`.
  */
@@ -8,6 +8,7 @@ import type {
   CommandRejectReason,
   GameData,
   MachineBalance,
+  MachineId,
   MachineLevel,
   MachineState,
   WorldState,
@@ -49,6 +50,44 @@ export function machineAt(world: Readonly<WorldState>, x: number, y: number): Ma
     if (m !== undefined && m.x === x && m.y === y) return m;
   }
   return undefined;
+}
+
+/** Vrai si un extracteur qui produit sans énergie est déjà posé. */
+function hasFreeRunningExtractor(world: Readonly<WorldState>, data: Readonly<GameData>): boolean {
+  const ms = world.machines;
+  for (let i = 0; i < ms.length; i += 1) {
+    const m = ms[i] as MachineState;
+    const bal = data.balance.machines[m.machine];
+    if (bal?.ratePerMin === undefined) continue;
+    if (powerOf(bal, levelOf(m)) === 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Prix demandé pour poser `machine` maintenant : celui des données, sauf
+ * l'extracteur de secours (voir `PlaceMachineCommand`).
+ */
+export function machinePrice(world: Readonly<WorldState>, data: Readonly<GameData>, machine: MachineId): number {
+  const bal = data.balance.machines[machine];
+  const cost = bal?.cost ?? 0;
+  if (bal === undefined || cost <= world.gold) return cost;
+  const rescue = bal.ratePerMin !== undefined && (bal.powerKw ?? 0) === 0 && !hasFreeRunningExtractor(world, data);
+  return rescue ? 0 : cost;
+}
+
+/** Or rendu à la démolition : la moitié de ce qui a été payé. */
+export function refundOf(m: Readonly<MachineState>): number {
+  return Math.floor((m.paid ?? 0) / 2);
+}
+
+/** Verse le capital de départ une seule fois (mutation) ; renvoie la raison du refus, ou null. */
+export function claimStartingGold(world: WorldState, data: Readonly<GameData>): CommandRejectReason | null {
+  if (world.grantedStartingGold) return 'alreadyGranted';
+  world.gold += data.balance.economy.startingGold;
+  world.grantedStartingGold = true;
+  world.revision += 1;
+  return null;
 }
 
 /** Améliore la machine en (x, y) (mutation) ; renvoie la raison du refus, ou null. */

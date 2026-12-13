@@ -231,6 +231,7 @@ describe('energy — simulation (F2.2)', () => {
     const d = buildGameData(realFiles());
     const w = createWorld(d, { size: { width: 16, height: 16 } });
     w.research.done = d.research.map((r) => r.id);
+    w.gold = 1_000_000;
     const g = place(w, d, 'machine-a-vapeur', 1, 1);
     g.progress = 1_000_000;
     const e = place(w, d, 'scierie-electrique', 5, 5);

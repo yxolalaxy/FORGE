@@ -29,6 +29,7 @@ describe('sim/world — monde minimal', () => {
       belts: [],
       research: { done: [], active: null, progress: {} },
       gold: 0,
+      grantedStartingGold: true,
       market: createMarket(1),
       power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
     });
@@ -50,6 +51,7 @@ describe('sim/world — monde minimal', () => {
       belts: [],
       research: { done: [], active: null, progress: {} },
       gold: 0,
+      grantedStartingGold: true,
       market: createMarket(1),
       power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
     });

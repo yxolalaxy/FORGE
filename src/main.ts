@@ -15,6 +15,7 @@ import research from '../data/research.json';
 import researchBalance from '../data/balance/research.json';
 import marketBalance from '../data/balance/market.json';
 import energyBalance from '../data/balance/energy.json';
+import economy from '../data/balance/economy.json';
 import spriteLooks from '../data/sprites.json';
 import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, TICK_MS, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult } from './core/types';
@@ -26,6 +27,7 @@ import {
   benchExtractorCommands,
   benchPlaceCommands,
   buildGameData,
+  machinePrice,
   createSimRunner,
   createTerrain,
   createWorld,
@@ -79,7 +81,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance });
+  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const bench = readIntParam(params, 'bench', 1, 0);
   const benchx = readIntParam(params, 'benchx', 1, 0);
@@ -94,7 +96,7 @@ async function main(): Promise<void> {
   const store = benching ? null : openIndexedDbStore();
   const loaded = store ? await loadGame(store, saveKey) : null;
   const saved = loaded?.status === 'loaded' ? loaded.save : null;
-  const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin });
+  const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin, ...(benching ? { gold: Number.MAX_SAFE_INTEGER } : {}) });
   const terrain = createTerrain(world, data);
 
   const renderer = await initRenderer(host, world, data, terrain, spriteLooks);
@@ -142,6 +144,12 @@ async function main(): Promise<void> {
     ? initAdminPanel(host, world, (cmd) => runner.enqueue(cmd), (speed) => runner.setSpeed(speed))
     : null;
 
+  // Partie d'avant l'or payant : capital de départ, une seule fois.
+  if (saved && !world.grantedStartingGold) {
+    runner.enqueue({ type: 'claimStartingGold' });
+    feedback.showMessage(`Les machines se paient désormais : +${data.balance.economy.startingGold} or de capital.`);
+  }
+
   if (bench > 0) {
     for (const cmd of benchPlaceCommands(world.grid, bench)) runner.enqueue(cmd);
   }
@@ -185,6 +193,16 @@ async function main(): Promise<void> {
     });
   }
 
+  // Prix de la barre d'outils : recalculés seulement quand l'or ou le monde change.
+  let pricedGold = -1;
+  let pricedRevision = -1;
+  const updatePrices = (): void => {
+    if (world.gold === pricedGold && world.revision === pricedRevision) return;
+    pricedGold = world.gold;
+    pricedRevision = world.revision;
+    toolbar.setPrices(Object.fromEntries(data.machines.map((d) => [d.id, machinePrice(world, data, d.id)])), world.gold);
+  };
+
   let last = performance.now();
   const frame = (now: number): void => {
     runner.advance(Math.max(0, now - last));
@@ -194,6 +212,7 @@ async function main(): Promise<void> {
     market.update();
     energy.update();
     machinePanel.update();
+    updatePrices();
     adminPanel?.update();
     requestAnimationFrame(frame);
   };

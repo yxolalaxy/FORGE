@@ -49,6 +49,7 @@ export function fixtureFiles(): GameDataFiles {
     researchBalance: {},
     marketBalance: clone(MARKET),
     energyBalance: { fuels: {} },
+    economy: { startingGold: 0 },
   };
 }
 
@@ -106,6 +107,7 @@ export function fixtureData(
       research: {},
       market: clone(MARKET),
       energy: { fuels: {} },
+      economy: { startingGold: 0 },
     },
     itemValues: { fer: 100, verre: 50 },
   };

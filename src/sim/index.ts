@@ -10,6 +10,6 @@ export { benchPlaceCommands, benchExtractorCommands, benchBeltCommands, BENCH_BE
 export { createRng } from './rng';
 export { createTerrain, depositAt, natureAt } from './terrain';
 export { findResearch, isLevelLocked, isMachineLocked, offerToLab, selectResearch } from './research';
-export { levelOf, speedOf, powerOf, nextLevel, upgradeMachine } from './economy';
+export { levelOf, speedOf, powerOf, nextLevel, upgradeMachine, machinePrice, refundOf } from './economy';
 export { createMarket, computeItemValues, quotePrice, quoteTicks, sellItem, discoverItem, stepMarket } from './market';
 export { isElectric, fuelEnergy, generatorAvailable, offerToGenerator, stepPower } from './energy';

@@ -138,6 +138,7 @@ describe('sim — arbre des compétences', () => {
 
   it('refuse une machine verrouillée, puis l’accepte une fois la recherche faite', () => {
     const w = handWorld();
+    w.gold = 1_000_000;
     const cmd = { type: 'placeMachine', machine: 'scierie', x: 1, y: 1, dir: 1 } as const;
     expect(applyCommand(w, cmd, REAL)).toEqual({ ok: false, reason: 'locked' });
     expect(w.revision).toBe(0);
@@ -150,6 +151,7 @@ describe('sim — arbre des compétences', () => {
   it('forêt → tapis → labo : 20 bois débloquent la scierie, le surplus reste sur le tapis', () => {
     const w = handWorld({ width: 8, height: 3 }, [{ x: 0, y: 1, k: 1 }]);
     w.depositResources = ['foret'];
+    w.gold = 1_000_000;
     expect(select(w, 'scierie').ok).toBe(true);
     expect(applyCommand(w, { type: 'placeMachine', machine: 'extracteur', x: 0, y: 1, dir: 1 }, REAL).ok).toBe(true);
     expect(applyCommand(w, { type: 'placeBelts', cells: lineCells(1, 1, 1, 3) }, REAL).ok).toBe(true);

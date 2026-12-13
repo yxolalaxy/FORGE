@@ -110,7 +110,7 @@ describe('sim/bench — benchPlaceCommands', () => {
 
 describe('sim/bench — benchExtractorCommands', () => {
   it('vraies données : toutes acceptées, sur gisements, dir = est, ligne par ligne', () => {
-    const w = create(REAL, { seed: 1 });
+    const w = create(REAL, { seed: 1, gold: 1_000_000 });
     const cmds = benchExtractorCommands(w, REAL, 300);
     const available = w.deposits.filter((d) => d !== DEPOSIT_NONE).length;
     expect(cmds).toHaveLength(Math.min(300, available));
@@ -208,7 +208,7 @@ describe('sim/bench — benchBeltCommands (?benchb=N)', () => {
   });
 
   it(`après BENCH_BELT_PREWARM_TICKS (${BENCH_BELT_PREWARM_TICKS}) via le runner : ≥ 4 000 objets, checkBelts vide`, () => {
-    const w = create(REAL);
+    const w = create(REAL, { gold: 1_000_000 });
     const runner = createSimRunner(w, REAL);
     for (const c of benchBeltCommands(w, REAL, 16)) runner.enqueue(c);
     for (let i = 0; i < BENCH_BELT_PREWARM_TICKS + 1; i++) runner.advance(TICK_MS);

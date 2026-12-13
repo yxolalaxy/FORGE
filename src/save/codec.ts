@@ -124,6 +124,7 @@ function isWorld(w: unknown): w is WorldState {
   if (!isArrayOf(w.belts, isSegment)) return false;
   if (!isResearch(w.research)) return false;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
+  if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;
   if (!isPowerOrAbsent(w.power)) return false;
   if (w.admin !== undefined && !(isObj(w.admin) && typeof w.admin.unlimitedPower === 'boolean')) return false;

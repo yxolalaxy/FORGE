@@ -39,6 +39,8 @@ export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameDat
   if (def?.kind === 'extractor' || def?.kind === 'crafter') {
     lines.push(power > 0 ? `Énergie : ${power} kW` : 'Sans énergie');
   }
+  const refund = Math.floor((m.paid ?? 0) / 2);
+  lines.push(`Démolir rend ${formatGold(refund)}`);
   if (next === undefined) return { text: lines.join('\n'), upgrade: null, ready: false };
   const locked = data.research.some((r) => r.unlocksLevel === level + 1 && !world.research.done.includes(r.id));
   const gain = `×${next.speed}, ${next.powerKw} kW`;

@@ -13,11 +13,14 @@ import {
   TOUCH_TARGET_PX,
   Z_TOOLBAR,
 } from './layout';
+import { formatGold } from './market';
 
 export interface ToolbarHandle {
   getTool(): BuildTool;
   /** Machines verrouillées (F1.4) : bouton grisé, un appui ne les choisit pas. */
   setLocked(ids: readonly MachineId[]): void;
+  /** Prix affiché sous chaque machine (0 : gratuit) ; en rouge si le solde `gold` ne suffit pas. */
+  setPrices(prices: Readonly<Record<MachineId, number>>, gold: number): void;
   destroy(): void;
 }
 
@@ -62,8 +65,9 @@ const COLOR_BUTTON = '#f3e3c3';
 const COLOR_BUTTON_ACTIVE = '#ffc54d';
 const COLOR_TEXT = '#3d2a14';
 const COLOR_TEXT_ACTIVE = '#2b1c0a';
+const COLOR_TOO_EXPENSIVE = '#a01818';
 /** Hauteur réservée à l'image dans un bouton (px CSS). */
-const ICON_HEIGHT_PX = 44;
+const ICON_HEIGHT_PX = 40;
 
 export function initToolbar(
   host: HTMLElement,
@@ -132,7 +136,7 @@ export function initToolbar(
       color: COLOR_TEXT,
       backgroundColor: COLOR_BUTTON,
       touchAction: 'manipulation',
-      whiteSpace: 'normal',
+      whiteSpace: 'pre-line',
       overflowWrap: 'normal',
       textAlign: 'center',
       cursor: 'pointer',
@@ -154,6 +158,8 @@ export function initToolbar(
   const beltButton = makeButton('Tapis', () => select({ kind: 'belt', dir }), 'belt');
 
   let locked: ReadonlySet<MachineId> = new Set();
+  let prices: Readonly<Record<MachineId, number>> = {};
+  let balance = 0;
   const machineButtons: Array<{ id: MachineId; name: string; oriented: boolean; button: HTMLButtonElement }> = [];
   for (const def of data.machines) {
     const id = def.id;
@@ -195,7 +201,10 @@ export function initToolbar(
       setPressed(m.button, active);
       const isLocked = locked.has(m.id);
       const name = isLocked ? `${m.name} 🔒` : m.name;
-      m.button.textContent = active && m.oriented ? `${name} ${DIRECTION_ARROWS[dir]}` : name;
+      const price = prices[m.id];
+      const tag = price === undefined ? '' : `\n${price === 0 ? 'gratuit' : formatGold(price)}`;
+      m.button.textContent = `${active && m.oriented ? `${name} ${DIRECTION_ARROWS[dir]}` : name}${tag}`;
+      if (price !== undefined && price > balance) m.button.style.color = COLOR_TOO_EXPENSIVE;
       m.button.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
       m.button.style.opacity = isLocked ? '0.55' : '1';
     }
@@ -216,6 +225,11 @@ export function initToolbar(
     getTool: () => ({ ...tool }),
     setLocked: (ids) => {
       locked = new Set(ids);
+      refresh();
+    },
+    setPrices: (next, gold) => {
+      prices = next;
+      balance = gold;
       refresh();
     },
     destroy: () => {

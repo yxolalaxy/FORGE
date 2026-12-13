@@ -12,6 +12,7 @@ import type {
   BalanceDef,
   BeltBalance,
   DepositGenDef,
+  EconomyBalance,
   EnergyBalance,
   EraDef,
   GameData,
@@ -360,6 +361,10 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       } else b.inputCapacity = e.inputCapacity;
       if (e.ratePerMin !== undefined) p.add(`${where} : ratePerMin réservé aux extracteurs`);
     }
+    if (e.cost !== undefined) {
+      if (!isInt(e.cost) || e.cost < 0) p.add(`${where} : cost doit être un entier ≥ 0`);
+      else b.cost = e.cost;
+    }
     // F2.2 : machines électriques (extracteur, machine à recette) et générateurs.
     if (kind === 'extractor' || kind === 'crafter') {
       if (e.powerKw !== undefined) {
@@ -380,11 +385,11 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       if (!isInt(e.inputCapacity) || e.inputCapacity < 1) p.add(`${where} : inputCapacity doit être un entier ≥ 1`);
       else b.inputCapacity = e.inputCapacity;
       for (const key of Object.keys(e)) {
-        if (key !== 'outputKw' && key !== 'inputCapacity') p.add(`${where} : réglage « ${key} » inconnu pour un générateur`);
+        if (key !== 'outputKw' && key !== 'inputCapacity' && key !== 'cost') p.add(`${where} : réglage « ${key} » inconnu pour un générateur`);
       }
     } else if (kind === 'lab' || kind === 'seller') {
-      // Ni tampon ni débit : l'entrée doit être vide.
-      if (Object.keys(e).length > 0) p.add(`${where} : un labo ou un comptoir n'a aucun réglage (attendu {})`);
+      // Ni tampon ni débit : seul le prix est réglable.
+      if (Object.keys(e).some((key) => key !== 'cost')) p.add(`${where} : un labo ou un comptoir n'a aucun réglage hors cost`);
     } else if (!isInt(e.bufferCapacity) || e.bufferCapacity < 1) {
       p.add(`${where} : bufferCapacity doit être un entier ≥ 1`);
     } else b.bufferCapacity = e.bufferCapacity;
@@ -663,6 +668,18 @@ function validateEnergyBalance(p: Problems, raw: unknown, itemIds: Set<string>, 
   return out;
 }
 
+function validateEconomy(p: Problems, raw: unknown): EconomyBalance {
+  const file = 'balance/economy.json';
+  const out: EconomyBalance = { startingGold: 0 };
+  if (!isRecord(raw)) {
+    p.add(`${file} : doit être un objet { startingGold }`);
+    return out;
+  }
+  if (!isInt(raw.startingGold) || raw.startingGold < 0) p.add(`${file} : startingGold doit être un entier ≥ 0`);
+  else out.startingGold = raw.startingGold;
+  return out;
+}
+
 /** Valide le contenu brut des fichiers et renvoie un GameData indépendant (copies). */
 export function buildGameData(files: GameDataFiles): GameData {
   const p = new Problems();
@@ -685,6 +702,7 @@ export function buildGameData(files: GameDataFiles): GameData {
     research: validateResearchBalance(p, files.researchBalance, research, itemIds),
     market: validateMarketBalance(p, files.marketBalance, itemIds),
     energy: validateEnergyBalance(p, files.energyBalance, itemIds, machines),
+    economy: validateEconomy(p, files.economy),
   };
   checkCrafterCapacities(p, recipes, balance.machines);
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);

@@ -16,7 +16,7 @@ const COMMANDS: Command[] = [
 
 /** Monde admin avec une scierie électrique approvisionnée et un générateur vide. */
 function powered(): WorldState {
-  const w: WorldState = createWorld(REAL, { size, admin: true });
+  const w: WorldState = createWorld(REAL, { size, admin: true, gold: 1_000_000 });
   applyCommand(w, { type: 'adminUnlockResearch' }, REAL);
   for (const [machine, x] of [['machine-a-vapeur', 1], ['scierie-electrique', 5]] as const) {
     expect(applyCommand(w, { type: 'placeMachine', machine, x, y: 1, dir: 1 }, REAL).ok).toBe(true);
@@ -39,13 +39,13 @@ describe('sim — mode admin', () => {
   it('ajoute de l’or (montant entier positif seulement) et débloque tout', () => {
     const w = createWorld(REAL, { size, admin: true });
     for (const cmd of COMMANDS) expect(applyCommand(w, cmd, REAL)).toEqual({ ok: true });
-    expect(w.gold).toBe(500);
+    expect(w.gold).toBe(REAL.balance.economy.startingGold + 500);
     expect(w.research).toEqual({ done: REAL.research.map((r) => r.id), active: null, progress: {} });
     expect(w.admin).toEqual({ unlimitedPower: true });
     for (const amount of [0, -1, 1.5, Number.NaN]) {
       expect(applyCommand(w, { type: 'adminAddGold', amount }, REAL)).toEqual({ ok: false, reason: 'invalidAmount' });
     }
-    expect(w.gold).toBe(500);
+    expect(w.gold).toBe(REAL.balance.economy.startingGold + 500);
   });
 
   it('énergie illimitée : la machine électrique tourne sans combustible', () => {

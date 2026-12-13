@@ -225,15 +225,12 @@ describe('market — comptoir de vente (F2.1)', () => {
     expect(clone(w)).toEqual(w);
   });
 
-  it('vraies données : le comptoir est verrouillé par la recherche « commerce », ajoutée à la suite', () => {
+  it('vraies données : le comptoir est libre dès le début, « commerce » reste dans l’arbre', () => {
     const d = buildGameData(realFiles());
     const ids = d.research.map((r) => r.id);
     expect(ids.slice(0, 4)).toEqual(['scierie', 'four', 'terre-cuite', 'usine']);
     const w = createWorld(d, { size: { width: 16, height: 16 } });
-    const commerce = ids.indexOf('commerce');
-    w.research.done = ids.slice(0, commerce);
-    expect(isMachineLocked(w, d, 'comptoir')).toBe(true);
-    w.research.done = ids.slice(0, commerce + 1);
+    expect(ids).toContain('commerce');
     expect(isMachineLocked(w, d, 'comptoir')).toBe(false);
   });
 });
