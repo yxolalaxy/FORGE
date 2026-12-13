@@ -4,7 +4,25 @@
     "name": "Extracteur",
     "era": "artisanat",
     "kind": "extractor",
-    "extracts": ["foret", "roche", "glaisiere"],
+    "extracts": [
+      "foret",
+      "roche",
+      "glaisiere"
+    ],
     "color": "#f2c14e"
+  },
+  {
+    "id": "scierie",
+    "name": "Scierie",
+    "era": "artisanat",
+    "kind": "crafter",
+    "color": "#b07a45"
+  },
+  {
+    "id": "four",
+    "name": "Four",
+    "era": "artisanat",
+    "kind": "crafter",
+    "color": "#8c3b2a"
   }
 ]

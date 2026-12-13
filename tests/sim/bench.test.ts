@@ -3,6 +3,7 @@ import eras from '../../data/eras.json';
 import items from '../../data/items.json';
 import resources from '../../data/resources.json';
 import machines from '../../data/machines.json';
+import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
@@ -24,7 +25,7 @@ import { clone, DATA, fixtureData, handWorld, MACHINE } from '../fixtures/gameDa
 
 const createWorld = () => create(DATA);
 const applyCommand = (w: WorldState, c: Command) => apply(w, c, DATA);
-const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, machineBalance, worldgen, beltBalance }) as GameDataFiles);
+const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles);
 
 const G = { width: 64, height: 64 };
 

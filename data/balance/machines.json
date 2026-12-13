@@ -1,3 +1,14 @@
 {
-  "extracteur": { "ratePerMin": 30, "bufferCapacity": 10 }
+  "extracteur": {
+    "ratePerMin": 30,
+    "bufferCapacity": 10
+  },
+  "scierie": {
+    "bufferCapacity": 10,
+    "inputCapacity": 5
+  },
+  "four": {
+    "bufferCapacity": 10,
+    "inputCapacity": 5
+  }
 }

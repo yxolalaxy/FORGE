@@ -65,6 +65,8 @@ export function validatePlaceMachine(
       if (res === undefined || !(def.extracts ?? []).includes(res)) return 'wrongDeposit';
       return i;
     }
+    case 'crafter':
+      return i;
     default: {
       const unreachable: never = def.kind;
       return unreachable;
@@ -147,6 +149,8 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         dir: cmd.dir,
         progress: 0,
         buffer: [],
+        input: [],
+        recipe: null,
       });
       world.nextEntityId += 1;
       world.revision += 1;

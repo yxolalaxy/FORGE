@@ -5,7 +5,9 @@
  * - corps : Sprite Texture.WHITE teinté (MachineDef.color, sinon repli) ;
  * - flèche : Graphics partageant un GraphicsContext unique, tournée vers `dir` ;
  * - jauge de tampon : fond + remplissage (Sprites Texture.WHITE), largeur du
- *   remplissage = total / bufferCapacity.
+ *   remplissage = total / bufferCapacity ;
+ * - machine à recette (F1.3) : jauge d'entrée sous la précédente, largeur =
+ *   plus grande pile d'entrée / inputCapacity.
  * Tout est en Texture.WHITE ou petite géométrie partagée : Pixi regroupe le
  * tout en quelques appels de dessin.
  *
@@ -46,19 +48,30 @@ const GAUGE_Y = HALF - GAUGE_H / 2;
 const GAUGE_FILL_INSET = 1;
 const GAUGE_FILL_MAX_W = GAUGE_W - 2 * GAUGE_FILL_INSET;
 const GAUGE_FILL_H = GAUGE_H - 2 * GAUGE_FILL_INSET;
+/** Jauge d'entrée (F1.3) : sous la jauge de sortie, hors de la flèche (|y| < 8). */
+const INPUT_GAUGE_H = 4;
+const INPUT_GAUGE_Y = GAUGE_Y + GAUGE_H + 1;
+const INPUT_GAUGE_FILL_H = INPUT_GAUGE_H - 2 * GAUGE_FILL_INSET;
+const INPUT_FILL_COLOR = 0x5aa9e6;
 
 interface MachineView {
   readonly root: Container;
   readonly body: Sprite;
   readonly arrow: Graphics;
   readonly gaugeFill: Sprite;
+  readonly inputBack: Sprite;
+  readonly inputFill: Sprite;
   /** Id de la machine affichée (0 = libre). */
   id: number;
   x: number;
   y: number;
   capacity: number;
+  /** Capacité d'une pile d'entrée (0 = pas de jauge d'entrée). */
+  inputCapacity: number;
   /** Dernier total affiché (−1 = à recalculer). */
   shownTotal: number;
+  /** Dernière plus grande pile d'entrée affichée (−1 = à recalculer). */
+  shownInput: number;
   /** Marque de passage de la dernière resynchronisation. */
   stamp: number;
 }
@@ -77,6 +90,7 @@ export interface MachinesView {
 interface MachineLook {
   color: number;
   capacity: number;
+  inputCapacity: number;
 }
 
 export function createMachinesView(
@@ -93,6 +107,7 @@ export function createMachinesView(
     looks.set(def.id, {
       color: parseColor(def.color, MACHINE_FALLBACK_COLOR),
       capacity: data.balance.machines[def.id]?.bufferCapacity ?? 0,
+      inputCapacity: def.kind === 'crafter' ? (data.balance.machines[def.id]?.inputCapacity ?? 0) : 0,
     });
   }
 
@@ -131,9 +146,22 @@ export function createMachinesView(
     gaugeFill.position.set(GAUGE_X + GAUGE_FILL_INSET, GAUGE_Y + GAUGE_FILL_INSET);
     gaugeFill.width = 0;
     gaugeFill.height = GAUGE_FILL_H;
-    root.addChild(body, arrow, gaugeBack, gaugeFill);
+    const inputBack = new Sprite(Texture.WHITE);
+    inputBack.tint = GAUGE_BACK_COLOR;
+    inputBack.position.set(GAUGE_X, INPUT_GAUGE_Y);
+    inputBack.width = GAUGE_W;
+    inputBack.height = INPUT_GAUGE_H;
+    const inputFill = new Sprite(Texture.WHITE);
+    inputFill.tint = INPUT_FILL_COLOR;
+    inputFill.position.set(GAUGE_X + GAUGE_FILL_INSET, INPUT_GAUGE_Y + GAUGE_FILL_INSET);
+    inputFill.width = 0;
+    inputFill.height = INPUT_GAUGE_FILL_H;
+    root.addChild(body, arrow, gaugeBack, gaugeFill, inputBack, inputFill);
     layer.addChild(root);
-    return { root, body, arrow, gaugeFill, id: 0, x: 0, y: 0, capacity: 0, shownTotal: -1, stamp: 0 };
+    return {
+      root, body, arrow, gaugeFill, inputBack, inputFill,
+      id: 0, x: 0, y: 0, capacity: 0, inputCapacity: 0, shownTotal: -1, shownInput: -1, stamp: 0,
+    };
   };
 
   const isVisible = (v: MachineView): boolean =>
@@ -145,7 +173,11 @@ export function createMachinesView(
     v.x = m.x;
     v.y = m.y;
     v.capacity = look?.capacity ?? 0;
+    v.inputCapacity = look?.inputCapacity ?? 0;
     v.shownTotal = -1;
+    v.shownInput = -1;
+    v.inputBack.visible = v.inputCapacity > 0;
+    v.inputFill.visible = v.inputCapacity > 0;
     v.root.position.set(m.x * TILE_SIZE, m.y * TILE_SIZE);
     v.body.tint = look?.color ?? MACHINE_FALLBACK_COLOR;
     v.arrow.rotation = (m.dir * Math.PI) / 2;
@@ -198,6 +230,19 @@ export function createMachinesView(
       const visible = isVisible(v);
       if (v.root.visible !== visible) v.root.visible = visible;
       if (!visible) continue;
+
+      if (v.inputCapacity > 0) {
+        const input = m.input;
+        let most = 0;
+        for (let k = 0; k < input.length; k++) {
+          const c = input[k]?.count ?? 0;
+          if (c > most) most = c;
+        }
+        if (most !== v.shownInput) {
+          v.shownInput = most;
+          v.inputFill.width = GAUGE_FILL_MAX_W * (most >= v.inputCapacity ? 1 : most / v.inputCapacity);
+        }
+      }
 
       const buffer = m.buffer;
       let total = 0;

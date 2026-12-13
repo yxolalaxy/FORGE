@@ -16,6 +16,7 @@ import {
 } from '../core/types';
 import type { DepositGenDef, GameData, GridSize, ItemId, MachineState, WorldGenDef, WorldState } from '../core/types';
 import { stepBelts } from './belts';
+import { stepCrafter } from './crafters';
 import { findMachineDef, findResourceDef } from './data';
 import { createRng, rngInt } from './rng';
 
@@ -190,8 +191,9 @@ function pushItem(m: MachineState, item: ItemId): void {
 
 /**
  * Avance la simulation d'un tick (mutation en place), ordre figé :
- * 1) production des machines dans l'ordre de `machines` ; 2) tapis
- * (`stepBelts` : mouvement, transferts de tête, sorties des machines) ;
+ * 1) production des machines dans l'ordre de `machines` (extraction, cycles
+ * des machines à recette) ; 2) tapis (`stepBelts` : mouvement, transferts de
+ * tête et entrées des machines à recette, sorties des machines) ;
  * 3) `tick += 1`.
  * Ne touche ni `revision`, ni `tiles`, ni `deposits`. Une machine dont la
  * définition ou l'équilibrage a disparu des données est ignorée.
@@ -209,20 +211,24 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
       case 'extractor': {
         const item = extractedItem(world, data, m);
         if (item === undefined) break;
+        const rate = bal.ratePerMin ?? 0;
         let total = 0;
         const buf = m.buffer;
         for (let j = 0; j < buf.length; j += 1) total += buf[j]?.count ?? 0;
         if (total < bal.bufferCapacity) {
-          m.progress += bal.ratePerMin;
+          m.progress += rate;
           if (m.progress >= TICKS_PER_MINUTE) {
             pushItem(m, item);
             m.progress -= TICKS_PER_MINUTE;
           }
         } else {
-          m.progress = Math.min(m.progress + bal.ratePerMin, TICKS_PER_MINUTE);
+          m.progress = Math.min(m.progress + rate, TICKS_PER_MINUTE);
         }
         break;
       }
+      case 'crafter':
+        stepCrafter(m, bal, data);
+        break;
       default: {
         const unreachable: never = def.kind;
         void unreachable;

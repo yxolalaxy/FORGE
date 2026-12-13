@@ -6,6 +6,7 @@ import eras from '../data/eras.json';
 import items from '../data/items.json';
 import resources from '../data/resources.json';
 import machines from '../data/machines.json';
+import recipes from '../data/recipes.json';
 import machineBalance from '../data/balance/machines.json';
 import worldgen from '../data/balance/worldgen.json';
 import beltBalance from '../data/balance/belts.json';
@@ -48,7 +49,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, resources, machines, machineBalance, worldgen, beltBalance });
+  const data = buildGameData({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const world = createWorld(data, { seed });
 

@@ -34,6 +34,7 @@ export function fixtureFiles(): GameDataFiles {
     machines: [
       { id: MACHINE, name: 'Foreuse', era: 'test', kind: 'extractor', extracts: [RES_MINERAI], color: '#cccccc' },
     ],
+    recipes: [],
     machineBalance: { [MACHINE]: { ratePerMin: 60, bufferCapacity: 3 } },
     worldgen: {
       startRadius: 2,
@@ -67,6 +68,7 @@ export function fixtureData(
     machines: [
       { id: MACHINE, name: 'Foreuse', era: 'test', kind: 'extractor', extracts: [RES_MINERAI], color: '#cccccc' },
     ],
+    recipes: [],
     balance: {
       machines: { [MACHINE]: { ratePerMin: 60, bufferCapacity: 3, ...balance } },
       worldgen: {

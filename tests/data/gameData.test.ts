@@ -7,6 +7,7 @@ import eras from '../../data/eras.json';
 import items from '../../data/items.json';
 import resources from '../../data/resources.json';
 import machines from '../../data/machines.json';
+import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
@@ -16,7 +17,7 @@ import { buildGameData, findMachineDef, findResourceDef } from '../../src/sim/in
 import { clone, fixtureFiles, MACHINE } from '../fixtures/gameData';
 
 const realFiles = (): GameDataFiles =>
-  clone({ eras, items, resources, machines, machineBalance, worldgen, beltBalance }) as GameDataFiles;
+  clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles;
 
 type Raw = Record<string, unknown> & { [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -64,10 +65,15 @@ describe('data — les vrais fichiers de data/', () => {
     for (const m of d.machines) {
       const b = d.balance.machines[m.id];
       expect(b).toBeDefined();
+      expect(b?.bufferCapacity).toBeGreaterThanOrEqual(1);
+      if (m.kind === 'crafter') {
+        expect(Number.isInteger(b?.inputCapacity)).toBe(true);
+        expect(b?.inputCapacity).toBeGreaterThanOrEqual(1);
+        continue;
+      }
       expect(Number.isInteger(b?.ratePerMin)).toBe(true);
       expect(b?.ratePerMin).toBeGreaterThanOrEqual(1);
       expect(b?.ratePerMin).toBeLessThanOrEqual(TICKS_PER_MINUTE);
-      expect(b?.bufferCapacity).toBeGreaterThanOrEqual(1);
     }
   });
 
@@ -104,7 +110,8 @@ describe('data — les vrais fichiers de data/', () => {
     for (const k of [1, 2, 4]) expect(spacing % (k * speed)).toBe(0);
     const saturatedPerMin = TICKS_PER_MINUTE / Math.ceil(spacing / speed);
     for (const m of d.machines) {
-      expect(saturatedPerMin).toBeGreaterThanOrEqual(4 * d.balance.machines[m.id]!.ratePerMin);
+      if (m.kind !== 'extractor') continue;
+      expect(saturatedPerMin).toBeGreaterThanOrEqual(4 * d.balance.machines[m.id]!.ratePerMin!);
     }
     const tilesPerS = (speed * 20) / BELT_UNITS_PER_TILE;
     expect(tilesPerS).toBeGreaterThanOrEqual(1);

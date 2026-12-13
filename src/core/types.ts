@@ -6,8 +6,8 @@
  * - Il n'importe rien (ni src/sim, ni src/render, ni src/ui, ni PixiJS).
  * - Toute modification passe par l'agent `architecte`.
  *
- * Version du contrat : F1.2 (tapis par segments + pose en glissant). Voir
- * docs/handoff/f1.2-tapis.md (et f1.1-gisements-extracteurs.md).
+ * Version du contrat : F1.3 (machines à recette). Voir
+ * docs/handoff/f1.3-machines.md (et f1.2-tapis.md, f1.1-gisements-extracteurs.md).
  */
 
 // ---------------------------------------------------------------------------
@@ -155,6 +155,20 @@ export const DIRECTION_DY: readonly [number, number, number, number] = [-1, 0, 1
  * gisement sous la machine) entre dans `buffer` et `progress −= TICKS_PER_MINUTE`.
  * Tampon plein : `progress` est plafonné à TICKS_PER_MINUTE (la production
  * reprend au premier tick où il y a de la place).
+ *
+ * Machine à recette (kind 'crafter', F1.3) : voir `step` (src/sim/world.ts).
+ * - Entrée : un tapis dont la tête est sans suite (`next = −1`) et dont la case
+ *   de sortie est la machine la nourrit, sauf s'il est posé sur la case de
+ *   sortie de la machine. Objet accepté si `recipe` est null et qu'une recette
+ *   de la machine le consomme (la 1re, ordre de data/recipes.json, devient
+ *   `recipe`), ou si `recipe` le consomme ; et si sa pile d'`input` a moins de
+ *   `inputCapacity` objets.
+ * - Cycle de D = durationS · TICK_RATE ticks : `progress` = 0 au repos ; au
+ *   repos, si `input` contient tous les intrants, ils sont consommés et le
+ *   cycle démarre. Chaque tick de cycle : `progress += 1` (≤ D) ; à D, si le
+ *   tampon a la place de tous les extrants, ils y entrent et `progress = 0`
+ *   (sinon la machine attend à D). Débit continu : 1 cycle tous les D ticks.
+ * - `recipe` redevient null quand la machine est au repos, `input` vide.
  */
 export interface MachineState {
   /** Identifiant unique dans le monde (≥ 1, jamais réutilisé). */
@@ -166,8 +180,19 @@ export interface MachineState {
   y: number;
   /** Côté de sortie. */
   dir: Direction;
-  /** Accumulateur entier de production, 0 ≤ progress ≤ TICKS_PER_MINUTE. */
+  /**
+   * Extracteur : accumulateur entier, 0 ≤ progress ≤ TICKS_PER_MINUTE.
+   * Machine à recette : ticks écoulés du cycle en cours, 0 (repos) ≤ progress ≤ D.
+   */
   progress: number;
+  /**
+   * Tampon d'entrée (F1.3, machine à recette ; toujours [] pour un
+   * extracteur). Même forme canonique que `buffer`. Chaque pile ≤
+   * `inputCapacity` (data/balance). Perdu si la machine est démolie.
+   */
+  input: ItemStack[];
+  /** Recette sur laquelle la machine est calée (F1.3), ou null. Toujours null pour un extracteur. */
+  recipe: RecipeId | null;
   /**
    * Tampon de sortie. Forme canonique : au plus une pile par objet, jamais de
    * pile à `count` 0 (tampon vide = `[]`), piles dans l'ordre d'arrivée.
@@ -461,8 +486,10 @@ export interface RemoveTileCommand {
  *   5. 'occupied'         : case non vide ;
  *   6. 'noDeposit'        : extracteur sur une case sans gisement ;
  *   7. 'wrongDeposit'     : gisement dont la ressource ∉ `extracts` de la machine.
+ * Une machine à recette (F1.3) se pose sur toute case vide, gisement ou non.
  * Si acceptée : tiles[i] = TILE_MACHINE, ajout en fin de `machines` de
- * { id: nextEntityId, machine, x, y, dir, progress: 0, buffer: [] },
+ * { id: nextEntityId, machine, x, y, dir, progress: 0, buffer: [], input: [],
+ * recipe: null },
  * nextEntityId += 1, revision += 1, puis `belts` recalculé (F1.2 : la sortie
  * de la machine peut couper un segment).
  */
@@ -538,6 +565,7 @@ export type CommandResult =
 //   data/items.json              ItemDef[]              (contenu)
 //   data/resources.json          ResourceDef[]          (contenu)
 //   data/machines.json           MachineDef[]           (contenu)
+//   data/recipes.json            RecipeDef[]            (contenu, F1.3)
 //   data/balance/machines.json   MachineBalanceTable    (economie)
 //   data/balance/worldgen.json   WorldGenDef            (economie)
 //   data/balance/belts.json      BeltBalance            (economie, F1.2)
@@ -575,18 +603,24 @@ export interface ResourceDef {
   color: string;
 }
 
+/** data/recipes.json (F1.3). */
 export interface RecipeDef {
   id: RecipeId;
-  /** Machine capable d'exécuter la recette. */
+  /** Machine (kind 'crafter') capable d'exécuter la recette. */
   machine: MachineId;
+  /** Intrants : non vide, au plus une pile par objet. */
   inputs: ItemStack[];
+  /** Extrants : non vide, au plus une pile par objet. */
   outputs: ItemStack[];
-  /** Durée en secondes (1 à 10 s) ; la simulation la convertit en ticks. */
+  /**
+   * Durée en secondes, 0 < durationS ≤ 10, multiple de 1 / TICK_RATE (la
+   * simulation la convertit en un nombre entier de ticks).
+   */
   durationS: number;
 }
 
-/** Famille de machine. F1.3 ajoutera 'crafter' (machine à recette). */
-export type MachineKind = 'extractor';
+/** Famille de machine : extracteur (F1.1) ou machine à recette (F1.3). */
+export type MachineKind = 'extractor' | 'crafter';
 
 export interface MachineDef {
   id: MachineId;
@@ -617,12 +651,20 @@ export interface EraDef {
 /** Valeurs d'équilibrage d'une machine. */
 export interface MachineBalance {
   /**
-   * Extracteur : débit en objets/minute, entier 1 ≤ ratePerMin ≤ TICKS_PER_MINUTE
-   * (au plus 1 objet par tick).
+   * Extracteur (obligatoire, interdit sinon) : débit en objets/minute, entier
+   * 1 ≤ ratePerMin ≤ TICKS_PER_MINUTE (au plus 1 objet par tick).
    */
-  ratePerMin: number;
-  /** Capacité du tampon de sortie (somme des objets), entier ≥ 1. */
+  ratePerMin?: number;
+  /**
+   * Capacité du tampon de sortie (somme des objets), entier ≥ 1. Machine à
+   * recette : ≥ somme des extrants de chacune de ses recettes.
+   */
   bufferCapacity: number;
+  /**
+   * Machine à recette (F1.3, obligatoire, interdit sinon) : objets au plus par
+   * pile du tampon d'entrée, entier ≥ quantité de chaque intrant de ses recettes.
+   */
+  inputCapacity?: number;
 }
 
 /** data/balance/machines.json : une entrée par MachineDef, clé = MachineId. */
@@ -684,6 +726,8 @@ export interface GameData {
   items: ItemDef[];
   resources: ResourceDef[];
   machines: MachineDef[];
+  /** F1.3 */
+  recipes: RecipeDef[];
   balance: BalanceDef;
 }
 
@@ -696,6 +740,8 @@ export interface GameDataFiles {
   items: unknown;
   resources: unknown;
   machines: unknown;
+  /** data/recipes.json (F1.3) */
+  recipes: unknown;
   /** data/balance/machines.json */
   machineBalance: unknown;
   /** data/balance/worldgen.json */

@@ -7,7 +7,7 @@
  * une seule Error lisible. Aucune valeur par défaut silencieuse. Le GameData
  * renvoyé est fait de copies : aucune référence aux objets d'entrée.
  */
-import { BELT_UNITS_PER_TILE, TICKS_PER_MINUTE } from '../core/types';
+import { BELT_UNITS_PER_TILE, TICK_RATE, TICKS_PER_MINUTE } from '../core/types';
 import type {
   BalanceDef,
   BeltBalance,
@@ -16,11 +16,15 @@ import type {
   GameData,
   GameDataFiles,
   ItemDef,
+  ItemId,
+  ItemStack,
   MachineBalance,
   MachineBalanceTable,
   MachineDef,
   MachineId,
   MachineKind,
+  RecipeDef,
+  RecipeId,
   ResourceDef,
   ResourceId,
   WorldGenDef,
@@ -30,7 +34,10 @@ const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Familles de machine connues (doit couvrir MachineKind). */
-const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true };
+const MACHINE_KINDS: Record<MachineKind, true> = { extractor: true, crafter: true };
+
+/** Durée maximale d'une recette, en secondes. */
+const MAX_RECIPE_S = 10;
 
 type Rec = Record<string, unknown>;
 
@@ -191,7 +198,9 @@ function validateMachines(
     const def: MachineDef = { id: id ?? '', name, era, kind };
     if (rec.color !== undefined) def.color = readColor(p, where, rec.color);
 
-    if (rec.extracts !== undefined || (kindKnown && kind === 'extractor')) {
+    if (kindKnown && kind !== 'extractor' && rec.extracts !== undefined) {
+      p.add(`${where} : extracts réservé aux extracteurs`);
+    } else if (rec.extracts !== undefined || (kindKnown && kind === 'extractor')) {
       const ex = rec.extracts;
       if (!Array.isArray(ex) || ex.length === 0) {
         p.add(`${where} : extracts doit être un tableau non vide de ressources`);
@@ -210,6 +219,7 @@ function validateMachines(
     if (kindKnown) {
       switch (kind) {
         case 'extractor':
+        case 'crafter':
           break;
         default: {
           const unreachable: never = kind;
@@ -221,7 +231,81 @@ function validateMachines(
   });
 }
 
-function validateMachineBalance(p: Problems, raw: unknown, machineIds: MachineId[]): MachineBalanceTable {
+function readStacks(p: Problems, where: string, field: string, raw: unknown, itemIds: Set<string>): ItemStack[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    p.add(`${where} : ${field} doit être un tableau non vide de { item, count }`);
+    return [];
+  }
+  const out: ItemStack[] = [];
+  const seen = new Set<ItemId>();
+  raw.forEach((e: unknown, j) => {
+    const w = `${where} ${field}[${j}]`;
+    if (!isRecord(e)) {
+      p.add(`${w} : doit être un objet { item, count }`);
+      return;
+    }
+    const item = readRef(p, w, 'item', e.item, itemIds, 'objet');
+    if (item !== '' && seen.has(item)) p.add(`${w} : objet « ${item} » présent plusieurs fois`);
+    seen.add(item);
+    let count = 0;
+    if (!isInt(e.count) || e.count < 1) p.add(`${w} : count doit être un entier ≥ 1`);
+    else count = e.count;
+    out.push({ item, count });
+  });
+  return out;
+}
+
+function validateRecipes(
+  p: Problems,
+  raw: unknown,
+  machines: MachineDef[],
+  itemIds: Set<string>,
+): RecipeDef[] {
+  const file = 'recipes.json';
+  const seen = new Set<RecipeId>();
+  const crafters = new Set(machines.filter((m) => m.kind === 'crafter').map((m) => m.id));
+  return readArray(p, file, raw).map((rec, i) => {
+    const id = readId(p, `${file}[${i}]`, rec, seen);
+    const where = label(file, i, id);
+    const machine = readRef(p, where, 'machine', rec.machine, crafters, 'machine à recette');
+    const inputs = readStacks(p, where, 'inputs', rec.inputs, itemIds);
+    const outputs = readStacks(p, where, 'outputs', rec.outputs, itemIds);
+    let durationS = 0;
+    const d = rec.durationS;
+    if (
+      typeof d !== 'number' ||
+      !Number.isFinite(d) ||
+      d <= 0 ||
+      d > MAX_RECIPE_S ||
+      !Number.isInteger(Math.round(d * TICK_RATE * 1e6) / 1e6)
+    ) {
+      p.add(`${where} : durationS doit être dans ]0, ${MAX_RECIPE_S}] et multiple de 1/${TICK_RATE} s`);
+    } else durationS = d;
+    return { id: id ?? '', machine, inputs, outputs, durationS };
+  });
+}
+
+/** Capacités compatibles avec les recettes (une recette doit pouvoir démarrer et finir). */
+function checkCrafterCapacities(p: Problems, recipes: RecipeDef[], table: MachineBalanceTable): void {
+  for (const r of recipes) {
+    const b = table[r.machine];
+    if (b === undefined || r.id === '') continue;
+    const where = `balance/machines.json « ${r.machine} »`;
+    const inCap = b.inputCapacity ?? 0;
+    for (const s of r.inputs) {
+      if (inCap > 0 && s.count > inCap) p.add(`${where} : inputCapacity < ${s.count} (recette « ${r.id} »)`);
+    }
+    let out = 0;
+    for (const s of r.outputs) out += s.count;
+    if (b.bufferCapacity > 0 && out > b.bufferCapacity) {
+      p.add(`${where} : bufferCapacity < ${out} (extrants de la recette « ${r.id} »)`);
+    }
+  }
+}
+
+function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineDef[]): MachineBalanceTable {
+  const machineIds = machineDefs.map((m) => m.id).filter((id) => id !== '');
+  const kindOf = new Map(machineDefs.map((m) => [m.id, m.kind]));
   const file = 'balance/machines.json';
   const out: MachineBalanceTable = {};
   if (!isRecord(raw)) {
@@ -243,10 +327,21 @@ function validateMachineBalance(p: Problems, raw: unknown, machineIds: MachineId
       p.add(`${where} : doit être un objet`);
       continue;
     }
-    const b: MachineBalance = { ratePerMin: 0, bufferCapacity: 0 };
-    if (!isInt(e.ratePerMin) || e.ratePerMin < 1 || e.ratePerMin > TICKS_PER_MINUTE) {
-      p.add(`${where} : ratePerMin doit être un entier dans [1, ${TICKS_PER_MINUTE}]`);
-    } else b.ratePerMin = e.ratePerMin;
+    const kind = kindOf.get(id);
+    const b: MachineBalance = { bufferCapacity: 0 };
+    if (kind === 'extractor') {
+      b.ratePerMin = 0;
+      if (!isInt(e.ratePerMin) || e.ratePerMin < 1 || e.ratePerMin > TICKS_PER_MINUTE) {
+        p.add(`${where} : ratePerMin doit être un entier dans [1, ${TICKS_PER_MINUTE}]`);
+      } else b.ratePerMin = e.ratePerMin;
+      if (e.inputCapacity !== undefined) p.add(`${where} : inputCapacity réservé aux machines à recette`);
+    } else if (kind === 'crafter') {
+      b.inputCapacity = 0;
+      if (!isInt(e.inputCapacity) || e.inputCapacity < 1) {
+        p.add(`${where} : inputCapacity doit être un entier ≥ 1`);
+      } else b.inputCapacity = e.inputCapacity;
+      if (e.ratePerMin !== undefined) p.add(`${where} : ratePerMin réservé aux extracteurs`);
+    }
     if (!isInt(e.bufferCapacity) || e.bufferCapacity < 1) {
       p.add(`${where} : bufferCapacity doit être un entier ≥ 1`);
     } else b.bufferCapacity = e.bufferCapacity;
@@ -323,16 +418,33 @@ export function buildGameData(files: GameDataFiles): GameData {
   const resources = validateResources(p, files.resources, eraIds, itemIds);
   const resourceIds = resources.map((r) => r.id);
   const machines = validateMachines(p, files.machines, eraIds, new Set(resourceIds));
+  const recipes = validateRecipes(p, files.recipes, machines, itemIds);
   const balance: BalanceDef = {
-    machines: validateMachineBalance(p, files.machineBalance, machines.map((m) => m.id).filter((id) => id !== '')),
+    machines: validateMachineBalance(p, files.machineBalance, machines),
     worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== '')),
     belts: validateBeltBalance(p, files.beltBalance),
   };
+  checkCrafterCapacities(p, recipes, balance.machines);
 
   if (p.list.length > 0) {
     throw new Error(`Données de jeu invalides (${p.list.length}) :\n- ${p.list.join('\n- ')}`);
   }
-  return { eras, items, resources, machines, balance };
+  return { eras, items, resources, machines, recipes, balance };
+}
+
+export function findRecipeDef(data: Readonly<GameData>, id: RecipeId): RecipeDef | undefined {
+  const list = data.recipes;
+  for (let i = 0; i < list.length; i += 1) {
+    const r = list[i];
+    if (r !== undefined && r.id === id) return r;
+  }
+  return undefined;
+}
+
+/** Durée d'une recette en ticks (entier ≥ 1). */
+export function recipeTicks(r: Readonly<RecipeDef>): number {
+  const t = Math.round(r.durationS * TICK_RATE);
+  return t < 1 ? 1 : t;
 }
 
 export function findMachineDef(data: Readonly<GameData>, id: MachineId): MachineDef | undefined {

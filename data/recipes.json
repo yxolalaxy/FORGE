@@ -1,0 +1,53 @@
+[
+  {
+    "id": "planches",
+    "machine": "scierie",
+    "inputs": [
+      {
+        "item": "bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "planche",
+        "count": 2
+      }
+    ],
+    "durationS": 2
+  },
+  {
+    "id": "charbon-de-bois",
+    "machine": "four",
+    "inputs": [
+      {
+        "item": "bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "charbon-de-bois",
+        "count": 1
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "briques",
+    "machine": "four",
+    "inputs": [
+      {
+        "item": "argile",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "brique",
+        "count": 1
+      }
+    ],
+    "durationS": 4
+  }
+]

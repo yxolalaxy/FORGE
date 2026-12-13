@@ -1,0 +1,128 @@
+/**
+ * FORGE — machines à recette (F1.3) : entrée depuis un tapis et cycle de
+ * fabrication. Règles : voir `MachineState` dans src/core/types.ts.
+ *
+ * - N'importe que `../core/types` et `./x`.
+ * - Arithmétique entière, aucune allocation en régime établi (une pile n'est
+ *   créée que quand un nouvel objet entre dans un tampon).
+ */
+import type { GameData, ItemId, ItemStack, MachineBalance, MachineState, RecipeDef } from '../core/types';
+import { findRecipeDef, recipeTicks } from './data';
+
+/** Quantité de `item` dans un tampon (0 si absent). */
+export function stackCount(buf: readonly ItemStack[], item: ItemId): number {
+  for (let i = 0; i < buf.length; i += 1) {
+    const s = buf[i];
+    if (s !== undefined && s.item === item) return s.count;
+  }
+  return 0;
+}
+
+/** Somme des objets d'un tampon. */
+export function totalCount(buf: readonly ItemStack[]): number {
+  let t = 0;
+  for (let i = 0; i < buf.length; i += 1) t += buf[i]?.count ?? 0;
+  return t;
+}
+
+/** Ajoute `count` objets (forme canonique : une pile par objet, ordre d'arrivée). */
+export function addToStacks(buf: ItemStack[], item: ItemId, count: number): void {
+  for (let i = 0; i < buf.length; i += 1) {
+    const s = buf[i];
+    if (s !== undefined && s.item === item) {
+      s.count += count;
+      return;
+    }
+  }
+  buf.push({ item, count });
+}
+
+/** Retire `count` objets (supposés présents) ; supprime la pile vidée. */
+function removeFromStacks(buf: ItemStack[], item: ItemId, count: number): void {
+  for (let i = 0; i < buf.length; i += 1) {
+    const s = buf[i];
+    if (s !== undefined && s.item === item) {
+      s.count -= count;
+      if (s.count <= 0) {
+        // Retrait sans allocation (splice renverrait un tableau).
+        for (let j = i; j < buf.length - 1; j += 1) buf[j] = buf[j + 1] as ItemStack;
+        buf.length -= 1;
+      }
+      return;
+    }
+  }
+}
+
+function consumes(r: Readonly<RecipeDef>, item: ItemId): boolean {
+  const ins = r.inputs;
+  for (let i = 0; i < ins.length; i += 1) if (ins[i]?.item === item) return true;
+  return false;
+}
+
+/**
+ * Recette qui accepterait `item` dans la machine `m` : sa recette calée si elle
+ * le consomme, sinon (machine libre) la 1re recette de la machine qui le
+ * consomme. undefined si aucune.
+ */
+function recipeFor(m: Readonly<MachineState>, item: ItemId, data: Readonly<GameData>): RecipeDef | undefined {
+  if (m.recipe !== null) {
+    const r = findRecipeDef(data, m.recipe);
+    return r !== undefined && consumes(r, item) ? r : undefined;
+  }
+  const list = data.recipes;
+  for (let i = 0; i < list.length; i += 1) {
+    const r = list[i];
+    if (r !== undefined && r.machine === m.machine && consumes(r, item)) return r;
+  }
+  return undefined;
+}
+
+/**
+ * Tente de faire entrer `item` dans la machine à recette `m` (mutation) ;
+ * renvoie vrai si accepté. Cale la machine sur la recette si elle était libre.
+ */
+export function offerToCrafter(
+  m: MachineState,
+  item: ItemId,
+  bal: Readonly<MachineBalance>,
+  data: Readonly<GameData>,
+): boolean {
+  const r = recipeFor(m, item, data);
+  if (r === undefined) return false;
+  if (stackCount(m.input, item) >= (bal.inputCapacity ?? 0)) return false;
+  m.recipe = r.id;
+  addToStacks(m.input, item, 1);
+  return true;
+}
+
+/** Un tick d'une machine à recette (mutation en place). */
+export function stepCrafter(m: MachineState, bal: Readonly<MachineBalance>, data: Readonly<GameData>): void {
+  if (m.recipe === null) return;
+  const r = findRecipeDef(data, m.recipe);
+  if (r === undefined) return;
+  const ins = r.inputs;
+  if (m.progress === 0) {
+    // Repos : démarre si tous les intrants sont là.
+    for (let i = 0; i < ins.length; i += 1) {
+      const s = ins[i] as ItemStack;
+      if (stackCount(m.input, s.item) < s.count) return;
+    }
+    for (let i = 0; i < ins.length; i += 1) {
+      const s = ins[i] as ItemStack;
+      removeFromStacks(m.input, s.item, s.count);
+    }
+  }
+  const d = recipeTicks(r);
+  if (m.progress < d) m.progress += 1;
+  if (m.progress < d) return;
+  const outs = r.outputs;
+  let need = 0;
+  for (let i = 0; i < outs.length; i += 1) need += outs[i]?.count ?? 0;
+  if (totalCount(m.buffer) + need > bal.bufferCapacity) return; // sortie pleine : attend à D
+  for (let i = 0; i < outs.length; i += 1) {
+    const s = outs[i] as ItemStack;
+    addToStacks(m.buffer, s.item, s.count);
+  }
+  m.progress = 0;
+  if (m.input.length === 0) m.recipe = null;
+}

@@ -65,6 +65,8 @@ function compatible(def: Readonly<MachineDef>, res: ResourceId): boolean {
   switch (def.kind) {
     case 'extractor':
       return (def.extracts ?? []).includes(res);
+    case 'crafter':
+      return false;
     default: {
       const unreachable: never = def.kind;
       return unreachable;

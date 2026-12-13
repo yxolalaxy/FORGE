@@ -7,6 +7,7 @@ import eras from '../../data/eras.json';
 import items from '../../data/items.json';
 import resources from '../../data/resources.json';
 import machines from '../../data/machines.json';
+import recipes from '../../data/recipes.json';
 import machineBalance from '../../data/balance/machines.json';
 import worldgen from '../../data/balance/worldgen.json';
 import beltBalance from '../../data/balance/belts.json';
@@ -15,7 +16,7 @@ import type { GameData, GameDataFiles, WorldState } from '../../src/core/types';
 import { buildGameData, createRng, createWorld } from '../../src/sim/index';
 import { clone, DATA } from '../fixtures/gameData';
 
-const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, machineBalance, worldgen, beltBalance }) as GameDataFiles);
+const REAL: GameData = buildGameData(clone({ eras, items, resources, machines, recipes, machineBalance, worldgen, beltBalance }) as GameDataFiles);
 
 function cheb(x: number, y: number, cx: number, cy: number): number {
   return Math.max(Math.abs(x - cx), Math.abs(y - cy));

@@ -14,8 +14,10 @@ import {
   DIRECTION_DX,
   DIRECTION_DY,
   TILE_BELT,
+  TILE_MACHINE,
 } from '../core/types';
 import type { BeltSegment, GameData, ItemId, MachineState, WorldState } from '../core/types';
+import { offerToCrafter } from './crafters';
 import { findMachineDef } from './data';
 
 const U = BELT_UNITS_PER_TILE;
@@ -228,6 +230,57 @@ export function findSegmentStartingAt(world: Readonly<WorldState>, tile: number)
 let mobileCache = new WeakMap<BeltSegment, number>();
 let cacheSpacing = -1;
 
+/**
+ * Index dérivé HORS monde : case → index dans `machines` + 1 (0 = aucune).
+ * Recalculé quand `revision` ou le nombre de machines change.
+ */
+interface MachineIndex {
+  revision: number;
+  count: number;
+  at: Int32Array;
+}
+const machineIndexes = new WeakMap<WorldState, MachineIndex>();
+
+function machineIndexOf(world: Readonly<WorldState>): Int32Array {
+  const n = world.grid.width * world.grid.height;
+  const ms = world.machines;
+  let idx = machineIndexes.get(world);
+  if (idx === undefined || idx.revision !== world.revision || idx.count !== ms.length || idx.at.length !== n) {
+    const at = idx !== undefined && idx.at.length === n ? idx.at.fill(0) : new Int32Array(n);
+    const { width } = world.grid;
+    for (let j = 0; j < ms.length; j += 1) {
+      const m = ms[j];
+      if (m === undefined) continue;
+      const t = m.y * width + m.x;
+      if (t >= 0 && t < n) at[t] = j + 1;
+    }
+    idx = { revision: world.revision, count: ms.length, at };
+    machineIndexes.set(world, idx);
+  }
+  return idx.at;
+}
+
+/**
+ * Entrée d'une machine à recette (F1.3) : tente de donner l'objet de tête du
+ * segment `seg` (tête arrivée, sans suite) à la machine de sa case de sortie.
+ */
+function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegment, item: ItemId): boolean {
+  const { width, height } = world.grid;
+  const head = seg.tiles[seg.tiles.length - 1] as number;
+  const x = head % width;
+  const o = outTile(width, height, x, (head - x) / width, world.beltDirs[head] ?? 0);
+  if (o < 0 || world.tiles[o] !== TILE_MACHINE) return false;
+  const j = (machineIndexOf(world)[o] ?? 0) - 1;
+  const m = world.machines[j];
+  if (m === undefined) return false;
+  if (machineOutputTile(world, m) === head) return false; // tapis de sortie de la machine
+  const def = findMachineDef(data, m.machine);
+  if (def === undefined || def.kind !== 'crafter') return false;
+  const bal = data.balance.machines[m.machine];
+  if (bal === undefined) return false;
+  return offerToCrafter(m, item, bal, data);
+}
+
 /** Pousse un objet en queue du segment (si tailGap ≥ spacing, vérifié par l'appelant). */
 function pushTail(seg: BeltSegment, item: ItemId): void {
   seg.items.push(item);
@@ -236,8 +289,8 @@ function pushTail(seg: BeltSegment, item: ItemId): void {
 }
 
 /**
- * Phases 2 à 4 d'un tick : mouvement de chaque segment, transferts de tête,
- * sorties des machines. Ne touche ni `tiles`, ni `next`, ni `revision`.
+ * Phases 2 à 4 d'un tick : mouvement de chaque segment, transferts de tête
+ * (et entrées des machines à recette), sorties des machines. Ne touche ni `tiles`, ni `next`, ni `revision`.
  */
 export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
   const belts = world.belts;
@@ -288,10 +341,19 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
     }
   }
 
-  // Phase 3 : transferts de tête.
+  // Phase 3 : transferts de tête (vers le segment suivant, ou F1.3 vers la
+  // machine à recette située après la tête).
   for (let s = 0; s < nb; s += 1) {
     const seg = belts[s] as BeltSegment;
-    if (seg.items.length === 0 || seg.gaps[0] !== 0 || seg.next < 0) continue;
+    if (seg.items.length === 0 || seg.gaps[0] !== 0) continue;
+    if (seg.next < 0) {
+      if (!feedMachine(world, data, seg, seg.items[0] as ItemId)) continue;
+      seg.items.shift();
+      seg.gaps.shift();
+      const c = mobileCache.get(seg);
+      if (c !== undefined) mobileCache.set(seg, c > 2 ? c - 1 : 1);
+      continue;
+    }
     const dst = belts[seg.next];
     if (dst === undefined || dst.tailGap < spacing) continue;
     const item = seg.items.shift() as ItemId;
