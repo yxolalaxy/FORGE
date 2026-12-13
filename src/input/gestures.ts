@@ -71,7 +71,16 @@ export function initInput(
   /** Caméra restaurée d'une sauvegarde (F1.5), bornée à la grille ; sinon vue centrée. */
   initialCamera: Readonly<Camera> | null = null,
   /** Projection de l'écran et décor du terrain (défaut : vue de dessus, aucun décor). */
-  { projection = FLAT_PROJECTION, natureAt }: { projection?: Projection; natureAt?: NatureAt } = {},
+  {
+    projection = FLAT_PROJECTION,
+    natureAt,
+    onTap,
+  }: {
+    projection?: Projection;
+    natureAt?: NatureAt;
+    /** Chaque tap sur une case, après la commande éventuelle (fiches de l'interface). */
+    onTap?: (tile: TileCoord, tool: BuildTool) => void;
+  } = {},
 ): InputHandle {
   const grid = world.grid;
 
@@ -168,6 +177,7 @@ export function initInput(
   const tapTile = (tile: TileCoord): void => {
     const cmd = commandForTile(tool, world, tile, natureAt);
     if (cmd) onCommand(cmd);
+    onTap?.(tile, tool);
   };
   const handleTap = (screen: Vec2): void => {
     const tile = screenToTile(camera, viewport, screen, grid, projection);

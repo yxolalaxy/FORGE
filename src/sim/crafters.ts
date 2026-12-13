@@ -118,8 +118,8 @@ export function crafterWantsWork(m: Readonly<MachineState>, bal: Readonly<Machin
   return totalCount(m.buffer) + need <= bal.bufferCapacity;
 }
 
-/** Un tick d'une machine à recette (mutation en place). */
-export function stepCrafter(m: MachineState, bal: Readonly<MachineBalance>, data: Readonly<GameData>): void {
+/** Un tick d'une machine à recette (mutation en place) ; `speed` : multiplicateur du niveau (F2.3). */
+export function stepCrafter(m: MachineState, bal: Readonly<MachineBalance>, data: Readonly<GameData>, speed = 1): void {
   if (m.recipe === null) return;
   const r = findRecipeDef(data, m.recipe);
   if (r === undefined) return;
@@ -136,7 +136,7 @@ export function stepCrafter(m: MachineState, bal: Readonly<MachineBalance>, data
     }
   }
   const d = recipeTicks(r);
-  if (m.progress < d) m.progress += 1;
+  if (m.progress < d) m.progress = m.progress + speed < d ? m.progress + speed : d;
   if (m.progress < d) return;
   const outs = r.outputs;
   let need = 0;

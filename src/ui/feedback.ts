@@ -50,6 +50,10 @@ export function refusalMessage(reason: CommandRejectReason): string {
       return 'Recherche déjà acquise';
     case 'researchLocked':
       return 'Il manque un prérequis';
+    case 'noUpgrade':
+      return 'Pas d’amélioration possible';
+    case 'notEnoughGold':
+      return 'Pas assez d’or';
     case 'adminDisabled':
       return 'Réservé au mode admin';
     case 'invalidAmount':

@@ -9,6 +9,7 @@ export type { SimRunner } from './runner';
 export { benchPlaceCommands, benchExtractorCommands, benchBeltCommands, BENCH_BELT_PREWARM_TICKS } from './bench';
 export { createRng } from './rng';
 export { createTerrain, depositAt, natureAt } from './terrain';
-export { findResearch, isMachineLocked, offerToLab, selectResearch } from './research';
+export { findResearch, isLevelLocked, isMachineLocked, offerToLab, selectResearch } from './research';
+export { levelOf, speedOf, powerOf, nextLevel, upgradeMachine } from './economy';
 export { createMarket, computeItemValues, quotePrice, quoteTicks, sellItem, discoverItem, stepMarket } from './market';
 export { isElectric, fuelEnergy, generatorAvailable, offerToGenerator, stepPower } from './energy';

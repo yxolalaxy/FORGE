@@ -93,6 +93,18 @@ export interface PlaceBeltsCommand {
 }
 
 /**
+ * F2.3 — passe la machine en (x, y) au niveau suivant, contre de l'or.
+ * Refus, dans l'ordre : 'invalidCoord', 'outOfBounds', 'empty' (aucune machine),
+ * 'noUpgrade' (machine sans niveaux ou déjà au dernier), 'locked' (niveau pas
+ * encore recherché), 'notEnoughGold'.
+ */
+export interface UpgradeMachineCommand {
+  type: 'upgradeMachine';
+  x: number;
+  y: number;
+}
+
+/**
  * Choisit la recherche que les labos alimentent. Les livraisons déjà faites à
  * chaque recherche sont conservées. Acceptée : revision += 1 si le choix change.
  * Refus : 'unknownResearch', 'researchDone' (déjà acquise), 'researchLocked'
@@ -133,6 +145,7 @@ export type Command =
   | RemoveTileCommand
   | PlaceMachineCommand
   | PlaceBeltsCommand
+  | UpgradeMachineCommand
   | SelectResearchCommand
   | AdminAddGoldCommand
   | AdminUnlockResearchCommand
@@ -158,6 +171,9 @@ export type CommandRejectReason =
   | 'unknownResearch'
   | 'researchDone'
   | 'researchLocked'
+  // F2.3
+  | 'noUpgrade'
+  | 'notEnoughGold'
   // Mode admin
   | 'adminDisabled'
   | 'invalidAmount';

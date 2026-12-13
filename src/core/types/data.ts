@@ -95,6 +95,8 @@ export interface ResearchDef {
   symbol: string;
   /** Recherches à acquérir avant de pouvoir choisir celle-ci ; sans cycle. */
   requires: ResearchId[];
+  /** F2.3 : niveau de machine (≥ 2) autorisé à la fin, pour toutes les machines. */
+  unlocksLevel?: number;
 }
 
 /** data/balance/research.json : objets à livrer, clé = ResearchId. */
@@ -162,8 +164,23 @@ export interface MachineBalance {
    * sans énergie (les machines de la phase 1 n'en ont pas). Interdit sinon.
    */
   powerKw?: number;
+  /**
+   * F2.3 — extracteur ou machine à recette : niveaux 2, 3… dans l'ordre
+   * (`levels[0]` = niveau 2). Absent : machine non améliorable.
+   */
+  levels?: MachineLevel[];
   /** F2.2 — générateur (obligatoire, interdit sinon) : puissance fournie à pleine charge, kW, entier ≥ 1. */
   outputKw?: number;
+}
+
+/** F2.3 — un niveau d'amélioration d'une machine. */
+export interface MachineLevel {
+  /** Multiplicateur du débit par rapport au niveau 1 (entier ≥ 2, croissant). */
+  speed: number;
+  /** Prix du passage à ce niveau depuis le précédent, en or (entier ≥ 1, croissant). */
+  cost: number;
+  /** Puissance demandée à ce niveau quand elle travaille, kW (entier, croissant). */
+  powerKw: number;
 }
 
 /** data/balance/machines.json : une entrée par MachineDef, clé = MachineId. */

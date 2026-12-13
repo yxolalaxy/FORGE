@@ -20,5 +20,13 @@
   "electricite": [
     { "item": "cagette", "count": 20 },
     { "item": "charbon-de-bois", "count": 60 }
+  ],
+  "niveau-2": [
+    { "item": "cagette", "count": 20 },
+    { "item": "brique", "count": 40 }
+  ],
+  "niveau-3": [
+    { "item": "cagette", "count": 60 },
+    { "item": "charbon-de-bois", "count": 80 }
   ]
 }

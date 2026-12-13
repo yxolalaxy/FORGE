@@ -73,6 +73,10 @@ export interface MachineState {
    * (voir POWER_SCALE). Absent = 0 (machines non électriques, anciennes parties).
    */
   charge?: number;
+  /** F2.3 — niveau (2, 3…). Absent = 1. Modifié par la commande `upgradeMachine`. */
+  level?: number;
+  /** Or payé pour cette machine, niveaux compris. Absent = 0 (machine d'avant l'or). */
+  paid?: number;
   /**
    * Tampon d'entrée (F1.3, machine à recette ; F2.2, combustibles d'un
    * générateur ; toujours [] sinon). Même forme canonique que `buffer`. Chaque pile ≤

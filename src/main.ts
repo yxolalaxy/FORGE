@@ -16,7 +16,7 @@ import researchBalance from '../data/balance/research.json';
 import marketBalance from '../data/balance/market.json';
 import energyBalance from '../data/balance/energy.json';
 import spriteLooks from '../data/sprites.json';
-import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, TICK_MS } from './core/types';
+import { DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, TICK_MS, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult } from './core/types';
 import { initInput, ISO_PROJECTION } from './input/index';
 import { initRenderer } from './render/index';
@@ -35,6 +35,7 @@ import { openIndexedDbStore } from './save/storage';
 import { initAdminPanel } from './ui/admin';
 import { initDebugOverlay } from './ui/debug';
 import { initFeedback } from './ui/feedback';
+import { initMachinePanel } from './ui/machinePanel';
 import { initEnergyIndicator } from './ui/energy';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
@@ -103,6 +104,7 @@ async function main(): Promise<void> {
     feedback.showRefusal(result.reason);
     if (import.meta.env.DEV) logRefusal(cmd, result, tick);
   });
+  const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd));
   const input = initInput(
     renderer.canvas,
     world,
@@ -110,7 +112,15 @@ async function main(): Promise<void> {
     (cmd) => runner.enqueue(cmd),
     (preview) => renderer.setBeltPreview(preview),
     saved?.camera,
-    { projection: ISO_PROJECTION, natureAt: terrain.natureAt },
+    {
+      projection: ISO_PROJECTION,
+      natureAt: terrain.natureAt,
+      onTap: (tile, tool) => {
+        const occupied = world.tiles[tile.y * world.grid.width + tile.x] === TILE_MACHINE;
+        if (occupied && tool.kind !== 'demolish') machinePanel.open(tile.x, tile.y);
+        else machinePanel.close();
+      },
+    },
   );
   const toolbar = initToolbar(
     host,
@@ -183,6 +193,7 @@ async function main(): Promise<void> {
     researchPanel.update();
     market.update();
     energy.update();
+    machinePanel.update();
     adminPanel?.update();
     requestAnimationFrame(frame);
   };

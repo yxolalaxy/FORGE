@@ -31,6 +31,7 @@ interface MachineView {
   readonly output: Sprite | null;
   readonly input: Sprite | null;
   running: boolean;
+  level: number;
   shownTotal: number;
   shownInput: number;
 }
@@ -114,8 +115,15 @@ export function createMachinesView(
       output = gauge(root, -TILE_SIZE / 2, GAUGE_FILL_COLOR);
       if (def?.kind === 'crafter') input = gauge(root, -TILE_SIZE / 2 + GAUGE_H + 1, INPUT_FILL_COLOR);
     }
+    // F2.3 : une pastille par niveau au-dessus du premier.
+    const level = m.level ?? 1;
+    for (let i = 1; i < level; i += 1) {
+      root.addChild(
+        new Graphics().rect((i - 1) * 9 - (level - 1) * 4.5, -TILE_SIZE / 2 - 9, 7, 7).fill(ARROW_COLOR).stroke({ width: 1, color: GAUGE_BACK_COLOR }),
+      );
+    }
     objects.addChild(root);
-    return { root, image, output, input, running: false, shownTotal: -1, shownInput: -1 };
+    return { root, image, output, input, running: false, level, shownTotal: -1, shownInput: -1 };
   };
 
   const syncStructure = (): void => {
@@ -124,7 +132,10 @@ export function createMachinesView(
     const alive = new Set<number>();
     for (const m of world.machines) {
       alive.add(m.id);
-      if (!views.has(m.id)) views.set(m.id, create(m));
+      const old = views.get(m.id);
+      if (old && old.level === (m.level ?? 1)) continue;
+      old?.root.destroy({ children: true });
+      views.set(m.id, create(m));
     }
     for (const [id, v] of views) {
       if (alive.has(id)) continue;

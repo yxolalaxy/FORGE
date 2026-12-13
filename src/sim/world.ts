@@ -28,6 +28,7 @@ import { stepBelts } from './belts';
 import { crafterWantsWork, stepCrafter, totalCount } from './crafters';
 import { chargeAndRun, isElectric, stepPower } from './energy';
 import { findMachineDef, findResourceDef } from './data';
+import { levelOf, speedOf } from './economy';
 import { generateDeposits } from './deposits';
 import { createMarket, stepMarket } from './market';
 import { depositAt } from './terrain';
@@ -160,12 +161,13 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
     if (def === undefined) continue;
     const bal = data.balance.machines[m.machine];
     if (bal === undefined) continue;
-    if (isElectric(bal) && (!machineWantsWork(world, data, m, def, bal) || !chargeAndRun(m, q))) continue;
+    const level = levelOf(m);
+    if (isElectric(bal, level) && (!machineWantsWork(world, data, m, def, bal) || !chargeAndRun(m, q))) continue;
     switch (def.kind) {
       case 'extractor': {
         const item = extractedItem(world, data, m);
         if (item === undefined) break;
-        const rate = bal.ratePerMin ?? 0;
+        const rate = (bal.ratePerMin ?? 0) * speedOf(bal, level);
         let total = 0;
         const buf = m.buffer;
         for (let j = 0; j < buf.length; j += 1) total += buf[j]?.count ?? 0;
@@ -181,7 +183,7 @@ export function step(world: WorldState, data: Readonly<GameData>): void {
         break;
       }
       case 'crafter':
-        stepCrafter(m, bal, data);
+        stepCrafter(m, bal, data, speedOf(bal, level));
         break;
       case 'lab':
       case 'seller':

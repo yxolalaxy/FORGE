@@ -24,6 +24,7 @@ import type {
   MachineDef,
   MachineId,
   MachineKind,
+  MachineLevel,
   MarketBalance,
   RecipeDef,
   RecipeId,
@@ -366,6 +367,10 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
         else b.powerKw = e.powerKw;
       }
     } else if (e.powerKw !== undefined) p.add(`${where} : powerKw réservé aux extracteurs et machines à recette`);
+    if (e.levels !== undefined) {
+      if (kind === 'extractor' || kind === 'crafter') b.levels = readLevels(p, where, e.levels, b);
+      else p.add(`${where} : levels réservé aux extracteurs et machines à recette`);
+    }
     if (kind !== 'generator' && e.outputKw !== undefined) p.add(`${where} : outputKw réservé aux générateurs`);
     if (kind === 'generator') {
       b.outputKw = 0;
@@ -386,6 +391,34 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
     out[id] = b;
   }
   return out;
+}
+
+/** F2.3 : niveaux strictement croissants en débit, prix et puissance. */
+function readLevels(p: Problems, where: string, raw: unknown, base: Readonly<MachineBalance>): MachineLevel[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    p.add(`${where} : levels doit être un tableau non vide de { speed, cost, powerKw }`);
+    return [];
+  }
+  let speed = 1;
+  let cost = 0;
+  let powerKw = base.powerKw ?? 0;
+  return raw.map((e: unknown, i) => {
+    const w = `${where} levels[${i}]`;
+    const rec = isRecord(e) ? e : {};
+    const read = (key: 'speed' | 'cost' | 'powerKw', min: number): number => {
+      const v = rec[key];
+      if (isInt(v) && v > min) return v;
+      p.add(`${w} : ${key} doit être un entier > ${min}`);
+      return min + 1;
+    };
+    speed = read('speed', speed);
+    cost = read('cost', cost);
+    powerKw = read('powerKw', powerKw);
+    if ((base.ratePerMin ?? 0) * speed > TICKS_PER_MINUTE) {
+      p.add(`${w} : ratePerMin × speed dépasse ${TICKS_PER_MINUTE}`);
+    }
+    return { speed, cost, powerKw };
+  });
 }
 
 function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]): WorldGenDef {
@@ -490,7 +523,7 @@ function validateResearch(p: Problems, raw: unknown, machines: MachineDef[]): Re
     const requires: string[] = [];
     if (!Array.isArray(rec.requires)) p.add(`${where} : requires doit être un tableau de recherches`);
     else requires.push(...rec.requires.map(String));
-    return {
+    const def: ResearchDef = {
       id: id ?? '',
       name,
       unlocks,
@@ -498,6 +531,11 @@ function validateResearch(p: Problems, raw: unknown, machines: MachineDef[]): Re
       symbol: typeof rec.symbol === 'string' ? rec.symbol : '',
       requires,
     };
+    if (rec.unlocksLevel !== undefined) {
+      if (!isInt(rec.unlocksLevel) || rec.unlocksLevel < 2) p.add(`${where} : unlocksLevel doit être un entier ≥ 2`);
+      else def.unlocksLevel = rec.unlocksLevel;
+    }
+    return def;
   });
   checkResearchTree(p, list);
   return list;

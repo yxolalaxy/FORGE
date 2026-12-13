@@ -15,7 +15,7 @@ export interface EnergyHandle {
 /** Vrai si le monde contient un générateur ou une machine électrique. */
 export function hasPowerGrid(world: Readonly<WorldState>, data: Readonly<GameData>): boolean {
   for (const m of world.machines) {
-    if ((data.balance.machines[m.machine]?.powerKw ?? 0) > 0) return true;
+    if ((m.level ?? 1) > 1 || (data.balance.machines[m.machine]?.powerKw ?? 0) > 0) return true;
     if (data.machines.find((d) => d.id === m.machine)?.kind === 'generator') return true;
   }
   return false;

@@ -22,6 +22,8 @@ const ALL: Record<CommandRejectReason, true> = {
   unknownResearch: true,
   researchDone: true,
   researchLocked: true,
+  noUpgrade: true,
+  notEnoughGold: true,
   adminDisabled: true,
   invalidAmount: true,
 };

@@ -288,7 +288,8 @@ export function initResearchTree(
     const machines = def.unlocks.map((id) => data.machines.find((m) => m.id === id)?.name ?? id);
     const next = data.research.filter((r) => r.requires.includes(def.id)).map((r) => r.name);
     const lines = [`${def.symbol} ${def.name} — ${BRANCH_NAMES[def.branch]} · ${STATUS_NAMES[status]}`];
-    lines.push(machines.length > 0 ? `Débloque : ${machines.join(', ')}` : 'Aucune machine : ouvre la suite');
+    if (def.unlocksLevel !== undefined) lines.push(`Débloque : niveau ${def.unlocksLevel} des machines`);
+    else lines.push(machines.length > 0 ? `Débloque : ${machines.join(', ')}` : 'Aucune machine : ouvre la suite');
     if (next.length > 0) lines.push(`Mène à : ${next.join(', ')}`);
     const missing = def.requires.filter((id) => !world.research.done.includes(id));
     if (missing.length > 0) lines.push(`Il faut d’abord : ${missing.map(nameOf).join(', ')}`);

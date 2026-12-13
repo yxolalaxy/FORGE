@@ -12,10 +12,11 @@ import { POWER_SCALE, TICK_RATE } from '../core/types';
 import type { GameData, ItemId, MachineBalance, MachineDef, MachineState, WorldState } from '../core/types';
 import { addToStacks, stackCount } from './crafters';
 import { findMachineDef } from './data';
+import { levelOf, powerOf } from './economy';
 
 /** Vrai si la machine consomme de l'énergie (machine électrique). */
-export function isElectric(bal: Readonly<MachineBalance>): boolean {
-  return bal.powerKw !== undefined && bal.powerKw > 0;
+export function isElectric(bal: Readonly<MachineBalance>, level = 1): boolean {
+  return powerOf(bal, level) > 0;
 }
 
 /** Énergie (kW·tick) d'un combustible dans un générateur ; 0 si ce n'est pas un combustible. */
@@ -86,7 +87,7 @@ function powerIndex(world: Readonly<WorldState>, data: Readonly<GameData>): Powe
     const bal = data.balance.machines[m.machine];
     if (def === undefined || bal === undefined) continue;
     if (def.kind === 'generator') generators.push(j);
-    else if (isElectric(bal) && (def.kind === 'extractor' || def.kind === 'crafter')) consumers.push(j);
+    else if (isElectric(bal, levelOf(m)) && (def.kind === 'extractor' || def.kind === 'crafter')) consumers.push(j);
   }
   idx = { revision: world.revision, count: ms.length, data, consumers, generators };
   indexes.set(world, idx);
@@ -116,7 +117,7 @@ export function stepPower(world: WorldState, data: Readonly<GameData>, wantsWork
     const m = ms[cs[k] as number] as MachineState;
     const def = findMachineDef(data, m.machine) as MachineDef;
     const bal = data.balance.machines[m.machine] as MachineBalance;
-    if (wantsWork(world, data, m, def, bal)) demand += bal.powerKw ?? 0;
+    if (wantsWork(world, data, m, def, bal)) demand += powerOf(bal, levelOf(m));
   }
   let capacity = 0;
   const gs = idx.generators;

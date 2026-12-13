@@ -35,6 +35,16 @@ export function isMachineLocked(world: Readonly<WorldState>, data: Readonly<Game
   return false;
 }
 
+/** F2.3 — vrai si le niveau de machine `level` attend une recherche. */
+export function isLevelLocked(world: Readonly<WorldState>, data: Readonly<GameData>, level: number): boolean {
+  const list = data.research;
+  for (let i = 0; i < list.length; i += 1) {
+    const r = list[i] as ResearchDef;
+    if (r.unlocksLevel === level && !world.research.done.includes(r.id)) return true;
+  }
+  return false;
+}
+
 /** Vrai si tout le coût de `id` a été livré. */
 function isPaid(world: Readonly<WorldState>, data: Readonly<GameData>, id: ResearchId): boolean {
   const cost = data.balance.research[id];

@@ -17,6 +17,7 @@ import type {
 } from '../core/types';
 import { rebuildBelts } from './belts';
 import { findMachineDef } from './data';
+import { upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch } from './research';
 import { depositAt, natureAt } from './terrain';
 
@@ -190,6 +191,12 @@ export function applyCommand(world: WorldState, cmd: Command, data: Readonly<Gam
         rebuildBelts(world);
       }
       return OK;
+    }
+    case 'upgradeMachine': {
+      const i = tileIndex(world, cmd.x, cmd.y);
+      if (typeof i === 'string') return reject(i);
+      const reason = upgradeMachine(world, data, cmd.x, cmd.y);
+      return reason === null ? OK : reject(reason);
     }
     case 'selectResearch': {
       const reason = selectResearch(world, data, cmd.research);

@@ -41,6 +41,8 @@ function isMachines(v: unknown, tiles: Record<number, number>, width: number, he
     if (!isInt(m.x, 0, width - 1) || !isInt(m.y, 0, height - 1) || !isInt(m.dir, 0, 3)) return false;
     if (!isInt(m.progress) || !isStacks(m.input) || !isStacks(m.buffer)) return false;
     if (m.charge !== undefined && !isInt(m.charge, 0, POWER_SCALE - 1)) return false;
+    if (m.level !== undefined && !isInt(m.level, 2, 16)) return false;
+    if (m.paid !== undefined && !isInt(m.paid)) return false;
     if (m.recipe !== null && !isStr(m.recipe)) return false;
     const t = m.y * width + m.x;
     if (tiles[t] !== TILE_MACHINE || used.has(t)) return false;

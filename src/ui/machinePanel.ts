@@ -1,0 +1,157 @@
+/**
+ * Fiche d'une machine posée (F2.3) : niveau, débit, énergie et bouton
+ * d'amélioration. Lit le monde sans l'écrire : émet `upgradeMachine`.
+ * N'importe ni pixi.js, ni src/render/, ni src/sim/.
+ */
+import type { Command, GameData, MachineState, WorldState } from '../core/types';
+import { TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK } from './layout';
+import { formatGold } from './market';
+
+export interface MachinePanelHandle {
+  /** Ouvre la fiche de la machine en (x, y) ; la ferme s'il n'y en a pas. */
+  open(x: number, y: number): void;
+  close(): void;
+  /** À chaque image : ne touche au DOM que si la fiche change. */
+  update(): void;
+  destroy(): void;
+}
+
+/** Contenu de la fiche d'une machine. */
+export interface MachineSheet {
+  text: string;
+  /** Libellé du bouton d'amélioration ; null : pas de bouton. */
+  upgrade: string | null;
+  /** Vrai si l'amélioration serait acceptée. */
+  ready: boolean;
+}
+
+export function machineSheet(world: Readonly<WorldState>, data: Readonly<GameData>, m: Readonly<MachineState>): MachineSheet {
+  const def = data.machines.find((d) => d.id === m.machine);
+  const bal = data.balance.machines[m.machine];
+  const level = m.level ?? 1;
+  const current = level > 1 ? bal?.levels?.[level - 2] : undefined;
+  const next = bal?.levels?.[level - 1];
+  const speed = current?.speed ?? 1;
+  const power = current?.powerKw ?? bal?.powerKw ?? 0;
+  const lines = [`${def?.name ?? m.machine}${bal?.levels ? ` — niveau ${level}` : ''}`];
+  if (def?.kind === 'extractor') lines.push(`Débit : ${(bal?.ratePerMin ?? 0) * speed} / min`);
+  else if (def?.kind === 'crafter') lines.push(`Vitesse : ×${speed}`);
+  if (def?.kind === 'extractor' || def?.kind === 'crafter') {
+    lines.push(power > 0 ? `Énergie : ${power} kW` : 'Sans énergie');
+  }
+  if (next === undefined) return { text: lines.join('\n'), upgrade: null, ready: false };
+  const locked = data.research.some((r) => r.unlocksLevel === level + 1 && !world.research.done.includes(r.id));
+  const gain = `×${next.speed}, ${next.powerKw} kW`;
+  return {
+    text: lines.join('\n'),
+    upgrade: locked
+      ? `🔒 Niveau ${level + 1} (${gain}) — à rechercher`
+      : `Niveau ${level + 1} (${gain}) — ${formatGold(next.cost)}`,
+    ready: !locked && world.gold >= next.cost,
+  };
+}
+
+export function initMachinePanel(
+  host: HTMLElement,
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  emit: (cmd: Command) => void,
+): MachinePanelHandle {
+  const panel = document.createElement('div');
+  panel.dataset.forgeMachine = '';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Machine');
+  Object.assign(panel.style, {
+    position: 'fixed',
+    left: '50%',
+    bottom: `calc(${TOOLBAR_HEIGHT_PX + TOUCH_TARGET_PX + 16}px + env(safe-area-inset-bottom, 0px))`,
+    transform: 'translateX(-50%)',
+    zIndex: Z_FEEDBACK,
+    width: 'min(300px, calc(100vw - 32px))',
+    padding: '12px',
+    boxSizing: 'border-box',
+    borderRadius: '14px',
+    border: '2px solid #3d2a14',
+    font: '600 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    color: '#e8e8e8',
+    background: 'rgba(95, 63, 34, 0.97)',
+    display: 'none',
+  } satisfies Partial<CSSStyleDeclaration>);
+
+  const info = document.createElement('div');
+  info.dataset.forgeMachineInfo = '';
+  info.style.whiteSpace = 'pre-line';
+  const listeners: Array<{ el: HTMLElement; fn: () => void }> = [];
+  const button = (onPress: () => void): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    Object.assign(b.style, {
+      width: '100%',
+      minHeight: `${TOUCH_TARGET_PX}px`,
+      marginTop: '8px',
+      padding: '0 10px',
+      border: '2px solid #3d2a14',
+      borderRadius: '10px',
+      font: 'inherit',
+      color: '#14161b',
+      background: '#e8a33d',
+      touchAction: 'manipulation',
+      cursor: 'pointer',
+    } satisfies Partial<CSSStyleDeclaration>);
+    b.addEventListener('click', onPress);
+    listeners.push({ el: b, fn: onPress });
+    return b;
+  };
+
+  let cell: { x: number; y: number } | null = null;
+  const upgrade = button(() => {
+    if (cell !== null) emit({ type: 'upgradeMachine', x: cell.x, y: cell.y });
+  });
+  upgrade.dataset.forgeUpgrade = '';
+  const closeButton = button(() => close());
+  closeButton.textContent = 'Fermer';
+  panel.appendChild(info);
+  panel.appendChild(upgrade);
+  panel.appendChild(closeButton);
+  host.appendChild(panel);
+
+  let shown = '';
+  function close(): void {
+    cell = null;
+    shown = '';
+    panel.style.display = 'none';
+  }
+  const update = (): void => {
+    if (cell === null) return;
+    const { x, y } = cell;
+    const m = world.machines.find((o) => o.x === x && o.y === y);
+    if (m === undefined) {
+      close();
+      return;
+    }
+    const sheet = machineSheet(world, data, m);
+    const key = `${sheet.text}|${sheet.upgrade}|${sheet.ready}`;
+    if (key === shown) return;
+    shown = key;
+    info.textContent = sheet.text;
+    upgrade.textContent = sheet.upgrade ?? '';
+    upgrade.style.display = sheet.upgrade === null ? 'none' : 'block';
+    upgrade.style.opacity = sheet.ready ? '1' : '0.55';
+  };
+
+  return {
+    open: (x, y) => {
+      cell = { x, y };
+      shown = '';
+      panel.style.display = 'block';
+      update();
+    },
+    close,
+    update,
+    destroy: () => {
+      for (const { el, fn } of listeners) el.removeEventListener('click', fn);
+      listeners.length = 0;
+      panel.remove();
+    },
+  };
+}

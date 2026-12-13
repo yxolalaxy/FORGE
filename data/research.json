@@ -5,5 +5,7 @@
   { "id": "usine", "name": "Usine", "branch": "production", "symbol": "🏭", "requires": ["terre-cuite"], "unlocks": ["usine"] },
   { "id": "commerce", "name": "Commerce", "branch": "commerce", "symbol": "💰", "requires": ["usine"], "unlocks": ["comptoir"] },
   { "id": "vapeur", "name": "Machine à vapeur", "branch": "energie", "symbol": "♨️", "requires": ["terre-cuite"], "unlocks": ["machine-a-vapeur"] },
-  { "id": "electricite", "name": "Électricité", "branch": "energie", "symbol": "⚡", "requires": ["vapeur", "usine"], "unlocks": ["extracteur-electrique", "scierie-electrique"] }
+  { "id": "electricite", "name": "Électricité", "branch": "energie", "symbol": "⚡", "requires": ["vapeur", "usine"], "unlocks": ["extracteur-electrique", "scierie-electrique"] },
+  { "id": "niveau-2", "name": "Niveau 2", "branch": "production", "symbol": "⏫", "requires": ["usine", "vapeur"], "unlocks": [], "unlocksLevel": 2 },
+  { "id": "niveau-3", "name": "Niveau 3", "branch": "production", "symbol": "🚀", "requires": ["niveau-2", "electricite"], "unlocks": [], "unlocksLevel": 3 }
 ]
