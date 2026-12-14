@@ -9,7 +9,7 @@
  *
  * N'importe que des types/constantes de ../core/types (ni src/input, ni src/sim).
  */
-import { Application, Container, Graphics, Rectangle, TilingSprite, UPDATE_PRIORITY } from 'pixi.js';
+import { Application, Container, TilingSprite, UPDATE_PRIORITY } from 'pixi.js';
 import {
   TILE_SIZE,
   type BeltPreview,
@@ -31,10 +31,15 @@ import { createIslandView } from './island';
 import { createMachinesView } from './machines';
 import { createOffshoreView } from './offshore';
 import { createSceneryView } from './scenery';
-import { loadSprites, SPRITE_SCALE, type SpriteLooks } from './sprites';
+import { loadSprites, type SpriteLooks } from './sprites';
+import { isoPattern } from './isoPattern';
+import { grassKey } from './terrainLook';
 import { createTilesView } from './tiles';
 
 /** Couleur de fond : identique au CSS de index.html. */
+/** Côté du motif d'herbe répété, en cases écran. */
+const GRASS_PERIOD = 8;
+const GRASS_COLOR = 0x5d8c3a;
 const BACKGROUND = 0x2f4a2a;
 /** Au-delà de 2, coût GPU élevé sur mobile pour un gain invisible. */
 const MAX_RESOLUTION = 2;
@@ -80,27 +85,16 @@ export async function initRenderer(
 
   const sprites = await loadSprites(looks);
 
-  // Herbe : un motif rectangulaire (losange central + 4 quarts) répété.
-  const pattern = new Container();
-  for (const [x, y] of [[64, 32], [0, 0], [128, 0], [0, 64], [128, 64]] as const) {
-    const s = sprites.make('grass');
-    s.anchor.set(0.5);
-    s.scale.set(1);
-    s.position.set(x, y);
-    pattern.addChild(s);
-  }
-  // Fond uni sous le motif : masque les jointures.
-  pattern.addChildAt(new Graphics().rect(0, 0, 128, 64).fill(0x5d8c3a), 0);
+  // Herbe : un motif de variantes répété.
   const grass = new TilingSprite({
-    texture: app.renderer.generateTexture({ target: pattern, frame: new Rectangle(0, 0, 128, 64) }),
+    texture: isoPattern(app.renderer, GRASS_PERIOD, GRASS_COLOR, (u, v) => sprites.texture(grassKey(u, v))),
   });
-  pattern.destroy({ children: true });
 
   const worldLayer = new Container({ isRenderGroup: true });
   const objects = new Container({ sortableChildren: true });
   const beltTextures = createBeltTextures(app.renderer);
   const scenery = createSceneryView(world, data, terrain, sprites, looks, objects, island);
-  const islandView = island ? createIslandView(world, island, app.renderer, data) : null;
+  const islandView = island ? createIslandView(world, island, app.renderer, data, sprites) : null;
   const offshore = island ? createOffshoreView(world, island) : null;
   const tiles = createTilesView(world, objects, data);
   const machines = createMachinesView(world, data, sprites, looks, objects);
@@ -130,7 +124,7 @@ export async function initRenderer(
     worldLayer.position.set(width / 2 - cx * zoom, height / 2 - cy * zoom);
     grass.width = width;
     grass.height = height;
-    grass.tileScale.set(SPRITE_SCALE * zoom);
+    grass.tileScale.set(zoom);
     // Le motif a ses losanges centrés une demi-case à côté des cases.
     grass.tilePosition.set(worldLayer.position.x, worldLayer.position.y + (TILE_SIZE / 2) * zoom);
 

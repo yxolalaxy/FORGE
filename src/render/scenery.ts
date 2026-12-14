@@ -32,7 +32,8 @@ import {
 } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
-import { isSpriteName, type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
+import { type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
+import { shoreKey } from './terrainLook';
 
 const CHUNK = 16;
 /** Débord des objets hauts autour de leur case (px monde). */
@@ -202,8 +203,17 @@ export function createSceneryView(
     const look = looks.resources[id];
     if (look) return { ground: look.ground, object: look.object, tint: 0xffffff };
     const def = data.resources.find((r) => r.id === id);
-    return { ground: 'dirt', object: undefined, tint: parseColor(def?.color, 0xffffff) };
+    return { ground: 'tiles/dirt', object: undefined, tint: parseColor(def?.color, 0xffffff) };
   });
+
+  /** Eau pour les rivages : mer, rivière ou lac. */
+  const wet = (x: number, y: number): boolean => {
+    if (island) {
+      const p = island.parcelAt(x, y);
+      if (p < 0 || island.layout.parcels[p]!.mer) return true;
+    } else if (x < 0 || y < 0 || x >= width || y >= height) return false;
+    return terrain.natureAt(x, y) === NATURE_WATER;
+  };
 
   const hidden = (d: Decor): boolean =>
     (world.tiles[d.y * width + d.x] ?? TILE_EMPTY) !== TILE_EMPTY ||
@@ -212,7 +222,6 @@ export function createSceneryView(
   const groundSprite = (parent: Container, name: SpriteName, x: number, y: number): Sprite => {
     const s = sprites.make(name);
     s.position.set(isoX((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE), isoY((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE));
-    if (name === 'water' || name === 'dirt') s.anchor.set(0.5, 1);
     parent.addChild(s);
     return s;
   };
@@ -232,10 +241,14 @@ export function createSceneryView(
         const deposit = terrain.depositAt(x, y);
         const nature = terrain.natureAt(x, y);
         let name: SpriteName | undefined;
+        if (deposit === DEPOSIT_NONE && nature !== NATURE_WATER && !island?.bridgeAt(x, y)) {
+          const shore = shoreKey((dx, dy) => wet(x + dx, y + dy));
+          if (shore !== null) groundSprite(chunk.ground, shore, x, y);
+        }
         if (deposit !== DEPOSIT_NONE) {
           const look = deposits[deposit - 1];
-          if (isSpriteName(look?.ground)) groundSprite(chunk.ground, look.ground, x, y).tint = look.tint;
-          if (isSpriteName(look?.object)) name = look.object;
+          if (sprites.has(look?.ground)) groundSprite(chunk.ground, look.ground, x, y).tint = look.tint;
+          if (sprites.has(look?.object)) name = look.object;
         }
         if (island?.geyserAt(x, y)) {
           const s = TILE_SIZE;
@@ -247,7 +260,7 @@ export function createSceneryView(
           chunk.ground.addChild(deck(x, y));
         }
         if (nature === NATURE_WATER) {
-          water.push({ sprite: groundSprite(chunk.ground, 'water', x, y), x, y });
+          water.push({ sprite: groundSprite(chunk.ground, 'tiles/water_shallow', x, y), x, y });
           continue;
         }
         if (nature === NATURE_OBSTACLE) {
@@ -255,7 +268,7 @@ export function createSceneryView(
           const repere = island?.repereAt(x, y) ?? null;
           if (wreck !== null || repere !== null) name = undefined;
           // Pont cassé : l'eau reste visible sous ses débris.
-          if (repere?.def.repare) water.push({ sprite: groundSprite(chunk.ground, 'water', x, y), x, y });
+          if (repere?.def.repare) water.push({ sprite: groundSprite(chunk.ground, 'tiles/water_shallow', x, y), x, y });
           if (repere !== null && x === repere.x && y === repere.y) {
             const shape = repereShape(repere, Boolean(world.reperes?.[repere.def.id]), era, world.marchand?.present === false);
             const decor: Decor = { sprite: shape, x, y, nature: true };
@@ -271,7 +284,7 @@ export function createSceneryView(
             chunk.decor.push(decor);
           }
           const image = wreck === null && repere === null ? data.island?.obstacles[island?.obstacleAt(x, y) ?? '']?.image : undefined;
-          if (isSpriteName(image)) name = image;
+          if (sprites.has(image)) name = image;
           if (island?.hillAt(x, y)) name = 'boulder';
           const s = TILE_SIZE;
           const mark = new Graphics()

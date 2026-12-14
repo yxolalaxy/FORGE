@@ -5,7 +5,9 @@
  * valeurs `below` sont mesurées sur les images.
  */
 import { Assets, Sprite, type Texture } from 'pixi.js';
+import { anchorRatio, FORGE_SCALE, getAsset, loadForgeAssets } from '../assets/forgeAssets';
 import { TILE_SIZE } from '../core/types';
+import { GRASS_KEYS, SHORE_KEYS } from './terrainLook';
 
 /** Images dessinées à 128 px de large par case, affichées sur 2·TILE_SIZE. */
 export const SPRITE_SCALE = (2 * TILE_SIZE) / 128;
@@ -24,10 +26,6 @@ export function beltFile(from: number, to: number): string {
 
 /** Nom → [fichier, `below` en px, largeur d'emprise en px]. */
 const FILES = {
-  grass: ['tiles/grass', 0, 128],
-  water: ['tiles/water', 0, 128],
-  dirt: ['tiles/dirt', 0, 128],
-  ore_stone: ['tiles/ore_stone', 4, 128],
   bush: ['nature/bush', 4, 128],
   flowers: ['nature/flowers', 4, 128],
   rocks_small: ['nature/rocks_small', 4, 128],
@@ -45,7 +43,10 @@ const FILES = {
   crates: ['machines/crates', 4, 128],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
-export type SpriteName = keyof typeof FILES;
+/** Clé du pack (« catégorie/id ») ou nom d'une ancienne image de `FILES`. */
+export type SpriteName = string;
+
+const TILE_KEYS = [...GRASS_KEYS, ...SHORE_KEYS, 'tiles/water_shallow', 'tiles/water_deep', 'tiles/dirt', 'tiles/clay', 'tiles/ore_stone'];
 
 /** Correspondance jeu → images (data/sprites.json). Sans entrée : bloc ou pastille de couleur. */
 export interface SpriteLooks {
@@ -57,15 +58,14 @@ export interface SpriteLooks {
   items: Readonly<Record<string, string>>;
 }
 
-export function isSpriteName(name: string | undefined): name is SpriteName {
-  return name !== undefined && Object.prototype.hasOwnProperty.call(FILES, name);
-}
-
 export function assetUrl(file: string): string {
   return `${import.meta.env.BASE_URL}assets/${file}.png`;
 }
 
 export interface SpriteSet {
+  has(name: string | undefined): name is SpriteName;
+  /** Côté d'emprise (cases) pour lequel l'image est dessinée. */
+  footprint(name: SpriteName): number;
   /** Nouveau sprite posé sur son ancre, à l'échelle d'une case. */
   make(name: SpriteName): Sprite;
   /** Change l'image d'un sprite créé par `make` (ancre et échelle comprises). */
@@ -106,18 +106,32 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
       }
     }
   }
+  jobs.push(loadForgeAssets(TILE_KEYS));
   await Promise.all(jobs);
+  const forge = new Set<string>(TILE_KEYS);
+  const legacy = (name: string): readonly [string, number, number] | undefined =>
+    Object.prototype.hasOwnProperty.call(FILES, name) ? FILES[name as keyof typeof FILES] : undefined;
 
-  const texture = (name: SpriteName): Texture => textures.get(name) as Texture;
+  const texture = (name: SpriteName): Texture => (forge.has(name) ? getAsset(name).texture : (textures.get(name) as Texture));
   const apply = (sprite: Sprite, name: SpriteName): void => {
-    const [, below, footprint] = FILES[name];
-    const t = texture(name);
-    sprite.texture = t;
-    sprite.anchor.set(0.5, (t.height - below) / t.height);
-    sprite.scale.set((SPRITE_SCALE * 128) / footprint);
+    sprite.texture = texture(name);
+    const old = legacy(name);
+    if (old) {
+      const [, below, footprint] = old;
+      sprite.anchor.set(0.5, (sprite.texture.height - below) / sprite.texture.height);
+      sprite.scale.set((SPRITE_SCALE * 128) / footprint);
+    } else {
+      sprite.anchor.set(...anchorRatio(getAsset(name)));
+      sprite.scale.set(FORGE_SCALE);
+    }
   };
 
   return {
+    has: (name): name is SpriteName => name !== undefined && (forge.has(name) || legacy(name) !== undefined),
+    footprint: (name) => {
+      const old = legacy(name);
+      return old ? old[2] / 128 : getAsset(name).footprint_tiles[0];
+    },
     texture,
     apply,
     make(name) {

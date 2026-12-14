@@ -9,14 +9,15 @@
  * que quand `revision` change ; une parcelle défrichée perd son brouillard en
  * fondu. Lit le monde, ne le modifie jamais.
  */
-import { Container, Graphics, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
+import { Container, Graphics, Matrix, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
 import { TILE_SIZE, type GameData, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
+import { isoPattern } from './isoPattern';
+import type { SpriteSet } from './sprites';
 
 const SEA_COLOR = 0x2d6f9c;
-const SHORE_COLOR = 0xbfe3f2;
-const SHORE_ALPHA = 0.55;
+const SHALLOW_COLOR = 0x3f9db0;
 const FOG_COLOR = 0xcfd5dc;
 /** Voile d'une parcelle repérée : on devine le terrain dessous. */
 const SPOTTED_ALPHA = 0.6;
@@ -103,6 +104,7 @@ export function createIslandView(
   island: IslandQuery,
   renderer: Renderer,
   data: Readonly<GameData>,
+  sprites: SpriteSet,
 ): IslandView {
   const { layout, originX: ox, originY: oy } = island;
   const n = layout.taille;
@@ -127,23 +129,30 @@ export function createIslandView(
   for (const p of layout.parcels) {
     if (p.mer) water.poly(diamond(ox + p.x * t, oy + p.y * t, ox + (p.x + 1) * t, oy + (p.y + 1) * t));
   }
-  water.fill(SEA_COLOR);
-  // Écume : chaque bord entre une parcelle de terre et la mer.
-  const shore = new Graphics();
-  const edge = (ax: number, ay: number, bx: number, by: number): void => {
-    shore.moveTo(isoX(ax * TILE_SIZE, ay * TILE_SIZE), isoY(ax * TILE_SIZE, ay * TILE_SIZE));
-    shore.lineTo(isoX(bx * TILE_SIZE, by * TILE_SIZE), isoY(bx * TILE_SIZE, by * TILE_SIZE));
-  };
+  // Au large : eau profonde ; le long des côtes, une case d'eau peu profonde.
+  const pattern = (key: string, color: number): Texture => isoPattern(renderer, 1, color, () => sprites.texture(key));
+  const deep = pattern('tiles/water_deep', SEA_COLOR);
+  const shallow = pattern('tiles/water_shallow', SHALLOW_COLOR);
+  // Le motif a ses losanges centrés une demi-case à côté des cases.
+  const matrix = new Matrix().translate(0, TILE_SIZE / 2);
+  water.fill({ texture: deep, textureSpace: 'global', matrix });
+  const coast = new Graphics();
   for (const p of layout.parcels) {
     if (p.mer) continue;
     const x0 = ox + p.x * t;
     const y0 = oy + p.y * t;
-    if (isSea(p.x, p.y - 1)) edge(x0, y0, x0 + t, y0);
-    if (isSea(p.x + 1, p.y)) edge(x0 + t, y0, x0 + t, y0 + t);
-    if (isSea(p.x, p.y + 1)) edge(x0, y0 + t, x0 + t, y0 + t);
-    if (isSea(p.x - 1, p.y)) edge(x0, y0, x0, y0 + t);
+    // Voisines en mer : bande (côté) ou case (coin) qui longe la parcelle.
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        if ((dx === 0 && dy === 0) || !isSea(p.x + dx, p.y + dy)) continue;
+        // Coin déjà couvert par la bande d'une parcelle voisine : rien à ajouter.
+        if (dx !== 0 && dy !== 0 && (!isSea(p.x + dx, p.y) || !isSea(p.x, p.y + dy))) continue;
+        const cx = dx < 0 ? x0 - 1 : dx > 0 ? x0 + t : x0;
+        const cy = dy < 0 ? y0 - 1 : dy > 0 ? y0 + t : y0;
+        coast.poly(diamond(cx, cy, cx + (dx === 0 ? t : 1), cy + (dy === 0 ? t : 1))).fill({ texture: shallow, textureSpace: 'global', matrix });
+      }
+    }
   }
-  shore.stroke({ width: TILE_SIZE / 4, color: SHORE_COLOR, alpha: SHORE_ALPHA });
   // Teinte du sol par anneau : on voit qu'on approche du centre.
   const tint = new Graphics();
   for (const p of layout.parcels) {
@@ -151,7 +160,7 @@ export function createIslandView(
     if (look === undefined) continue;
     tint.poly(diamond(ox + p.x * t, oy + p.y * t, ox + (p.x + 1) * t, oy + (p.y + 1) * t)).fill({ color: parseColor(look.couleur, FOG_COLOR), alpha: look.alpha });
   }
-  sea.addChild(tint, water, shore);
+  sea.addChild(tint, water, coast);
 
   // --- Brouillard : un sprite par parcelle de terre (masqué une fois défrichée). ---
   const fogTex = fogTexture(renderer);
@@ -330,6 +339,8 @@ export function createIslandView(
       sea.destroy({ children: true });
       fog.destroy({ children: true });
       fogTex.destroy(true);
+      deep.destroy(true);
+      shallow.destroy(true);
       for (const tex of icons.values()) tex.destroy(true);
       icons.clear();
     },

@@ -11,7 +11,7 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { capacityOf, portOffset, TILE_SIZE, type GameData, type MachineState, type WorldState } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
-import { isSpriteName, type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
+import { type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
 import { drawCube } from './tiles';
 
 /** Corps d'une machine dont la définition (ou la couleur) manque. */
@@ -109,7 +109,7 @@ export function createMachinesView(
 
   const imagesOf = (machine: string): readonly [SpriteName, SpriteName] | undefined => {
     const [idle, running] = looks.machines[machine] ?? [];
-    return isSpriteName(idle) && isSpriteName(running) ? [idle, running] : undefined;
+    return sprites.has(idle) && sprites.has(running) ? [idle, running] : undefined;
   };
 
   const gauge = (root: Container, y: number, color: number): Sprite => {

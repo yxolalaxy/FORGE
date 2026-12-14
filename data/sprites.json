@@ -1,8 +1,8 @@
 {
   "resources": {
     "foret": { "object": "tree_pine" },
-    "roche": { "ground": "ore_stone" },
-    "glaisiere": { "ground": "dirt" }
+    "roche": { "ground": "tiles/ore_stone" },
+    "glaisiere": { "ground": "tiles/clay" }
   },
   "machines": {
     "extracteur": ["drill_idle", "drill_run"],
