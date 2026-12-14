@@ -7,6 +7,7 @@
 import { exposedCount, RARETES, showcaseComplete, TICK_RATE } from '../core/types';
 import type { Command, GameData, TrouvailleDef, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
+import { packIcon } from '../assets/packImages';
 
 /** Glissement horizontal minimal pour changer d'onglet (px CSS). */
 const SWIPE_PX = 50;
@@ -167,7 +168,9 @@ export function initMaison(
   const showDetail = (t: TrouvailleDef): void => {
     clear(detail);
     const rarity = data.trouvaillesBalance?.raretes[t.rarete].nom ?? t.rarete;
-    detail.appendChild(el('div', { fontSize: '96px', lineHeight: '1.2' }, t.icone));
+    const picture = el('div', { fontSize: '96px', lineHeight: '1.2' });
+    picture.appendChild(packIcon('collection', t.id, t.icone, '128px'));
+    detail.appendChild(picture);
     detail.appendChild(el('div', { fontSize: '22px', margin: '8px 0' }, t.nom));
     detail.appendChild(el('div', { color: colorOf(t) }, rarity));
     detail.appendChild(el('div', { margin: '16px 0', fontWeight: '400', fontSize: '16px' }, t.anecdote));
@@ -199,7 +202,9 @@ export function initMaison(
     });
     b.dataset.forgeShowcase = t.id;
     b.setAttribute('aria-label', n > 0 ? t.nom : 'Trouvaille inconnue');
-    b.appendChild(el('span', n > 0 ? {} : { filter: 'brightness(0)' }, t.icone));
+    const icon = packIcon('collection', t.id, t.icone, '80%');
+    if (n === 0) icon.style.filter = 'brightness(0)';
+    b.appendChild(icon);
     if (n > 1) b.appendChild(el('span', { fontSize: '14px' }, `×${n}`));
     return b;
   };

@@ -648,6 +648,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/book",
+   "id": "book",
+   "category": "icons",
+   "file": "png/icons/book.png",
+   "caption": "Livre ouvert à couverture rouge",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/bottle",
    "id": "bottle",
    "category": "icons",
@@ -720,6 +732,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/check",
+   "id": "check",
+   "category": "icons",
+   "file": "png/icons/check.png",
+   "caption": "Coche verte",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/clay",
    "id": "clay",
    "category": "icons",
@@ -737,6 +761,18 @@
    "category": "icons",
    "file": "png/icons/coal.png",
    "caption": "Charbon de bois : morceaux de charbon noir mat aux reflets bleutés",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/coin",
+   "id": "coin",
+   "category": "icons",
+   "file": "png/icons/coin.png",
+   "caption": "Pièce d'or : disque doré frappé d'un losange",
    "size_1x": [
     64,
     64
@@ -792,11 +828,35 @@
    "png_scale": 2
   },
   {
+   "key": "icons/energy",
+   "id": "energy",
+   "category": "icons",
+   "file": "png/icons/energy.png",
+   "caption": "Énergie : éclair jaune",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/fired_brick",
    "id": "fired_brick",
    "category": "icons",
    "file": "png/icons/fired_brick.png",
    "caption": "Brique cuite : brique rouge-orangé nette aux arêtes vives",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/flame",
+   "id": "flame",
+   "category": "icons",
+   "file": "png/icons/flame.png",
+   "caption": "Flamme orange à cœur jaune",
    "size_1x": [
     64,
     64
@@ -821,6 +881,18 @@
    "category": "icons",
    "file": "png/icons/glass.png",
    "caption": "Verre : plaque de verre bleu clair transparente avec reflets blancs",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/hammer",
+   "id": "hammer",
+   "category": "icons",
+   "file": "png/icons/hammer.png",
+   "caption": "Marteau à manche en bois",
    "size_1x": [
     64,
     64
@@ -928,7 +1000,7 @@
    "id": "lock",
    "category": "icons",
    "file": "png/icons/lock.png",
-   "caption": "Serrure : cadenas en fer gris avec anse arrondie et trou de serrure",
+   "caption": "Verrou : cadenas fermé en laiton",
    "size_1x": [
     64,
     64
@@ -977,6 +1049,30 @@
    "category": "icons",
    "file": "png/icons/nail.png",
    "caption": "Clou : trois clous en fer gris, tête plate, en éventail",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/newspaper",
+   "id": "newspaper",
+   "category": "icons",
+   "file": "png/icons/newspaper.png",
+   "caption": "Journal : feuille imprimée avec titre et colonnes",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/orders",
+   "id": "orders",
+   "category": "icons",
+   "file": "png/icons/orders.png",
+   "caption": "Commandes : écritoire avec feuille et pince en métal",
    "size_1x": [
     64,
     64
@@ -1056,6 +1152,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/river",
+   "id": "river",
+   "category": "icons",
+   "file": "png/icons/river.png",
+   "caption": "Eau : grosse goutte bleue",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/roof_tile",
    "id": "roof_tile",
    "category": "icons",
@@ -1092,6 +1200,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/stats",
+   "id": "stats",
+   "category": "icons",
+   "file": "png/icons/stats.png",
+   "caption": "Statistiques : trois barres de couleur",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/steel",
    "id": "steel",
    "category": "icons",
@@ -1116,11 +1236,47 @@
    "png_scale": 2
   },
   {
+   "key": "icons/tag",
+   "id": "tag",
+   "category": "icons",
+   "file": "png/icons/tag.png",
+   "caption": "Étiquette de prix en carton",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/tin",
    "id": "tin",
    "category": "icons",
    "file": "png/icons/tin.png",
    "caption": "Étain : lingot d'étain blanc argenté mat",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/unknown",
+   "id": "unknown",
+   "category": "icons",
+   "file": "png/icons/unknown.png",
+   "caption": "Inconnu : point d'interrogation crème",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/warning",
+   "id": "warning",
+   "category": "icons",
+   "file": "png/icons/warning.png",
+   "caption": "Avertissement : triangle jaune et point d'exclamation",
    "size_1x": [
     64,
     64
@@ -1244,6 +1400,27 @@
    "anchor_1x": [
     66,
     100
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/boat",
+   "id": "boat",
+   "category": "landmarks",
+   "file": "png/landmarks/boat.png",
+   "caption": "Bateau du convoi : voilier en bois, mât et voile crème",
+   "size_1x": [
+    100,
+    94
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    1
+   ],
+   "anchor_1x": [
+    66,
+    84
    ],
    "margin_below_south_1x": 10
   },
@@ -1463,6 +1640,27 @@
    "margin_below_south_1x": 10
   },
   {
+   "key": "landmarks/empty_camp",
+   "id": "empty_camp",
+   "category": "landmarks",
+   "file": "png/landmarks/empty_camp.png",
+   "caption": "Campement vide : piquets de tente nus, feu éteint et caisse",
+   "size_1x": [
+    132,
+    76
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    66,
+    66
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
    "key": "landmarks/hot_spring",
    "id": "hot_spring",
    "category": "landmarks",
@@ -1523,6 +1721,48 @@
    "anchor_1x": [
     98,
     128
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/islet",
+   "id": "islet",
+   "category": "landmarks",
+   "file": "png/landmarks/islet.png",
+   "caption": "Îlot : petit banc de sable entouré d'eau claire, un palmier et un coffre",
+   "size_1x": [
+    196,
+    116
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    98,
+    106
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/launch_pad",
+   "id": "launch_pad",
+   "category": "landmarks",
+   "file": "png/landmarks/launch_pad.png",
+   "caption": "Pas de tir : socle en béton, tour métallique à bras et fusée à coiffe et ailerons",
+   "size_1x": [
+    260,
+    287
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    4,
+    4
+   ],
+   "anchor_1x": [
+    130,
+    277
    ],
    "margin_below_south_1x": 10
   },
@@ -1672,6 +1912,27 @@
    "anchor_1x": [
     34,
     45
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/ruin",
+   "id": "ruin",
+   "category": "landmarks",
+   "file": "png/landmarks/ruin.png",
+   "caption": "Ruine : pans de murs en pierre effondrés, colonne brisée et gravats",
+   "size_1x": [
+    132,
+    104
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    66,
+    94
    ],
    "margin_below_south_1x": 10
   },

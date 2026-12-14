@@ -7,6 +7,7 @@ import { capacityOf, expandCost, expandPieces, refundPieces, machineCovers, fini
 import type { Command, GameData, MachineState, PieceCost, WorldState } from '../core/types';
 import { formatGold } from './market';
 import { TOUCH_TARGET_PX } from './layout';
+import { packIcon } from '../assets/packImages';
 import { createSheet } from './sheet';
 
 export interface MachinePanelHandle {
@@ -201,7 +202,8 @@ export function initMachinePanel(
       ...sheet.recipes.map((r) => {
         const icon = document.createElement('button');
         icon.type = 'button';
-        icon.textContent = r.emoji;
+        const item = data.recipes.find((o) => o.id === r.id)?.outputs[0]?.item ?? r.id;
+        icon.replaceChildren(packIcon('items', item, r.emoji, '32px'));
         icon.title = r.name;
         icon.setAttribute('aria-label', r.name);
         icon.setAttribute('aria-pressed', String(r.active));

@@ -9,6 +9,7 @@
  */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { capacityOf, portOffset, TILE_SIZE, type GameData, type MachineState, type WorldState } from '../core/types';
+import { fitFootprint } from '../assets/forgeAssets';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import { type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
@@ -38,9 +39,11 @@ interface MachineView {
   shownInput: number;
 }
 
-/** Ajuste l'image à l'emprise de la machine (1 × 1 pour celles d'anciennes sauvegardes). */
-function fit(sprite: Sprite, size: number, footprint: number): void {
-  sprite.scale.set((sprite.scale.x * size) / footprint);
+/** Image ramenée dans l'emprise de la machine, posée sur son coin sud. */
+function fit(sprite: Sprite, size: number, footprint: readonly [number, number]): void {
+  const at = fitFootprint(size, size, footprint);
+  sprite.scale.set(sprite.scale.x * at.scale);
+  sprite.position.set(at.dx, size * TILE_SIZE + at.dy);
 }
 
 /**
@@ -141,7 +144,6 @@ export function createMachinesView(
     const look = imagesOf(m.machine);
     if (look) {
       image = sprites.make(look[0]);
-      image.position.set(0, size * TILE_SIZE);
       fit(image, size, sprites.footprint(look[0]));
       root.addChild(image);
     } else {

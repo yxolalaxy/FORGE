@@ -4,6 +4,7 @@
  */
 import type { GameData, PieceId, Vec2, WorldState } from '../core/types';
 import { Z_FEEDBACK } from './layout';
+import { packIcon } from '../assets/packImages';
 
 /** Pièces en vol en même temps au plus (vitesse admin, nombreux extracteurs). */
 const MAX_FLYING = 6;
@@ -29,6 +30,7 @@ export function initPieces(hud: HTMLElement, world: Readonly<WorldState>, data: 
     color: '#e8e8e8',
     background: 'rgba(20, 22, 27, 0.82)',
     pointerEvents: 'none',
+    whiteSpace: 'pre',
   } satisfies Partial<CSSStyleDeclaration>);
   // Juste sous le solde.
   hud.insertBefore(counter, hud.children[1] ?? null);
@@ -39,19 +41,23 @@ export function initPieces(hud: HTMLElement, world: Readonly<WorldState>, data: 
     const text = piecesText(world, data);
     if (text === shown) return;
     shown = text;
-    counter.textContent = text;
+    counter.replaceChildren(
+      ...(data.pieces ?? [])
+        .filter((p) => (world.pieces?.[p.id] ?? 0) > 0)
+        .flatMap((p) => [packIcon('pieces', p.id, p.icone, '20px'), document.createTextNode(` ${world.pieces?.[p.id]}  `)]),
+    );
     counter.style.display = text === '' ? 'none' : 'block';
   };
   update();
 
   /** Fait voler l'icône depuis le point écran `from` jusqu'au compteur. */
-  const flyIcon = (icon: string, from: Vec2, delay = 0, target: HTMLElement = counter): void => {
+  const flyIcon = (icon: string | Node, from: Vec2, delay = 0, target: HTMLElement = counter): void => {
     if (document.hidden || flying >= MAX_FLYING) return;
     if (from.x < 0 || from.y < 0 || from.x > window.innerWidth || from.y > window.innerHeight) return;
     update();
     const to = target.getBoundingClientRect();
     const coin = document.createElement('div');
-    coin.textContent = icon;
+    coin.append(icon);
     coin.setAttribute('aria-hidden', 'true');
     Object.assign(coin.style, {
       position: 'fixed',
@@ -78,13 +84,13 @@ export function initPieces(hud: HTMLElement, world: Readonly<WorldState>, data: 
     flyIcon,
     fly(piece: PieceId, from: Vec2): void {
       const def = data.pieces?.find((p) => p.id === piece);
-      if (def) flyIcon(def.icone, from);
+      if (def) flyIcon(packIcon('pieces', piece, def.icone, '28px'), from);
     },
     /** Démontage : l'image grossit, tremble et disparaît au point `at`. */
-    burst(icon: string, at: Vec2): void {
+    burst(icon: string | Node, at: Vec2): void {
       if (document.hidden) return;
       const el = document.createElement('div');
-      el.textContent = icon;
+      el.append(icon);
       el.setAttribute('aria-hidden', 'true');
       Object.assign(el.style, {
         position: 'fixed',

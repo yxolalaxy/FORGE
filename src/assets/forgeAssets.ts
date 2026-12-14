@@ -43,6 +43,17 @@ export function indexManifest(entries: readonly ManifestEntry[]): ReadonlyMap<st
 
 export const anchorRatio = (a: Pick<ForgeAsset, 'anchor_1x' | 'size_1x'>): Pair => [a.anchor_1x[0] / a.size_1x[0], a.anchor_1x[1] / a.size_1x[1]];
 
+/**
+ * Image d'emprise a × b ramenée dans une case de w × h sans la déformer, puis
+ * centrée : échelle à appliquer et décalage (px monde) depuis le coin sud.
+ */
+export function fitFootprint(w: number, h: number, [a, b]: Pair): { scale: number; dx: number; dy: number } {
+  const scale = Math.min(w / a, h / b);
+  const ex = ((w - a * scale) / 2) * TILE_SIZE;
+  const ey = ((h - b * scale) / 2) * TILE_SIZE;
+  return { scale, dx: ey - ex, dy: 0 - (ex + ey) / 2 };
+}
+
 /** Coin sud (px monde) et profondeur d'une emprise a × b d'origine (tx, ty). */
 export function southCorner(tx: number, ty: number, [a, b]: Pair): { x: number; y: number; zIndex: number } {
   return { x: (tx + a - (ty + b)) * TILE_SIZE, y: ((tx + a + ty + b) * TILE_SIZE) / 2, zIndex: tx + a + ty + b };

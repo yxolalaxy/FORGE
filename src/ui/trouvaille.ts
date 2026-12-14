@@ -6,6 +6,7 @@
  */
 import type { GameData, TrouvailleDef, Vec2, WorldState } from '../core/types';
 import { Z_FEEDBACK } from './layout';
+import { packIcon } from '../assets/packImages';
 
 const SHOW_MS = 1500;
 const FLIGHT_MS = 600;
@@ -33,7 +34,10 @@ export function initTrouvailles(host: HTMLElement, world: Readonly<WorldState>, 
     const el = document.createElement('div');
     el.dataset.forgeFind = def.id;
     el.setAttribute('role', 'status');
-    el.textContent = `${def.icone}\n${def.nom}\n${rarity?.nom ?? ''}`;
+    const label = document.createElement('div');
+    label.textContent = `${def.nom}\n${rarity?.nom ?? ''}`;
+    el.appendChild(packIcon('collection', def.id, def.icone, '96px'));
+    el.appendChild(label);
     Object.assign(el.style, {
       position: 'fixed',
       left: '50%',

@@ -6,6 +6,7 @@
 import { exposedCount } from '../core/types';
 import type { Command, GameData, MerchantOffer, WorldState } from '../core/types';
 import { createSheet } from './sheet';
+import { packIcon } from '../assets/packImages';
 
 export function offerLabel(data: Readonly<GameData>, o: MerchantOffer): string {
   switch (o.type) {
@@ -77,7 +78,7 @@ export function initMerchantPanel(host: HTMLElement, world: Readonly<WorldState>
       b.style.display = spare[i]! > 0 ? 'block' : 'none';
       const price = data.marchand?.rachat[def.rarete];
       const pieces = Object.entries(price?.pieces ?? {}).map(([id, n]) => ` + ${n} ${data.pieces?.find((p) => p.id === id)?.icone ?? id}`).join('');
-      b.textContent = `Vendre ${def.icone} ${def.nom} (×${spare[i]})\n${price?.or ?? 0} or${pieces}`;
+      b.replaceChildren('Vendre ', packIcon('collection', def.id, def.icone, '32px'), ` ${def.nom} (×${spare[i]})\n${price?.or ?? 0} or${pieces}`);
     });
   };
 

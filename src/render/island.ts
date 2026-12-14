@@ -75,24 +75,15 @@ function iconTexture(renderer: Renderer, icon: string): Texture {
   return texture;
 }
 
-/** Silhouette d'un pas de tir (tour et fusée), base au point (0, 0), en cases. */
-function launchSilhouette(): Graphics {
-  const u = TILE_SIZE;
-  const g = new Graphics();
-  const fill = SILHOUETTE_COLOR;
-  // Socle : losange de 6 × 6 cases centré sur la base.
-  g.poly(diamond(-3, -3, 3, 3)).fill(fill);
-  // Tour de lancement et ses deux bras.
-  g.rect(-6 * u, -24 * u, 2 * u, 24 * u);
-  g.rect(-4 * u, -18 * u, 2.8 * u, 0.7 * u);
-  g.rect(-4 * u, -10 * u, 2.8 * u, 0.7 * u);
-  // Fusée : corps, coiffe, ailerons.
-  g.rect(-1.2 * u, -20 * u, 2.4 * u, 18 * u);
-  g.poly([-1.2 * u, -20 * u, 1.2 * u, -20 * u, 0, -25 * u]);
-  g.poly([-1.2 * u, -6 * u, -1.2 * u, -2 * u, -3 * u, -1 * u]);
-  g.poly([1.2 * u, -6 * u, 1.2 * u, -2 * u, 3 * u, -1 * u]);
-  g.fill(fill);
-  return g;
+/** Agrandissement de l'image du pas de tir : elle doit dépasser de l'horizon. */
+const LAUNCH_SCALE = 3;
+
+/** Silhouette d'un pas de tir, base centrée au point (0, 0). */
+function launchSilhouette(sprites: SpriteSet): Sprite {
+  const image = sprites.make('landmarks/launch_pad');
+  image.scale.set(image.scale.x * LAUNCH_SCALE);
+  image.tint = SILHOUETTE_COLOR;
+  return image;
 }
 
 /** Nombre de bouffées et durée d'une montée (ms). */
@@ -207,7 +198,7 @@ export function createIslandView(
     if (p.icone === '') continue;
     let tex = icons.get(p.icone);
     if (tex === undefined) {
-      tex = iconTexture(renderer, p.icone);
+      tex = sprites.symbol(p.icone) ?? iconTexture(renderer, p.icone);
       icons.set(p.icone, tex);
     }
     const icon = new Sprite(tex);
@@ -220,11 +211,12 @@ export function createIslandView(
 
   // --- Pas de tir : silhouette au centre de sa parcelle, au-dessus du brouillard. ---
   const launch = layout.parcels[layout.pasDeTir];
-  const silhouette = launchSilhouette();
+  const silhouette = launchSilhouette(sprites);
   if (launch) {
     const x = ox + launch.x * t + t / 2;
     const y = oy + launch.y * t + t / 2;
-    silhouette.position.set(isoX(x * TILE_SIZE, y * TILE_SIZE), isoY(x * TILE_SIZE, y * TILE_SIZE));
+    // L'ancre est le coin sud de l'emprise 4 × 4 : deux cases sous le centre.
+    silhouette.position.set(isoX(x * TILE_SIZE, y * TILE_SIZE), isoY(x * TILE_SIZE, y * TILE_SIZE) + 2 * TILE_SIZE * LAUNCH_SCALE);
     fog.addChild(silhouette);
   } else silhouette.visible = false;
 
@@ -251,7 +243,7 @@ export function createIslandView(
       if (text === '') continue;
       let tex = icons.get(text);
       if (tex === undefined) {
-        tex = iconTexture(renderer, text);
+        tex = sprites.symbol(text) ?? iconTexture(renderer, text);
         icons.set(text, tex);
       }
       m.sprite.texture = tex;

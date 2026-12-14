@@ -114,7 +114,7 @@ const CATEGORIES: ReadonlyArray<{ title: string; kinds: ReadonlyArray<MachineDef
   { title: 'Commerce et science', kinds: ['seller', 'lab'] },
 ];
 
-/** Une construction proposée : clé = 'belt', 'block' ou id de machine. */
+/** Une construction proposée : clé = 'belt' ou id de machine. */
 interface Entry {
   key: string;
   name: string;
@@ -131,7 +131,7 @@ export function initToolbar(
   data: Readonly<GameData>,
   onToolChange: (tool: BuildTool) => void,
   onLockedPress: () => void = () => {},
-  /** Image de chaque bouton : clés 'block', 'belt', 'demolish' ou id de machine. */
+  /** Image de chaque bouton : clés 'belt', 'demolish' ou id de machine. */
   icons: Readonly<Record<string, string>> = {},
 ): ToolbarHandle {
   let tool: BuildTool = { kind: 'none' };
@@ -145,13 +145,12 @@ export function initToolbar(
     { key: 'belt', name: 'Tapis', oriented: true, machine: null, lock: null },
     { key: SPLITTER_ID, name: 'Splitter', oriented: true, machine: null, lock: SPLITTER_ID },
     { key: TUNNEL_ID, name: 'Souterrain\n(glisser)', oriented: false, machine: null, lock: TUNNEL_ID },
-    { key: 'block', name: 'Bloc', oriented: false, machine: null, lock: null },
   ];
   const sections: Array<{ title: string; entries: Entry[] }> = [{ title: 'Transport', entries: transport }];
   for (const cat of CATEGORIES) {
     const entries = data.machines
       .filter((d) => cat.kinds.includes(d.kind))
-      .map((d): Entry => ({ key: d.id, name: d.emoji ? `${d.emoji} ${d.name}` : d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter' || d.kind === 'storage', machine: d.id, lock: d.id }));
+      .map((d): Entry => ({ key: d.id, name: d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter' || d.kind === 'storage', machine: d.id, lock: d.id }));
     if (entries.length > 0) sections.push({ title: cat.title, entries });
   }
   sections.push({ title: 'Plans', entries: [{ key: 'copy', name: 'Copier\nune zone', oriented: false, machine: null, lock: null }] });
@@ -164,7 +163,7 @@ export function initToolbar(
     if (e.key === SPLITTER_ID) return { kind: 'splitter', dir };
     if (e.key === TUNNEL_ID) return { kind: 'tunnel' };
     if (e.key === 'copy') return { kind: 'copy' };
-    return e.key === 'block' ? { kind: 'block' } : { kind: 'belt', dir };
+    return { kind: 'belt', dir };
   };
   /** Raccourcis (position stable) et leur ordre d'usage, du plus ancien au plus récent. */
   const quick: string[] = ['belt'];

@@ -30,6 +30,7 @@ import {
   type WorldState,
   reachedEra,
 } from '../core/types';
+import { fitFootprint } from '../assets/forgeAssets';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import { TILE_BLEED } from './isoPattern';
@@ -58,6 +59,17 @@ const NATURE_SPRITES: Readonly<Record<number, SpriteName>> = {
   [NATURE_TREE]: 'nature/tree_leafy',
   [NATURE_BOULDER]: 'nature/boulder',
 };
+
+/** Image du pack ramenée dans l'emprise w × h d'origine (x, y). */
+function packImage(sprites: SpriteSet, key: SpriteName, x: number, y: number, w: number, h: number): Sprite {
+  const image = sprites.make(key);
+  const at = fitFootprint(w, h, sprites.footprint(key));
+  const px = (x + w) * TILE_SIZE;
+  const py = (y + h) * TILE_SIZE;
+  image.scale.set(image.scale.x * at.scale, image.scale.y * at.scale);
+  image.position.set(isoX(px, py) + at.dx, isoY(px, py) + at.dy);
+  return image;
+}
 
 /** Épave sans image : coque en volume sur son emprise, mât et symbole. */
 function wreckShape(wreck: Readonly<PlacedWreck>): Container {
@@ -152,12 +164,10 @@ function repereShape(
   // Marchand parti : pas d'image de tente vide, le volume reste.
   const key = gone ? undefined : looks.blocks[staged.sprite];
   if (sprites.has(key)) {
-    const image = sprites.make(key);
-    const south = isoY((repere.x + w) * s, (repere.y + h) * s);
-    image.position.set(isoX((repere.x + w) * s, (repere.y + h) * s), south);
+    const image = packImage(sprites, key, repere.x, repere.y, w, h);
     out.addChild(image);
     // Le « ! » passe au-dessus du toit.
-    cy = south - image.height * image.anchor.y + 1.5 * s;
+    cy = image.y - image.height * image.anchor.y + 1.5 * s;
   } else out.addChild(walls, emoji(bloc.icone, s, cx, cy - s / 2));
   if (pnj && !(away && repere.def.absent)) {
     const who = looks.pnj[pnj.sprite];
@@ -282,10 +292,8 @@ export function createSceneryView(
           if (sprites.has(look?.object)) name = look.object;
         }
         if (island?.geyserAt(x, y)) {
-          const s = TILE_SIZE;
-          const cx = isoX((x + 0.5) * s, (y + 0.5) * s);
-          const cy = isoY((x + 0.5) * s, (y + 0.5) * s);
-          chunk.ground.addChild(new Graphics().ellipse(cx, cy, s * 0.7, s * 0.35).fill(0x6fd0d8), emoji('♨️', s * 0.7, cx, cy - s * 0.3));
+          const key = looks.blocks.geyser;
+          if (sprites.has(key)) chunk.ground.addChild(packImage(sprites, key, x, y, 1, 1));
         }
         if (island?.bridgeAt(x, y)) {
           chunk.ground.addChild(deck(x, y));
@@ -308,7 +316,13 @@ export function createSceneryView(
             chunk.decor.push(decor);
           }
           if (wreck !== null && x === wreck.x && y === wreck.y) {
-            const hull = wreckShape(wreck);
+            const key = looks.wrecks[wreck.def.id];
+            let hull: Container;
+            if (sprites.has(key)) {
+              const [w, h] = wreck.def.taille;
+              hull = packImage(sprites, key, x, y, w, h);
+              hull.zIndex = x + y + w + h;
+            } else hull = wreckShape(wreck);
             const decor: Decor = { sprite: hull, x, y, nature: true };
             hull.visible = !hidden(decor);
             objects.addChild(hull);

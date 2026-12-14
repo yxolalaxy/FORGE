@@ -61,7 +61,7 @@ describe('ui/toolbar — initToolbar (doublure DOM)', () => {
     const two = fixtureData();
     two.machines.push({ id: 'pompe', name: 'Pompe', era: 'test', kind: 'extractor', extracts: ['sable'] });
     const { buttons } = start(two);
-    for (const re of [/^Tapis/, /^Bloc/, /^Foreuse/, /^Pompe/]) expect(inMenu(re)).toBeDefined();
+    for (const re of [/^Tapis/, /^Foreuse/, /^Pompe/]) expect(inMenu(re)).toBeDefined();
     expect(menu().all().map((e) => e.textContent)).toEqual(expect.arrayContaining(['Transport', 'Extraction']));
     for (const b of buttons) {
       expect(parseFloat(b.style.minWidth ?? '0')).toBeGreaterThanOrEqual(44);

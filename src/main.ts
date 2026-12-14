@@ -29,6 +29,8 @@ import projets from '../data/projets.json';
 import convois from '../data/convois.json';
 import marchand from '../data/marchand.json';
 import spriteLooks from '../data/sprites.json';
+import { skinEmojis } from './assets/emojiSkin';
+import { packIcon } from './assets/packImages';
 import { toolIconFiles } from './assets/toolIcons';
 import { BELT_PLAIN, BELT_SPLITTER, TILE_SIZE, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
@@ -131,6 +133,7 @@ async function main(): Promise<void> {
   const parcels = createIslandQuery(world, data);
   const islandSide = parcels ? parcels.layout.taille * parcels.layout.tailleParcelle : 0;
 
+  skinEmojis(document.body);
   const power = createPowerQuery(world, data);
   const renderer = await initRenderer(host, world, data, terrain, spriteLooks, power, parcels);
   const feedback = initFeedback(host);
@@ -163,13 +166,13 @@ async function main(): Promise<void> {
     dismantling = null;
     const { butin, icone, nom } = wreck.def;
     const gains: string[] = [];
-    const icons: string[] = [];
+    const icons: HTMLElement[] = [];
     for (const [id, n] of Object.entries(butin.pieces)) {
       const symbol = data.pieces?.find((p) => p.id === id)?.icone ?? id;
       gains.push(`+${n} ${symbol}`);
-      icons.push(symbol);
+      icons.push(packIcon('pieces', id, symbol, '28px'));
     }
-    pieceCounter.burst(icone, from);
+    pieceCounter.burst(packIcon('wrecks', wreck.def.id, icone, '128px'), from);
     icons.forEach((symbol, i) => pieceCounter.flyIcon(symbol, from, i * 120));
     feedback.showMessage(`${nom} : ${gains.join(' · ')}`);
   };
