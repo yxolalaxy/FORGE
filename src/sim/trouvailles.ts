@@ -1,5 +1,6 @@
 /** Trouvailles de collection : tirage et inventaire (déterministes). */
-import type { EraId, GameData, ItemId, TrouvailleDef, WorldState } from '../core/types';
+import { distinctTrouvailles, exposedCount, TICKS_PER_MINUTE } from '../core/types';
+import type { CommandRejectReason, EraId, GameData, ItemId, TrouvailleDef, WorldState } from '../core/types';
 import { rngAdvance, rngValue } from './rng';
 
 /** Sépare la suite des trouvailles de celles du terrain, du marché et des pièces. */
@@ -86,4 +87,60 @@ export function rollExtractorTrouvaille(world: WorldState, data: Readonly<GameDa
   if (rngValue(state) / SCALE >= bal.tauxExtracteur * mult) return;
   const id = drawTrouvaille(world, data, `extracteur:${item}`, rngValue(rngAdvance(state)));
   if (id !== null) grantTrouvaille(world, id, parcelle);
+}
+
+/** Un tick de visiteurs : l'or s'accumule à la maison jusqu'au plafond. */
+export function stepVisitors(world: WorldState, data: Readonly<GameData>): void {
+  const bal = data.trouvaillesBalance;
+  if (bal === undefined) return;
+  const rate = bal.orParTrouvaille * distinctTrouvailles(world, data);
+  if (rate === 0) return;
+  const box = (world.visiteurs ??= { or: 0, reste: 0 });
+  if (box.or >= bal.plafondVisiteurs) {
+    box.reste = 0;
+    return;
+  }
+  box.reste += rate;
+  while (box.reste >= TICKS_PER_MINUTE && box.or < bal.plafondVisiteurs) {
+    box.reste -= TICKS_PER_MINUTE;
+    box.or += 1;
+  }
+}
+
+export function collectVisitors(world: WorldState): CommandRejectReason | null {
+  const box = world.visiteurs;
+  if (box === undefined || box.or < 1) return 'empty';
+  world.gold += box.or;
+  const stats = (world.stats ??= { made: {}, used: {} });
+  stats.earned = (stats.earned ?? 0) + box.or;
+  box.or = 0;
+  return null;
+}
+
+/** Donne un exemplaire en trop (ni le dernier, ni un exposé) contre des pièces. */
+export function giveDuplicate(world: WorldState, data: Readonly<GameData>, id: string): CommandRejectReason | null {
+  const def = data.trouvailles?.find((t) => t.id === id);
+  const n = world.trouvailles?.[id] ?? 0;
+  const bal = data.trouvaillesBalance;
+  if (def === undefined || bal === undefined || n < 2 || n - 1 < exposedCount(world, id)) return 'noDuplicate';
+  world.trouvailles![id] = n - 1;
+  for (const [piece, count] of Object.entries(bal.raretes[def.rarete].don)) {
+    const inventory = (world.pieces ??= {});
+    inventory[piece] = (inventory[piece] ?? 0) + count;
+  }
+  return null;
+}
+
+/** Vrai s'il reste un exemplaire de cet objet à exposer. */
+export function canExpose(world: Readonly<WorldState>, data: Readonly<GameData>, id: string): boolean {
+  return data.trouvailles?.find((t) => t.id === id)?.type === 'objet' && (world.trouvailles?.[id] ?? 0) > exposedCount(world, id);
+}
+
+/** Admin : un exemplaire de plus de chaque objet (un 2e appui fait les doublons). */
+export function addAllFinds(world: WorldState, data: Readonly<GameData>): void {
+  for (const t of data.trouvailles ?? []) {
+    if (t.type !== 'objet') continue;
+    if (!owns(world, t.id)) grantTrouvaille(world, t.id, -1);
+    else world.trouvailles![t.id]! += 1;
+  }
 }

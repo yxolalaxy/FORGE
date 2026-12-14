@@ -65,18 +65,9 @@ function consumesAll(r: Readonly<RecipeDef>, input: readonly ItemStack[]): boole
   return true;
 }
 
-/**
- * Recette qui accepterait `item` dans la machine `m` : sa recette calée si elle
- * le consomme. Sinon, au repos, la 1re recette de la machine qui consomme
- * `item` et tout ce qui est déjà entré (deux recettes peuvent partager un
- * intrant : le charbon arrivé en premier ne condamne pas la machine).
- */
+/** Recette active ; sans recette, la 1re de la machine qui consomme `item` et tout ce qui est entré. */
 function recipeFor(m: Readonly<MachineState>, item: ItemId, data: Readonly<GameData>): RecipeDef | undefined {
-  if (m.recipe !== null) {
-    const r = findRecipeDef(data, m.recipe);
-    if (r !== undefined && consumes(r, item)) return r;
-    if (m.progress !== 0) return undefined;
-  }
+  if (m.recetteId !== null) return findRecipeDef(data, m.recetteId);
   const list = data.recipes;
   for (let i = 0; i < list.length; i += 1) {
     const r = list[i];
@@ -85,10 +76,12 @@ function recipeFor(m: Readonly<MachineState>, item: ItemId, data: Readonly<GameD
   return undefined;
 }
 
-/**
- * Tente de faire entrer `item` dans la machine à recette `m` (mutation) ;
- * renvoie vrai si accepté. Cale la machine sur la recette si elle était libre.
- */
+/** Quantité de `item` demandée par `r` (0 s'il n'en consomme pas). */
+function required(r: Readonly<RecipeDef>, item: ItemId): number {
+  return stackCount(r.inputs, item);
+}
+
+/** Tente de faire entrer `item` dans la machine à recette `m` (mutation) ; renvoie vrai si accepté. */
 export function offerToCrafter(
   m: MachineState,
   item: ItemId,
@@ -97,9 +90,19 @@ export function offerToCrafter(
 ): boolean {
   const r = recipeFor(m, item, data);
   if (r === undefined) return false;
-  if (stackCount(m.input, item) >= (bal.inputCapacity ?? 0)) return false;
-  m.recipe = r.id;
+  if (stackCount(m.input, item) >= required(r, item) * (bal.inputCycles ?? 0)) return false;
+  m.recetteId = r.id;
   addToStacks(m.input, item, 1);
+  return true;
+}
+
+/** Vrai si chaque pile de sortie a la place des extrants d'un cycle. */
+function outputFits(m: Readonly<MachineState>, r: Readonly<RecipeDef>, bal: Readonly<MachineBalance>): boolean {
+  const outs = r.outputs;
+  for (let i = 0; i < outs.length; i += 1) {
+    const s = outs[i] as ItemStack;
+    if (stackCount(m.buffer, s.item) + s.count > bal.bufferCapacity) return false;
+  }
   return true;
 }
 
@@ -108,8 +111,8 @@ export function offerToCrafter(
  * cours (pas bloqué sortie pleine), ou repos avec tous les intrants.
  */
 export function crafterWantsWork(m: Readonly<MachineState>, bal: Readonly<MachineBalance>, data: Readonly<GameData>): boolean {
-  if (m.recipe === null) return false;
-  const r = findRecipeDef(data, m.recipe);
+  if (m.recetteId === null) return false;
+  const r = findRecipeDef(data, m.recetteId);
   if (r === undefined) return false;
   if (m.progress === 0) {
     const ins = r.inputs;
@@ -120,16 +123,13 @@ export function crafterWantsWork(m: Readonly<MachineState>, bal: Readonly<Machin
     return true;
   }
   if (m.progress < recipeTicks(r)) return true;
-  let need = 0;
-  const outs = r.outputs;
-  for (let i = 0; i < outs.length; i += 1) need += outs[i]?.count ?? 0;
-  return totalCount(m.buffer) + need <= bal.bufferCapacity;
+  return outputFits(m, r, bal);
 }
 
 /** Un tick d'une machine à recette (mutation en place) ; `speed` : multiplicateur du niveau (F2.3). */
 export function stepCrafter(m: MachineState, bal: Readonly<MachineBalance>, data: Readonly<GameData>, speed = 1): void {
-  if (m.recipe === null) return;
-  const r = findRecipeDef(data, m.recipe);
+  if (m.recetteId === null) return;
+  const r = findRecipeDef(data, m.recetteId);
   if (r === undefined) return;
   const ins = r.inputs;
   if (m.progress === 0) {
@@ -146,14 +146,11 @@ export function stepCrafter(m: MachineState, bal: Readonly<MachineBalance>, data
   const d = recipeTicks(r);
   if (m.progress < d) m.progress = m.progress + speed < d ? m.progress + speed : d;
   if (m.progress < d) return;
+  if (!outputFits(m, r, bal)) return; // sortie pleine : attend à D
   const outs = r.outputs;
-  let need = 0;
-  for (let i = 0; i < outs.length; i += 1) need += outs[i]?.count ?? 0;
-  if (totalCount(m.buffer) + need > bal.bufferCapacity) return; // sortie pleine : attend à D
   for (let i = 0; i < outs.length; i += 1) {
     const s = outs[i] as ItemStack;
     addToStacks(m.buffer, s.item, s.count);
   }
   m.progress = 0;
-  if (m.input.length === 0) m.recipe = null;
 }

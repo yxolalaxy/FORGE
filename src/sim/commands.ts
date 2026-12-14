@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_OBSTACLE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE, refundPieces } from '../core/types';
+import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_OBSTACLE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE, refundPieces, unlockedRecipes } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -26,7 +26,11 @@ import { acceptOrder, completeOrder, declineOrder, forceOrder } from './orders';
 import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch, settleResearch } from './research';
 import { extractableResource, natureAt } from './terrain';
-import { clearParcel, clearWholeIsland, islandRefusal, removeObstacle, repereAt, searchRuin } from './island';
+import { applyReveals, clearParcel, clearWholeIsland, exploreAllIslets, isFixedTunnel, isGeyser, islandRefusal, syncIsland, removeObstacle, repereAt, searchRuin } from './island';
+import { convoyClock, fillConvoy } from './convoys';
+import { buyOffer, merchantClock, nextPassage, sellDuplicate } from './merchant';
+import { completeAllProjects, deliverProject } from './projects';
+import { addAllFinds, canExpose, collectVisitors, giveDuplicate } from './trouvailles';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
 const OK: CommandResult = Object.freeze({ ok: true } as const);
@@ -88,6 +92,7 @@ export function validatePlaceMachine(
     if ((world.tiles[c] ?? TILE_EMPTY) !== TILE_EMPTY) return 'occupied';
     if (natureAt(world, data, c % width, Math.floor(c / width)) !== NATURE_NONE) return 'occupied';
   }
+  if (def.onGeyser && !isGeyser(world, data, cmd.x, cmd.y)) return 'noGeyser';
   if (def.nearWater && !cells.some((c) => touchesWater(world, data, c % width, Math.floor(c / width)))) return 'noWater';
   switch (def.kind) {
     case 'extractor': {
@@ -155,6 +160,11 @@ export function validatePlaceBelts(
     seen.add(i);
     const t = world.tiles[i] ?? TILE_EMPTY;
     if (t !== TILE_EMPTY && t !== TILE_BELT) return 'occupied';
+    // Le souterrain d'une mine reste tel quel ; un tracé peut le traverser dans son sens.
+    if (data && isFixedTunnel(world, data, rec.x as number, rec.y as number)) {
+      if (world.beltDirs[i] !== rec.dir) return 'occupied';
+      continue;
+    }
     if (data && natureAt(world, data, rec.x as number, rec.y as number) !== NATURE_NONE) return 'occupied';
     out.push(i);
   }
@@ -168,7 +178,7 @@ function beltEnd(world: Readonly<WorldState>, data: Readonly<GameData>, x: numbe
   const outside = islandRefusal(world, data, x, y);
   if (outside !== null) return outside;
   const t = world.tiles[i] ?? TILE_EMPTY;
-  if (t !== TILE_EMPTY && t !== TILE_BELT) return 'occupied';
+  if ((t !== TILE_EMPTY && t !== TILE_BELT) || isFixedTunnel(world, data, x, y)) return 'occupied';
   return natureAt(world, data, x, y) === NATURE_NONE ? i : 'occupied';
 }
 
@@ -198,6 +208,7 @@ function removeSpecial(world: WorldState, i: number): void {
 function demolish(world: WorldState, data: Readonly<GameData>, x: number, y: number): boolean {
   const i = y * world.grid.width + x;
   const t = world.tiles[i] ?? TILE_EMPTY;
+  if (isFixedTunnel(world, data, x, y)) return false;
   if (t === TILE_EMPTY) {
     const nature = natureAt(world, data, x, y);
     if (nature === NATURE_NONE || nature === NATURE_WATER || nature === NATURE_OBSTACLE) return false;
@@ -219,8 +230,16 @@ function demolish(world: WorldState, data: Readonly<GameData>, x: number, y: num
   }
   world.tiles[i] = TILE_EMPTY;
   world.beltDirs[i] = 0;
+  // Un socle démoli rend la trouvaille à la collection.
+  delete world.socles?.[i];
   if (t === TILE_BELT) removeSpecial(world, i);
   return true;
+}
+
+/** Recette `wanted` si elle est débloquée, sinon la 1re débloquée. */
+function pickRecipe(world: Readonly<WorldState>, data: Readonly<GameData>, machine: string, wanted?: string): string | null {
+  const list = unlockedRecipes(world, data, machine);
+  return (list.find((r) => r.id === wanted) ?? list[0])?.id ?? null;
 }
 
 /** Commandes de construction, que `undo` sait défaire. */
@@ -233,6 +252,13 @@ function targetsObstacle(world: Readonly<WorldState>, cmd: Command, data: Readon
   return cmd.type === 'removeTile' && typeof tileIndex(world, cmd.x, cmd.y) === 'number' && natureAt(world, data, cmd.x, cmd.y) === NATURE_OBSTACLE;
 }
 
+/** Ranger un socle ne s'annule pas : on l'expose de nouveau depuis la maison. */
+function targetsStand(world: Readonly<WorldState>, cmd: Command): boolean {
+  if (cmd.type !== 'removeTile') return false;
+  const i = tileIndex(world, cmd.x, cmd.y);
+  return typeof i === 'number' && world.socles?.[i] !== undefined;
+}
+
 /** Raison du refus si la case (déjà dans la grille) est hors des parcelles défrichées. */
 function outsideReason(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): CommandResult | null {
   const reason = islandRefusal(world, data, x, y);
@@ -242,7 +268,7 @@ function outsideReason(world: Readonly<WorldState>, data: Readonly<GameData>, x:
 /** Applique une commande au monde (mutation en place) et renvoie un résultat explicite. */
 export function applyCommand(world: WorldState, cmd: Command, data: Readonly<GameData>): CommandResult {
   // Retirer un obstacle paie des pièces : non annulable, comme le défrichage.
-  if (!UNDOABLE.has(cmd.type) || targetsObstacle(world, cmd, data)) return run(world, cmd, data);
+  if (!UNDOABLE.has(cmd.type) || targetsObstacle(world, cmd, data) || targetsStand(world, cmd)) return run(world, cmd, data);
   const before = takeSnapshot(world);
   const revision = world.revision;
   const result = run(world, cmd, data);
@@ -332,6 +358,7 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
           return OK;
         }
       }
+      if (isFixedTunnel(world, data, cmd.x, cmd.y)) return reject('fixed');
       demolish(world, data, cmd.x, cmd.y);
       world.revision += 1;
       // Objets de la case démolie perdus par la migration (case plus tapis).
@@ -353,6 +380,8 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
             outside ??= reason;
             continue;
           }
+          // Les socles se rangent un par un (un tap), pas par zone.
+          if (world.socles?.[y * world.grid.width + x] !== undefined) continue;
           if (demolish(world, data, x, y)) removed = true;
         }
       }
@@ -369,6 +398,7 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       const productive = def?.kind !== 'extractor' || extractableResource(world, data, def, cmd.x, cmd.y, size) !== undefined;
       const price = machinePrice(world, data, cmd.machine, productive);
       world.gold -= price;
+      delete world.rabais?.[cmd.machine];
       for (const c of footprint(world, cmd.x, cmd.y, size) ?? []) world.tiles[c] = TILE_MACHINE;
       world.machines.push({
         id: world.nextEntityId,
@@ -380,12 +410,26 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
         progress: 0,
         buffer: [],
         input: [],
-        recipe: null,
+        recetteId: def?.kind === 'crafter' ? pickRecipe(world, data, cmd.machine, cmd.recetteId) : null,
         ...(price > 0 ? { paid: price } : {}),
       });
       world.nextEntityId += 1;
       world.revision += 1;
       rebuildBelts(world);
+      return OK;
+    }
+    case 'setRecipe': {
+      const m = machineAt(world, cmd.x, cmd.y);
+      if (m === undefined) return reject('empty');
+      if (!unlockedRecipes(world, data, m.machine).some((r) => r.id === cmd.recipe)) return reject('locked');
+      if (m.recetteId === cmd.recipe) return OK;
+      const reserve = (world.reserve ??= {});
+      for (const s of [...m.input, ...m.buffer]) reserve[s.item] = (reserve[s.item] ?? 0) + s.count;
+      m.input = [];
+      m.buffer = [];
+      m.progress = 0;
+      m.recetteId = cmd.recipe;
+      world.revision += 1;
       return OK;
     }
     case 'placeBelts': {
@@ -553,8 +597,86 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       const visited = (world.reperes ??= {});
       if (!visited[found.def.id]) {
         visited[found.def.id] = 1;
+        applyReveals(world, data);
         world.revision += 1;
       }
+      return OK;
+    }
+    case 'collectVisitors': {
+      const reason = collectVisitors(world);
+      return reason === null ? OK : reject(reason);
+    }
+    case 'giveDuplicate': {
+      const reason = giveDuplicate(world, data, cmd.id);
+      if (reason !== null) return reject(reason);
+      world.revision += 1;
+      return OK;
+    }
+    case 'placeStand': {
+      if (!canExpose(world, data, cmd.id)) return reject('notAvailable');
+      const result = run(world, { type: 'placeTile', x: cmd.x, y: cmd.y }, data);
+      if (result.ok) (world.socles ??= {})[cmd.y * world.grid.width + cmd.x] = cmd.id;
+      return result;
+    }
+    case 'deliverProject': {
+      const reason = deliverProject(world, data, cmd.projet);
+      if (reason !== null) return reject(reason);
+      world.revision += 1;
+      return OK;
+    }
+    case 'adminAddFinds': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      addAllFinds(world, data);
+      world.revision += 1;
+      return OK;
+    }
+    case 'adminCompleteProjects': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      if (!completeAllProjects(world, data)) return reject('empty');
+      world.revision += 1;
+      return OK;
+    }
+    case 'convoyClock':
+      convoyClock(world, data, cmd.now);
+      return OK;
+    case 'fillConvoy': {
+      const reason = fillConvoy(world, data, cmd.now);
+      if (reason !== null) return reject(reason);
+      world.revision += 1;
+      return OK;
+    }
+    case 'merchantClock':
+      merchantClock(world, data, cmd.now);
+      return OK;
+    case 'buyOffer': {
+      const reason = buyOffer(world, data, cmd.offre);
+      if (reason !== null) return reject(reason);
+      world.revision += 1;
+      return OK;
+    }
+    case 'sellDuplicate': {
+      const reason = sellDuplicate(world, data, cmd.id);
+      if (reason !== null) return reject(reason);
+      world.revision += 1;
+      return OK;
+    }
+    case 'adminMerchant': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      const reason = nextPassage(world, data, cmd.now);
+      return reason === null ? OK : reject(reason);
+    }
+    case 'adminUnlockAll': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      completeAllResearch(world, data);
+      world.admin.tools = true;
+      completeAllProjects(world, data);
+      for (const r of data.reperes ?? []) (world.reperes ??= {})[r.id] = 1;
+      // Les projets d'abord : l'autre rive se défriche avec le reste.
+      clearWholeIsland(world, data);
+      exploreAllIslets(world, data);
+      addAllFinds(world, data);
+      syncIsland(world, data);
+      world.revision += 1;
       return OK;
     }
     case 'adminSetUnlimitedPower': {

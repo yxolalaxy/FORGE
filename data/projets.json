@@ -1,0 +1,3 @@
+[
+  {"id": "pont", "titre": "Réparer le pont", "lots": [{"objet": "planche", "qte": 100}, {"objet": "brique", "qte": 60}, {"objet": "clou", "qte": 40}, {"objet": "fonte", "qte": 20}], "recompense": {"rive": 2}}
+]

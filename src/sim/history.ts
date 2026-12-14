@@ -5,6 +5,7 @@
  *
  * - N'importe que `../core/types` et `./x`.
  */
+import { TILE_BLOCK } from '../core/types';
 import type { CellMap, CommandRejectReason, MachineState, PieceCost, WorldState } from '../core/types';
 import { rebuildBelts } from './belts';
 
@@ -19,6 +20,7 @@ export interface Snapshot {
   machines: MachineState[];
   gold: number;
   pieces: PieceCost;
+  rabais: Record<string, number>;
 }
 
 export interface Change {
@@ -33,6 +35,8 @@ export interface Change {
   gold: number;
   /** Pièces dépensées par la commande. */
   pieces: PieceCost;
+  /** Rabais consommés par la commande. */
+  rabais?: Record<string, number>;
 }
 
 const copyStacks = (list: MachineState['buffer']): MachineState['buffer'] => list.map((s) => ({ ...s }));
@@ -44,7 +48,7 @@ export function takeSnapshot(world: Readonly<WorldState>): Snapshot {
     const map = world[name];
     maps[name] = Array.isArray(map) ? (map as number[]).slice() : { ...(map ?? {}) };
   }
-  return { maps, machines: world.machines.map(copyMachine), gold: world.gold, pieces: { ...world.pieces } };
+  return { maps, machines: world.machines.map(copyMachine), gold: world.gold, pieces: { ...world.pieces }, rabais: { ...world.rabais } };
 }
 
 export function changeSince(before: Readonly<Snapshot>, world: Readonly<WorldState>): Change {
@@ -71,12 +75,15 @@ export function changeSince(before: Readonly<Snapshot>, world: Readonly<WorldSta
     const spent = n - (world.pieces?.[id] ?? 0);
     if (spent !== 0) pieces[id] = spent;
   }
-  return { cells, added: [...current.keys()], removed, modified, gold: before.gold - world.gold, pieces };
+  const rabais: Record<string, number> = {};
+  for (const [id, pct] of Object.entries(before.rabais)) if (world.rabais?.[id] === undefined) rabais[id] = pct;
+  return { rabais, cells, added: [...current.keys()], removed, modified, gold: before.gold - world.gold, pieces };
 }
 
 /** Défait un changement (mutation) ; renvoie la raison du refus, ou null. */
 export function revert(world: WorldState, change: Readonly<Change>): CommandRejectReason | null {
   if (world.gold + change.gold < 0) return 'notEnoughGold';
+  if (change.rabais && Object.keys(change.rabais).length > 0) world.rabais = { ...world.rabais, ...change.rabais };
   // Pièces rendues par une démolition puis dépensées : impossible de les reprendre.
   if (Object.entries(change.pieces).some(([id, n]) => (world.pieces?.[id] ?? 0) + n < 0)) return 'notEnoughPieces';
   world.gold += change.gold;
@@ -88,6 +95,8 @@ export function revert(world: WorldState, change: Readonly<Change>): CommandReje
     const map = (world[name] ??= {});
     if (value === undefined) delete map[key];
     else map[key] = value;
+    // Une construction rétablie chasse le socle posé entre-temps.
+    if (name === 'tiles' && value !== TILE_BLOCK) delete world.socles?.[key];
   }
   world.machines = world.machines.filter((m) => !change.added.includes(m.id));
   for (const old of change.modified) {

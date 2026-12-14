@@ -5,6 +5,8 @@
   "mer": { "chance": 0.35 },
   "debitRichePct": 150,
   "icones": {
+    "tourbiere": "🟤", "geyser": "♨️",
+    "ilot": "🏝️", "mine": "⛏️", "grotte": "🕳️",
     "defaut": "❔",
     "depart": "⚓",
     "pasDeTir": "🚀",
@@ -20,6 +22,8 @@
     "epave": "🛶"
   },
   "noms": {
+    "tourbiere": "Tourbière", "geyser": "Source chaude",
+    "ilot": "Îlot au large", "mine": "Mine abandonnée", "grotte": "Grotte",
     "souche": "Souches",
     "rocher": "Rochers",
     "depart": "Épave",
@@ -35,6 +39,9 @@
     "souche": { "outil": "hache", "image": "stump", "pieces": { "min": 2, "max": 5 } },
     "rocher": { "outil": "hache", "image": "boulder", "pieces": { "min": 2, "max": 5 } }
   },
+  "teintes": {"7": {"couleur": "#f2d98a", "alpha": 0.07}, "6": {"couleur": "#c96b3c", "alpha": 0.1}, "5": {"couleur": "#8a4fb0", "alpha": 0.12}},
+  "porteeReperage": {"base": 1, "recherche": "cartographie", "portee": 2},
+  "fleuve": { "ligne": 2, "largeur": 2 },
   "anneaux": [
     {
       "anneau": 7,
@@ -73,6 +80,11 @@
     { "x": 1, "y": 9, "type": "riviere", "donnees": {}, "indice": "On entend de l'eau couler" },
     { "x": 0, "y": 8, "type": "epave", "donnees": { "epave": "barque" }, "indice": "" },
     { "x": 1, "y": 4, "type": "epave", "donnees": { "epave": "navire-marchand" }, "indice": "" },
-    { "x": 7, "y": 7, "type": "pasDeTir", "donnees": {}, "indice": "Une grande structure au cœur de l'île" }
+    { "x": 7, "y": 7, "type": "pasDeTir", "donnees": {}, "indice": "Une grande structure au cœur de l'île" },
+    {"x": 0, "y": 12, "type": "ilot", "donnees": {"nom": "Épave légendaire", "recherche": "navigation", "reveleePar": ["mini-port", "phare"], "pieces": {"rivet": 40, "engrenage": 15}, "trouvaille": "lingot_boeuf"}, "indice": "Une silhouette au large"},
+    {"x": 1, "y": 13, "type": "mine", "donnees": {"colline": {"x": 4, "y": 0, "largeur": 3, "hauteur": 12}, "entree": {"x": 7, "y": 5}, "sortie": {"x": 3, "y": 5}, "ressource": "mine-fer", "riche": true, "cote": 4, "x": 8, "y": 4}, "indice": "Des étais en bois au pied de la colline"},
+    {"x": 2, "y": 13, "type": "grotte", "donnees": {"multTrouvailles": 5, "trouvaillesGaranties": 2, "ressource": "roche", "cote": 4}, "indice": "Un courant d'air sort de la roche"},
+    {"x": 3, "y": 13, "type": "tourbiere", "donnees": {"ressource": "tourbe", "cote": 6, "recherche": "tourbe", "stock": 500}, "indice": "Le sol est spongieux et sombre"},
+    {"x": 2, "y": 7, "type": "geyser", "donnees": {"geysers": [{"x": 4, "y": 5}, {"x": 7, "y": 5}, {"x": 5, "y": 7}]}, "indice": "De la vapeur monte du sol"}
   ]
 }

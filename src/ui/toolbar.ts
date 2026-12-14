@@ -151,7 +151,7 @@ export function initToolbar(
   for (const cat of CATEGORIES) {
     const entries = data.machines
       .filter((d) => cat.kinds.includes(d.kind))
-      .map((d): Entry => ({ key: d.id, name: d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter' || d.kind === 'storage', machine: d.id, lock: d.id }));
+      .map((d): Entry => ({ key: d.id, name: d.emoji ? `${d.emoji} ${d.name}` : d.name, oriented: d.kind === 'extractor' || d.kind === 'crafter' || d.kind === 'storage', machine: d.id, lock: d.id }));
     if (entries.length > 0) sections.push({ title: cat.title, entries });
   }
   sections.push({ title: 'Plans', entries: [{ key: 'copy', name: 'Copier\nune zone', oriented: false, machine: null, lock: null }] });

@@ -24,6 +24,9 @@ import epaves from '../../data/epaves.json';
 import reperes from '../../data/reperes.json';
 import trouvailles from '../../data/trouvailles.json';
 import trouvaillesBalance from '../../data/balance/trouvailles.json';
+import projets from '../../data/projets.json';
+import convois from '../../data/convois.json';
+import marchand from '../../data/marchand.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -55,6 +58,9 @@ export function realFiles(keepSizes = false): GameDataFiles {
     reperes,
     trouvailles,
     trouvaillesBalance,
+    projets,
+    convois,
+    marchand,
     island,
   }) as GameDataFiles;
   if (!keepSizes) for (const m of files.machines as Array<{ size?: number }>) delete m.size;

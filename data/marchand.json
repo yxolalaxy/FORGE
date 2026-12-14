@@ -1,0 +1,21 @@
+{
+  "dureePresenceMinutes": 20,
+  "dureeAbsenceMinutes": 10,
+  "offresParPassage": 3,
+  "rachat": {
+    "commun": {"or": 80},
+    "rare": {"or": 250, "pieces": {"rivet": 4}},
+    "legendaire": {"or": 900, "pieces": {"engrenage": 4}}
+  },
+  "offres": [
+    {"id": "plan-acier", "type": "plan", "recherche": "acier", "reduction": 40, "prix": 500},
+    {"id": "plan-geothermie", "type": "plan", "recherche": "geothermie", "reduction": 30, "prix": 800},
+    {"id": "plan-navigation", "type": "plan", "recherche": "navigation", "reduction": 50, "prix": 300},
+    {"id": "rabais-entrepot", "type": "rabais", "machine": "entrepot", "pct": 50, "prix": 80},
+    {"id": "rabais-scierie", "type": "rabais", "machine": "scierie", "pct": 50, "prix": 60},
+    {"id": "rabais-vapeur", "type": "rabais", "machine": "machine-a-vapeur", "pct": 40, "prix": 200},
+    {"id": "lot-fonte", "type": "ressource", "objet": "fonte", "qte": 8, "prix": 400},
+    {"id": "lot-engrenage", "type": "ressource", "objet": "engrenage", "qte": 5, "prix": 600},
+    {"id": "trouvaille-rare", "type": "trouvaille", "prix": 700}
+  ]
+}

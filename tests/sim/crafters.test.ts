@@ -32,7 +32,7 @@ function crafterData(bal: Partial<MachineBalance> = {}): GameData {
     { id: 'clous', machine: ATELIER, inputs: [{ item: 'fer', count: 1 }], outputs: [{ item: 'clou', count: 2 }], durationS: 1 },
     { id: 'vitres', machine: ATELIER, inputs: [{ item: 'verre', count: 2 }], outputs: [{ item: 'vitre', count: 1 }], durationS: 0.5 },
   );
-  d.balance.machines[ATELIER] = { bufferCapacity: 4, inputCapacity: 3, ...bal };
+  d.balance.machines[ATELIER] = { bufferCapacity: 4, inputCycles: 3, ...bal };
   return d;
 }
 
@@ -44,7 +44,7 @@ function crafterFiles(): Record<string, any> { // eslint-disable-line @typescrip
   f.recipes = [
     { id: 'clous', machine: ATELIER, inputs: [{ item: 'fer', count: 1 }], outputs: [{ item: 'clou', count: 2 }], durationS: 1 },
   ];
-  f.machineBalance[ATELIER] = { bufferCapacity: 4, inputCapacity: 3 };
+  f.machineBalance[ATELIER] = { bufferCapacity: 4, inputCycles: 3 };
   f.marketBalance.rawValues.vitre = 40; // F2.1 : tout objet a une valeur
   return f;
 }
@@ -72,10 +72,10 @@ const count = (buf: MachineState['buffer'], item: string): number => buf.find((s
 describe('data — recettes (F1.3)', () => {
   it('les vrais fichiers : scierie, four, établi et usine, ère 1 (+ scierie électrique F2.2) et âge du fer', () => {
     const d = buildGameData(REAL_FILES());
-    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four', 'etabli', 'usine', 'scierie-electrique', 'haut-fourneau', 'atelier', 'forge']);
-    expect(d.recipes.map((r) => r.id)).toEqual(['planches', 'charbon-de-bois', 'briques', 'cagettes', 'planches-electriques', 'haches', 'pioches-fer', 'fonte', 'cuivre', 'engrenages', 'fil-cuivre', 'clous', 'acier']);
+    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four', 'etabli', 'usine', 'scierie-electrique', 'haut-fourneau', 'atelier', 'forge', 'tailleur', 'broyeur', 'potier', 'malaxeur', 'cuve', 'bas-fourneau', 'trefilerie', 'creuset']);
+    expect(new Set(d.recipes.map((r) => r.id)).size).toBe(d.recipes.length);
     for (const r of d.recipes) for (const s of [...r.inputs, ...r.outputs]) {
-      expect(d.items.some((i) => i.id === s.item && i.color !== undefined && (i.discovery?.length ?? 0) >= 3)).toBe(true);
+      expect(d.items.some((i) => i.id === s.item && i.color !== undefined && i.emoji !== undefined)).toBe(true);
     }
   });
 
@@ -93,10 +93,9 @@ describe('data — recettes (F1.3)', () => {
     ['durée 0', (f: Record<string, any>) => { f.recipes[0].durationS = 0; }, /durationS/], // eslint-disable-line @typescript-eslint/no-explicit-any
     ['durée 11 s', (f: Record<string, any>) => { f.recipes[0].durationS = 11; }, /durationS/], // eslint-disable-line @typescript-eslint/no-explicit-any
     ['durée hors tick', (f: Record<string, any>) => { f.recipes[0].durationS = 0.07; }, /durationS/], // eslint-disable-line @typescript-eslint/no-explicit-any
-    ['inputCapacity absente', (f: Record<string, any>) => { delete f.machineBalance[ATELIER].inputCapacity; }, /inputCapacity/], // eslint-disable-line @typescript-eslint/no-explicit-any
+    ['inputCycles absent', (f: Record<string, any>) => { delete f.machineBalance[ATELIER].inputCycles; }, /inputCycles/], // eslint-disable-line @typescript-eslint/no-explicit-any
     ['ratePerMin sur une machine à recette', (f: Record<string, any>) => { f.machineBalance[ATELIER].ratePerMin = 10; }, /ratePerMin/], // eslint-disable-line @typescript-eslint/no-explicit-any
     ['inputCapacity sur un extracteur', (f: Record<string, any>) => { f.machineBalance[MACHINE].inputCapacity = 3; }, /inputCapacity/], // eslint-disable-line @typescript-eslint/no-explicit-any
-    ['inputCapacity trop petite', (f: Record<string, any>) => { f.recipes[0].inputs[0].count = 4; }, /inputCapacity/], // eslint-disable-line @typescript-eslint/no-explicit-any
     ['bufferCapacity trop petite', (f: Record<string, any>) => { f.recipes[0].outputs[0].count = 5; }, /bufferCapacity/], // eslint-disable-line @typescript-eslint/no-explicit-any
     ['extracts sur une machine à recette', (f: Record<string, any>) => { f.machines[1].extracts = ['minerai']; }, /extracts/], // eslint-disable-line @typescript-eslint/no-explicit-any
   ])('refus : %s', (_l, mutate, msg) => {
@@ -105,12 +104,12 @@ describe('data — recettes (F1.3)', () => {
 });
 
 describe('sim — pose d’une machine à recette', () => {
-  it('acceptée sur une case vide sans gisement, entrée vide, non calée', () => {
+  it('acceptée sur une case vide sans gisement, entrée vide, 1re recette', () => {
     const d = crafterData();
     const w = handWorld();
     const m = placeCrafter(w, d, 2, 2, 1);
     expect(w.tiles[2 * 8 + 2]).toBe(TILE_MACHINE);
-    expect(m).toMatchObject({ machine: ATELIER, progress: 0, buffer: [], input: [], recipe: null });
+    expect(m).toMatchObject({ machine: ATELIER, progress: 0, buffer: [], input: [], recetteId: 'clous' });
   });
 
   it('acceptée aussi sur un gisement ; refusée sur une case occupée', () => {
@@ -127,7 +126,7 @@ describe('sim — cycle de fabrication', () => {
     const w = handWorld();
     const m = placeCrafter(w, d, 2, 2, 1);
     m.input = [{ item: 'fer', count: 3 }];
-    m.recipe = 'clous';
+    m.recetteId = 'clous';
     run(w, d, 19);
     expect(m.buffer).toEqual([]);
     expect(m.input).toEqual([{ item: 'fer', count: 2 }]); // consommé au démarrage
@@ -135,16 +134,16 @@ describe('sim — cycle de fabrication', () => {
     expect(m.buffer).toEqual([{ item: 'clou', count: 2 }]);
     run(w, d, 40);
     expect(m.buffer).toEqual([{ item: 'clou', count: 6 }]);
-    // Plus d'intrants : repos, recette libérée.
-    expect(m).toMatchObject({ progress: 0, input: [], recipe: null });
+    // Plus d'intrants : repos, la recette reste.
+    expect(m).toMatchObject({ progress: 0, input: [], recetteId: 'clous' });
   });
 
   it('débit continu : 60 cycles d’1 s en 1 200 ticks', () => {
-    const d = crafterData({ bufferCapacity: 1000, inputCapacity: 100 });
+    const d = crafterData({ bufferCapacity: 1000 });
     const w = handWorld();
     const m = placeCrafter(w, d, 2, 2, 1);
     m.input = [{ item: 'fer', count: 70 }];
-    m.recipe = 'clous';
+    m.recetteId = 'clous';
     run(w, d, TICKS_PER_MINUTE);
     expect(count(m.buffer, 'clou')).toBe(120);
   });
@@ -154,12 +153,12 @@ describe('sim — cycle de fabrication', () => {
     const w = handWorld();
     const m = placeCrafter(w, d, 2, 2, 1);
     m.input = [{ item: 'fer', count: 3 }];
-    m.recipe = 'clous';
+    m.recetteId = 'clous';
     run(w, d, 1000);
     expect(m.buffer).toEqual([{ item: 'clou', count: 4 }]);
     expect(m.progress).toBe(20);
     expect(m.input).toEqual([]);
-    expect(m.recipe).toBe('clous');
+    expect(m.recetteId).toBe('clous');
   });
 
   it('intrants incomplets : ne démarre pas', () => {
@@ -167,7 +166,7 @@ describe('sim — cycle de fabrication', () => {
     const w = handWorld();
     const m = placeCrafter(w, d, 2, 2, 1);
     m.input = [{ item: 'verre', count: 1 }];
-    m.recipe = 'vitres';
+    m.recetteId = 'vitres';
     run(w, d, 100);
     expect(m).toMatchObject({ progress: 0, buffer: [], input: [{ item: 'verre', count: 1 }] });
   });
@@ -178,6 +177,7 @@ describe('sim — entrée depuis un tapis', () => {
   function feedWorld(d: GameData): { w: WorldState; m: MachineState; seg: number } {
     const w = handWorld({ width: 8, height: 3 });
     const m = placeCrafter(w, d, 3, 1, 1);
+    m.recetteId = null; // ancienne partie : le 1er intrant accepté fixe la recette
     placeLine(w, lineCells(0, 1, 1, 3), d);
     return { w, m, seg: segmentOf(w, 0, 1) };
   }
@@ -189,7 +189,7 @@ describe('sim — entrée depuis un tapis', () => {
     run(w, d, 1);
     expect(beltItemCount(w)).toBe(0);
     expect(m.input).toEqual([{ item: 'verre', count: 1 }]);
-    expect(m.recipe).toBe('vitres');
+    expect(m.recetteId).toBe('vitres');
     expect(checkBelts(w)).toEqual([]);
   });
 
@@ -197,7 +197,7 @@ describe('sim — entrée depuis un tapis', () => {
     const d = crafterData();
     const { w, m, seg } = feedWorld(d);
     m.input = [{ item: 'verre', count: 1 }];
-    m.recipe = 'vitres';
+    m.recetteId = 'vitres';
     injectItems(w, seg, ['fer'], [3 * U]);
     run(w, d, 50);
     expect(w.belts[seg]!.items).toEqual(['fer']);
@@ -210,11 +210,11 @@ describe('sim — entrée depuis un tapis', () => {
     injectItems(w, seg, ['clou'], [3 * U]);
     run(w, d, 10);
     expect(w.belts[seg]!.items).toEqual(['clou']);
-    expect(m.recipe).toBeNull();
+    expect(m.recetteId).toBeNull();
   });
 
-  it('pile d’entrée plafonnée à inputCapacity', () => {
-    const d = crafterData({ inputCapacity: 2 });
+  it('pile d’entrée plafonnée à quantité requise × inputCycles', () => {
+    const d = crafterData({ inputCycles: 1 });
     const { w, m, seg } = feedWorld(d);
     injectItems(w, seg, ['verre', 'verre', 'verre', 'verre'], [3 * U, 2 * U, U, 0]);
     run(w, d, 200);

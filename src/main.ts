@@ -25,6 +25,9 @@ import epaves from '../data/epaves.json';
 import reperes from '../data/reperes.json';
 import trouvailles from '../data/trouvailles.json';
 import trouvaillesBalance from '../data/balance/trouvailles.json';
+import projets from '../data/projets.json';
+import convois from '../data/convois.json';
+import marchand from '../data/marchand.json';
 import spriteLooks from '../data/sprites.json';
 import { BELT_PLAIN, BELT_SPLITTER, TILE_SIZE, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
@@ -60,10 +63,14 @@ import { initEnergyIndicator } from './ui/energy';
 import { initEnergyView } from './ui/energyView';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
+import { initRecentre } from './ui/recentre';
+import { initMerchantPanel } from './ui/marchand';
 import { initOrders } from './ui/orders';
 import { initTrouvailles } from './ui/trouvaille';
 import { initRepereBubble } from './ui/repere';
 import { initMaison } from './ui/maison';
+import { CONVOY_SHEET, initProjectPanel } from './ui/projet';
+import { initStandPanel } from './ui/stand';
 import { initParcelPanel } from './ui/parcelPanel';
 import { initPieces } from './ui/pieces';
 import { initUndoButton } from './ui/undo';
@@ -107,7 +114,7 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, epaves, reperes, trouvailles, trouvaillesBalance });
+  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, epaves, reperes, trouvailles, trouvaillesBalance, projets, convois, marchand });
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const bench = readIntParam(params, 'bench', 1, 0);
   const benchx = readIntParam(params, 'benchx', 1, 0);
@@ -151,7 +158,7 @@ async function main(): Promise<void> {
     const view = { width: window.innerWidth, height: window.innerHeight };
     pieceCounter.fly(piece, worldToScreen(input.getCamera(), view, center, ISO_PROJECTION));
   });
-  const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd), (m) => isBarrenExtractor(world, data, m));
+  const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd), (m) => isBarrenExtractor(world, data, m), (text) => feedback.showMessage(text));
   /** Épave tapée, en attente de la commande : disparue = démontée. */
   let dismantling: { wreck: PlacedWreck; from: Vec2 } | null = null;
   const celebrateWreck = (): void => {
@@ -172,8 +179,41 @@ async function main(): Promise<void> {
     feedback.showMessage(`${nom} : ${gains.join(' · ')}`);
   };
   const parcelPanel = initParcelPanel(host, world, data, parcels, (cmd) => runner.enqueue(cmd));
-  const house = initMaison(host, world, data);
-  const repereActions: Record<string, () => void> = { ouvrirMaison: () => house.open() };
+  /** Trouvaille à exposer : le prochain tap pose son socle. */
+  let placing: string | null = null;
+  const house = initMaison(host, world, data, (cmd) => runner.enqueue(cmd), (id) => {
+    house.close();
+    placing = id;
+    machinePanel.close();
+    parcelPanel.close();
+    toolbar.setVisible(false);
+    input.setTool({ kind: 'none' });
+    feedback.showMessage('Tape une case libre pour poser le socle.');
+  });
+  const projectPanel = initProjectPanel(host, world, data, (cmd) => runner.enqueue(cmd));
+  const standPanel = initStandPanel(host, world, data, (cmd) => runner.enqueue(cmd));
+  const merchantPanel = initMerchantPanel(host, world, data, (cmd) => runner.enqueue(cmd));
+  /** La maison : encaisse les visiteurs s'il y a de quoi, sinon ouvre la collection. */
+  const openHouse = (): void => {
+    const gold = world.visiteurs?.or ?? 0;
+    if (gold < (data.trouvaillesBalance?.seuilCollecte ?? Infinity)) {
+      house.open();
+      return;
+    }
+    runner.enqueue({ type: 'collectVisitors' });
+    feedback.showMessage(`Visiteurs : +${gold} or`);
+    const from = homePoint();
+    for (let i = 0; i < 5; i += 1) pieceCounter.flyIcon('🪙', from, i * 100, market.hud);
+  };
+  const repereActions: Record<string, (def: { action?: { projet?: string } }) => void> = {
+    ouvrirMaison: openHouse,
+    ouvrirProjet: (def) => projectPanel.open(def.action?.projet ?? ''),
+    ouvrirConvoi: () => projectPanel.open(CONVOY_SHEET),
+    ouvrirMarchand: () => {
+      runner.enqueue({ type: 'merchantClock', now: Date.now() });
+      merchantPanel.open();
+    },
+  };
   const repereBubble = initRepereBubble(host, repereActions);
   const input = initInput(
     renderer.canvas,
@@ -200,12 +240,23 @@ async function main(): Promise<void> {
         feedback.showMessage('Zone copiée : tape la case du coin haut pour la poser.');
       },
       onTap: (tile, tool) => {
+        standPanel.close();
+        projectPanel.close();
+        merchantPanel.close();
+        if (placing !== null) {
+          runner.enqueue({ type: 'placeStand', id: placing, ...tile });
+          placing = null;
+          toolbar.setVisible(true);
+          input.setTool(toolbar.getTool());
+          return;
+        }
         if (energyView.isOpen()) {
           energyView.inspect(tile);
           return;
         }
         const i = tile.y * world.grid.width + tile.x;
         const kind = world.tiles[i];
+        if (tool.kind === 'none') standPanel.open(tile.x, tile.y);
         // Hors mode construction : fiche de la machine. En construction, le
         // tap a tourné la construction : l'outil reprend son nouveau sens.
         if (kind === TILE_MACHINE && (tool.kind === 'none' || (tool.kind !== 'demolish' && isStorage(tile.x, tile.y)))) machinePanel.open(tile.x, tile.y);
@@ -218,7 +269,7 @@ async function main(): Promise<void> {
         const action = repere && world.reperes?.[repere.def.id] ? repereActions[repere.def.action?.type ?? ''] : undefined;
         if (repere && !action) repereBubble.open(repere.def);
         else repereBubble.close();
-        action?.();
+        action?.(repere!.def);
         const wreck = parcels?.wreckAt(tile.x, tile.y);
         if (wreck) {
           const center = { x: (tile.x + 0.5) * TILE_SIZE, y: (tile.y + 0.5) * TILE_SIZE };
@@ -272,14 +323,17 @@ async function main(): Promise<void> {
   const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
   const discoveryCards = initDiscovery(host, world, data);
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
-  const finds = initTrouvailles(host, world, data, () => {
-    // La maison : son bloc sur la parcelle de départ.
+  /** La maison : son bloc sur la parcelle de départ (pixels monde), ou null sans île. */
+  function homeWorld(): Vec2 | null {
     const t = parcels?.layout.tailleParcelle ?? 0;
     const start = parcels?.layout.parcels[parcels.layout.depart];
     const cell = start?.repere ?? { x: t / 2, y: t / 2 };
-    const at = parcels && start ? { x: (parcels.originX + start.x * t + cell.x + 1) * TILE_SIZE, y: (parcels.originY + start.y * t + cell.y + 1) * TILE_SIZE } : { x: 0, y: 0 };
-    return worldToScreen(input.getCamera(), { width: window.innerWidth, height: window.innerHeight }, at, ISO_PROJECTION);
-  });
+    return parcels && start ? { x: (parcels.originX + start.x * t + cell.x + 1) * TILE_SIZE, y: (parcels.originY + start.y * t + cell.y + 1) * TILE_SIZE } : null;
+  }
+  function homePoint(): Vec2 {
+    return worldToScreen(input.getCamera(), { width: window.innerWidth, height: window.innerHeight }, homeWorld() ?? { x: 0, y: 0 }, ISO_PROJECTION);
+  }
+  const finds = initTrouvailles(host, world, data, homePoint);
   const energyView = initEnergyView(host, market.hud, world, data, power, (mode) => {
     machinePanel.close();
     parcelPanel.close();
@@ -350,6 +404,19 @@ async function main(): Promise<void> {
     toolbar.setPrices(Object.fromEntries(data.machines.map((d) => [d.id, machinePrice(world, data, d.id)])), world.gold);
   };
 
+  initRecentre(host, () => {
+    const home = homeWorld();
+    if (home) input.centerOn(home);
+  });
+
+  // Convois et marchand suivent l'heure réelle : elle entre dans le monde par commande.
+  const tickConvoy = (): void => {
+    if (world.research.done.includes('convois')) runner.enqueue({ type: 'convoyClock', now: Date.now() });
+    if (world.reperes?.['camp-nomade']) runner.enqueue({ type: 'merchantClock', now: Date.now() });
+  };
+  tickConvoy();
+  setInterval(tickConvoy, 1000);
+
   let last = performance.now();
   const frame = (now: number): void => {
     runner.advance(Math.max(0, now - last));
@@ -366,6 +433,8 @@ async function main(): Promise<void> {
     discoveryCards.update();
     finds.update();
     house.update();
+    projectPanel.update();
+    merchantPanel.update();
     flow.update();
     customers.update();
     undoButton.update();

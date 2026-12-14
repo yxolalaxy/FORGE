@@ -10,7 +10,8 @@
  * fondu. Lit le monde, ne le modifie jamais.
  */
 import { Container, Graphics, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
-import { TILE_SIZE, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
+import { TILE_SIZE, type GameData, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
+import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 
 const SEA_COLOR = 0x2d6f9c;
@@ -93,7 +94,16 @@ function launchSilhouette(): Graphics {
   return g;
 }
 
-export function createIslandView(world: Readonly<WorldState>, island: IslandQuery, renderer: Renderer): IslandView {
+/** Nombre de bouffées et durée d'une montée (ms). */
+const PUFFS = 4;
+const PUFF_MS = 3200;
+
+export function createIslandView(
+  world: Readonly<WorldState>,
+  island: IslandQuery,
+  renderer: Renderer,
+  data: Readonly<GameData>,
+): IslandView {
   const { layout, originX: ox, originY: oy } = island;
   const n = layout.taille;
   const t = layout.tailleParcelle;
@@ -134,7 +144,14 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
     if (isSea(p.x - 1, p.y)) edge(x0, y0, x0, y0 + t);
   }
   shore.stroke({ width: TILE_SIZE / 4, color: SHORE_COLOR, alpha: SHORE_ALPHA });
-  sea.addChild(water, shore);
+  // Teinte du sol par anneau : on voit qu'on approche du centre.
+  const tint = new Graphics();
+  for (const p of layout.parcels) {
+    const look = p.mer ? undefined : data.island?.teintes?.[String(p.anneau)];
+    if (look === undefined) continue;
+    tint.poly(diamond(ox + p.x * t, oy + p.y * t, ox + (p.x + 1) * t, oy + (p.y + 1) * t)).fill({ color: parseColor(look.couleur, FOG_COLOR), alpha: look.alpha });
+  }
+  sea.addChild(tint, water, shore);
 
   // --- Brouillard : un sprite par parcelle de terre (masqué une fois défrichée). ---
   const fogTex = fogTexture(renderer);
@@ -197,7 +214,7 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
 
   // --- Repères des parcelles spéciales (cadenas, ruine) : peu nombreux. ---
   const markers = layout.parcels.flatMap((p, index) => {
-    if (p.speciale !== 'gisement' && p.speciale !== 'ruine') return [];
+    if (p.speciale !== 'gisement' && p.speciale !== 'ruine' && p.epave === undefined) return [];
     const sprite = new Sprite();
     sprite.anchor.set(0.5);
     const x = (ox + p.x * t + t / 2) * TILE_SIZE;
@@ -226,6 +243,31 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
     }
   };
   readMarkers();
+
+  // --- Fumée : signale un repère pas encore visité, même sous le brouillard. ---
+  const smokes = (data.reperes ?? []).filter((r) => r.fumee).map((r) => {
+    const x = (ox + r.parcelle[0] * t + t / 2) * TILE_SIZE;
+    const y = (oy + r.parcelle[1] * t + t / 2) * TILE_SIZE;
+    const column = new Container();
+    column.position.set(isoX(x, y), isoY(x, y) - TILE_SIZE);
+    const puffs = Array.from({ length: PUFFS }, () => column.addChild(new Graphics().circle(0, 0, TILE_SIZE).fill(0x6b6b70)));
+    fog.addChild(column);
+    return { id: r.id, column, puffs };
+  });
+  const rise = (): void => {
+    const now = performance.now();
+    for (const s of smokes) {
+      s.column.visible = !world.reperes?.[s.id];
+      if (!s.column.visible) continue;
+      for (let k = 0; k < s.puffs.length; k += 1) {
+        const f = (now / PUFF_MS + k / PUFFS) % 1;
+        const puff = s.puffs[k]!;
+        puff.position.set(f * TILE_SIZE * 1.5, -f * TILE_SIZE * 5);
+        puff.scale.set(0.35 + f);
+        puff.alpha = 0.8 * (1 - f);
+      }
+    }
+  };
 
   // --- États et culling. ---
   const states: ParcelState[] = parcels.map((f) => island.stateOf(f.index));
@@ -266,6 +308,7 @@ export function createIslandView(world: Readonly<WorldState>, island: IslandQuer
       }
     },
     sync(): void {
+      rise();
       if (fading.size > 0) {
         const now = performance.now();
         for (const [k, start] of fading) {

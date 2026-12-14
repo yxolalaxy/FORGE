@@ -79,8 +79,8 @@ describe('data — les vrais fichiers de data/', () => {
       }
       expect(b?.bufferCapacity).toBeGreaterThanOrEqual(1);
       if (m.kind === 'crafter') {
-        expect(Number.isInteger(b?.inputCapacity)).toBe(true);
-        expect(b?.inputCapacity).toBeGreaterThanOrEqual(1);
+        expect(Number.isInteger(b?.inputCycles)).toBe(true);
+        expect(b?.inputCycles).toBeGreaterThanOrEqual(1);
         continue;
       }
       if (m.kind === 'storage') continue;

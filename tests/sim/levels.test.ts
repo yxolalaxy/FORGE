@@ -93,7 +93,7 @@ describe('niveaux — débit et énergie', () => {
     const w = world();
     const m = place(w, 'scierie', 3, 3);
     for (let l = 1; l < level; l += 1) upgrade(w, 3, 3);
-    m.recipe = 'planches';
+    m.recetteId = 'planches';
     m.input = [{ item: 'bois', count: 5 }];
     powerAll(w);
     run(w, 40);

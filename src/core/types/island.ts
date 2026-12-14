@@ -27,7 +27,7 @@ export interface ClearingCost {
 
 /** Quantité d'un objet dans tous les entrepôts : le stock que dépense le défrichage. */
 export function storedCount(world: Readonly<WorldState>, data: Readonly<GameData>, item: ItemId): number {
-  let total = 0;
+  let total = world.reserve?.[item] ?? 0;
   for (const m of world.machines) {
     if (data.machines.find((d) => d.id === m.machine)?.kind !== 'storage') continue;
     for (const s of m.buffer) if (s.item === item) total += s.count;
@@ -44,6 +44,28 @@ export interface DepositParcelData {
   recherche?: ResearchId;
   /** Côté de l'amas, en cases, centré dans la parcelle. */
   cote: number;
+  /** Coin de l'amas dans la parcelle (absent : centré). */
+  x?: number;
+  y?: number;
+  /** Gisement fini : unités par case (absent : inépuisable). */
+  stock?: number;
+}
+
+/** `donnees` d'une parcelle « mine » : colline et souterrain déjà construit (cases relatives). */
+export interface MineParcelData extends DepositParcelData {
+  colline: { x: number; y: number; largeur: number; hauteur: number };
+  entree: { x: number; y: number };
+  sortie: { x: number; y: number };
+}
+
+/** `donnees` de la parcelle de mer « ilot » : explorée d'un coup, jamais constructible. */
+export interface IsletParcelData {
+  nom: string;
+  recherche: ResearchId;
+  /** Repères dont la visite montre sa silhouette. */
+  reveleePar: string[];
+  pieces: Record<PieceId, number>;
+  trouvaille: string;
 }
 
 /** `donnees` d'une parcelle « ruine ». */
@@ -89,7 +111,7 @@ export interface RingDef {
   coutDefrichage: ClearingCost;
 }
 
-export const SPECIAL_PARCEL_TYPES = ['depart', 'ruine', 'gisement', 'pnj', 'riviere', 'pasDeTir', 'epave'] as const;
+export const SPECIAL_PARCEL_TYPES = ['depart', 'ruine', 'gisement', 'pnj', 'riviere', 'pasDeTir', 'epave', 'ilot', 'mine', 'grotte', 'tourbiere', 'geyser'] as const;
 export type SpecialParcelType = (typeof SPECIAL_PARCEL_TYPES)[number];
 
 /** Parcelle écrite à la main, en coordonnées de parcelle (0 ≤ x, y < taille). */
@@ -171,8 +193,116 @@ export interface RepereDef {
   texte: string[];
   /** Recherche (`requiertRepere`) rendue visible par la première visite. */
   debloque?: { recherche: ResearchId };
-  /** Bouton de la bulle à la place de « Compris ». */
-  action?: { libelle: string; type: string };
+  /** Bouton de la bulle à la place de « Compris ». `projet` : pour « ouvrirProjet ». */
+  action?: { libelle: string; type: string; projet?: string };
+  /** Effet de la première visite. */
+  effet?: 'revelerCote';
+  /** Aspect quand le marchand est parti (tente vide). */
+  absent?: { icone: string; couleur: string };
+  /** Une fumée signale la parcelle tant que le repère n'est pas visité. */
+  fumee?: boolean;
+  /** Pont : aspect une fois son projet terminé ; ses cases deviennent alors constructibles. */
+  repare?: { sprite: string; icone: string; couleur: string };
+}
+
+/** data/marchand.json : une offre possible. */
+export type MerchantOffer = { id: string; prix: number } & (
+  | { type: 'plan'; recherche: ResearchId; reduction: number }
+  | { type: 'rabais'; machine: string; pct: number }
+  | { type: 'ressource'; objet: ItemId; qte: number }
+  | { type: 'trouvaille' }
+);
+
+export interface MerchantDef {
+  dureePresenceMinutes: number;
+  dureeAbsenceMinutes: number;
+  offresParPassage: number;
+  /** Prix payé pour un doublon, par rareté. */
+  rachat: Record<Rarete, { or: number; pieces?: Record<PieceId, number> }>;
+  offres: MerchantOffer[];
+}
+
+/** Marchand itinérant (`WorldState.marchand`) ; heures en ms (horloge réelle). */
+export interface MerchantState {
+  /** Début du premier passage. */
+  origine: number;
+  passage: number;
+  present: boolean;
+  offres: string[];
+  prises: string[];
+}
+
+/** Case à stock fini sous (x, y) : ce qui reste, sinon null. */
+export function finiteStockAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): { left: number; total: number } | null {
+  const def = data.island;
+  const island = world.island;
+  if (def === undefined || island === undefined) return null;
+  const t = def.tailleParcelle;
+  const px = Math.floor((x - island.x) / t);
+  const py = Math.floor((y - island.y) / t);
+  for (let k = 0; k < def.speciales.length; k += 1) {
+    const s = def.speciales[k]!;
+    if (s.x !== px || s.y !== py || s.type !== 'tourbiere') continue;
+    const d = s.donnees as unknown as DepositParcelData;
+    const from = Math.floor((t - d.cote) / 2);
+    const lx = x - island.x - px * t - from;
+    const ly = y - island.y - py * t - from;
+    if (d.stock === undefined || lx < 0 || ly < 0 || lx >= d.cote || ly >= d.cote) return null;
+    return { left: Math.max(0, d.stock - (world.extrait?.[y * world.grid.width + x] ?? 0)), total: d.stock };
+  }
+  return null;
+}
+
+/** data/convois.json : le convoi d'une ère. */
+export interface ConvoyDef {
+  ere: EraId;
+  transport: string;
+  /** Temps réel pour remplir les caisses, hors ligne compris. */
+  dureeMinutes: number;
+  /** Temps réel entre un départ et l'arrivée suivante. */
+  delaiMinutes: number;
+  caisses: Array<{ objet: ItemId; qte: number }>;
+  recompenseParCaisse: ProjectDef['recompense'];
+  recompenseFinale: ProjectDef['recompense'];
+}
+
+/** Convoi du monde (`WorldState.convoi`) ; les heures sont en ms (horloge réelle). */
+export interface ConvoyState {
+  ere: EraId;
+  echeance: number;
+  /** Rangs des caisses remplies. */
+  remplies: number[];
+  /** Présent : le bateau est parti, le prochain convoi arrive à cette heure. */
+  retour?: number;
+}
+
+/** data/projets.json : projet de livraison. */
+export interface ProjectDef {
+  id: string;
+  titre: string;
+  lots: Array<{ objet: ItemId; qte: number }>;
+  /** Minutes (pas encore appliquée : voir l'étape des convois). */
+  echeance?: number;
+  recompense: {
+    /** Rive ouverte : ses parcelles peuvent être repérées. */
+    rive?: number;
+    or?: number;
+    pieces?: Record<PieceId, number>;
+  };
+}
+
+/** Livraisons faites à un projet (`WorldState.projets`). */
+export interface ProjectState {
+  livre: Record<ItemId, number>;
+  termine?: 1;
+}
+
+/** data/ile.json : le fleuve coupe l'île d'ouest en est. */
+export interface RiverDef {
+  /** Les parcelles de rang y < `ligne` sont sur la rive 2. */
+  ligne: number;
+  /** Cases d'eau, au nord des parcelles du rang `ligne`. */
+  largeur: number;
 }
 
 /** Repère posé (coin haut-gauche relatif à la parcelle, position préférée). */
@@ -238,7 +368,73 @@ export interface TrouvailleBalance {
   /** Chances (0..1) par obstacle retiré et par cycle d'extracteur. */
   tauxObstacle: number;
   tauxExtracteur: number;
-  raretes: Record<Rarete, { nom: string; couleur: string; poids: number }>;
+  raretes: Record<Rarete, { nom: string; couleur: string; poids: number; don: Record<PieceId, number> }>;
+  /** Or par minute et par objet différent de la collection. */
+  orParTrouvaille: number;
+  plafondVisiteurs: number;
+  /** Or en caisse à partir duquel un tap sur la maison encaisse au lieu d'ouvrir. */
+  seuilCollecte: number;
+  /** Bonus permanent d'une vitrine complète, clé = EraId. */
+  bonusVitrine: Record<EraId, ShowcaseBonus>;
+}
+
+export interface ShowcaseBonus {
+  /** Famille de machines accélérée. */
+  famille: 'extractor' | 'crafter';
+  pct: number;
+  libelle: string;
+}
+
+/** Or des visiteurs de la maison, en attente d'être encaissé. */
+export interface VisitorState {
+  or: number;
+  /** Fraction d'or en cours, en 1/TICKS_PER_MINUTE. */
+  reste: number;
+}
+
+/** Vrai si tous les objets de la vitrine de l'ère sont dans la collection. */
+export function showcaseComplete(world: Readonly<WorldState>, data: Readonly<GameData>, ere: EraId): boolean {
+  const list = data.trouvailles;
+  if (list === undefined) return false;
+  let any = false;
+  for (let i = 0; i < list.length; i += 1) {
+    const t = list[i]!;
+    if (t.type !== 'objet' || t.ere !== ere) continue;
+    if (!((world.trouvailles?.[t.id] ?? 0) > 0)) return false;
+    any = true;
+  }
+  return any;
+}
+
+/** Débit en % d'une famille de machines avec les vitrines complètes (100 = normal). */
+export function showcasePct(world: Readonly<WorldState>, data: Readonly<GameData>, famille: string): number {
+  const bonus = data.trouvaillesBalance?.bonusVitrine;
+  if (bonus === undefined || world.trouvailles === undefined) return 100;
+  let pct = 100;
+  for (const era in bonus) {
+    const b = bonus[era]!;
+    if (b.famille === famille && showcaseComplete(world, data, era)) pct += b.pct;
+  }
+  return pct;
+}
+
+/** Nombre d'objets différents dans la collection (les pages ne comptent pas). */
+export function distinctTrouvailles(world: Readonly<WorldState>, data: Readonly<GameData>): number {
+  const list = data.trouvailles;
+  if (list === undefined || world.trouvailles === undefined) return 0;
+  let n = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const t = list[i]!;
+    if (t.type === 'objet' && (world.trouvailles[t.id] ?? 0) > 0) n += 1;
+  }
+  return n;
+}
+
+/** Nombre de socles qui exposent la trouvaille. */
+export function exposedCount(world: Readonly<WorldState>, id: string): number {
+  let n = 0;
+  for (const key in world.socles) if (world.socles[Number(key)] === id) n += 1;
+  return n;
 }
 
 /** Première découverte : parcelle (−1 sans île) et tick de la partie. */
@@ -270,6 +466,11 @@ export interface IslandDef {
    */
   tiragesEpaves?: { plage: number; riviere: number; ailleurs: number };
   obstacles: Record<string, ObstacleDef>;
+  fleuve?: RiverDef;
+  /** Distance de repérage autour du territoire, augmentée par une recherche. */
+  /** Teinte du sol par anneau (clé = numéro). */
+  teintes?: Record<string, { couleur: string; alpha: number }>;
+  porteeReperage?: { base: number; recherche: ResearchId; portee: number };
   anneaux: RingDef[];
   speciales: SpecialParcelDef[];
 }
@@ -298,6 +499,8 @@ export interface Parcel {
   /** Épave de la parcelle (démontée ou non). */
   epave?: ParcelWreck;
   repere?: ParcelRepere;
+  /** 2 : au-delà du fleuve, pas repérable avant le pont (absent : rive 1). */
+  rive?: 2;
   /** Multiplie les taux de trouvailles (absent : 1). */
   multTrouvailles?: number;
   /** Texte d'indice (parcelles spéciales), '' sinon. */
@@ -353,6 +556,12 @@ export interface IslandQuery {
   wreckOf(parcel: number): PlacedWreck | null;
   /** Repère (parcelle défrichée) dont le bloc couvre la case, ou null. */
   repereAt(x: number, y: number): PlacedRepere | null;
+  /** Vrai si la case porte une source chaude. */
+  geyserAt(x: number, y: number): boolean;
+  /** Vrai si la case est sur la colline infranchissable d'une mine. */
+  hillAt(x: number, y: number): boolean;
+  /** Vrai si la case porte un pont réparé. */
+  bridgeAt(x: number, y: number): boolean;
   /** Vrai si la parcelle cache une trouvaille garantie. */
   findAt(parcel: number): boolean;
 }

@@ -11,7 +11,7 @@ const REAL: GameData = buildGameData(realFiles(true));
 /** Partie neuve, entrepôt garni, épave `id` écrite à la main et défrichée. */
 function game(id: string, stock: ItemStack[]) {
   const world = createWorld(REAL, { seed: 7, size: NEW_GAME_GRID_SIZE, natural: true, island: true, gold: 0 });
-  world.machines.push({ id: world.nextEntityId++, machine: 'entrepot', x: 0, y: 0, dir: 0, progress: 0, buffer: stock, input: [], recipe: null });
+  world.machines.push({ id: world.nextEntityId++, machine: 'entrepot', x: 0, y: 0, dir: 0, progress: 0, buffer: stock, input: [], recetteId: null });
   world.tiles[0] = TILE_MACHINE;
   const island = createIslandQuery(world, REAL)!;
   const index = island.layout.parcels.findIndex((p) => p.speciale === 'epave' && p.epave?.id === id);

@@ -93,6 +93,8 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/orders.ts — initOrders ; src/ui/undo.ts — initUndoButton
 - src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
 - src/sim/island.ts — parcelles de l'île : buildIsland, zone constructible (défrichée), épaves (data/epaves.json)
+- src/sim/convoys.ts — convois du port (data/convois.json, heure réelle par commande `convoyClock`) ; fiche dans src/ui/projet.ts ; bateau et îlot : src/render/offshore.ts
+- src/sim/merchant.ts, src/ui/marchand.ts — marchand itinérant (data/marchand.json) ; tourbe à stock fini et sources chaudes : src/sim/island.ts
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
 - src/save/codec.ts — encodeSave, decodeSave
@@ -120,6 +122,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/trouvailles.ts, src/ui/trouvaille.ts — trouvailles (data/trouvailles.json, taux : data/balance/trouvailles.json)
 - src/ui/repere.ts — bulle d'un repère (initRepereBubble) ; repères : data/reperes.json, pose dans src/sim/island.ts (repereAt), dessin dans src/render/scenery.ts
 - src/ui/maison.ts — écran de collection de la cabane (initMaison, vitrines) ; repère `cabane-naufrage`
+- src/sim/projects.ts, src/ui/projet.ts — projets de livraison (data/projets.json ; pont et fleuve : data/ile.json `fleuve`) ; src/ui/stand.ts — fiche d'un socle d'exposition
 - src/sim/pieces.ts — tirage des pièces rares (rollPiece) ; src/ui/pieces.ts — compteur et envol (initPieces)
 - src/ui/market.ts — initMarket (solde, bouton et panneau Marché), marketRows, sparkline
 - src/ui/energy.ts — initEnergyIndicator (demande / production), hasPowerGrid

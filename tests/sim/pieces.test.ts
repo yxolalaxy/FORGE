@@ -9,7 +9,7 @@ function run(tauxPiece: number, ticks: number) {
   const data: GameData = fixtureData({ ratePerMin: 60, bufferCapacity: 1000, tauxPiece });
   data.pieces = [{ id: 'rivet', nom: 'Rivet', ere: 'test', icone: 'R' }];
   const world = handWorld({ width: 4, height: 4 }, [{ x: 1, y: 1, k: 1 }]);
-  world.machines.push({ id: 1, machine: MACHINE, x: 1, y: 1, dir: 0, progress: 0, buffer: [], input: [], recipe: null });
+  world.machines.push({ id: 1, machine: MACHINE, x: 1, y: 1, dir: 0, progress: 0, buffer: [], input: [], recetteId: null });
   world.tiles[5] = 2;
   world.nextEntityId = 2;
   let heard = 0;

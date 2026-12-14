@@ -43,7 +43,10 @@ function isMachines(v: unknown, tiles: Record<number, number>, width: number, he
     if (m.charge !== undefined && !isInt(m.charge, 0, POWER_SCALE - 1)) return false;
     if (m.level !== undefined && !isInt(m.level, 2, 64)) return false;
     if (m.paid !== undefined && !isInt(m.paid)) return false;
-    if (m.recipe !== null && !isStr(m.recipe)) return false;
+    // Anciennes parties : la recette calée s'appelait `recipe`.
+    if (m.recetteId === undefined) m.recetteId = m.recipe;
+    delete m.recipe;
+    if (m.recetteId !== null && !isStr(m.recetteId)) return false;
     if (m.size !== undefined && !isInt(m.size, 2, MAX_MACHINE_SIZE)) return false;
     const size = (m.size as number | undefined) ?? 1;
     if (m.x + size > width || m.y + size > height) return false;
@@ -104,7 +107,7 @@ function withDefaults(w: Obj): void {
     for (const [i, kind] of Object.entries(w.tiles as Record<string, number>)) if (kind > 0) cleared[i] = 1;
     w.rivers = true;
   }
-  if (w.island !== undefined && (w.obstacles === undefined || w.contenus === undefined || w.epaves === undefined || w.reperes === undefined || w.maison === undefined)) {
+  if (w.island !== undefined && (w.obstacles === undefined || w.contenus === undefined || w.epaves === undefined || w.reperes === undefined || w.maison === undefined || w.fleuve === undefined || w.lointain === undefined)) {
     // Sauvegarde d'avant les obstacles ou le contenu des parcelles : rien ne doit
     // apparaître sous une construction.
     const cleared = (w.cleared ??= {}) as Record<string, number>;
@@ -114,6 +117,8 @@ function withDefaults(w: Obj): void {
     w.epaves = true;
     w.reperes ??= {};
     w.maison = true;
+    w.fleuve = true;
+    w.lointain = true;
   }
   if (w.gold === undefined) w.gold = 0;
   if (w.market === undefined) w.market = createMarket(w.seed as number);
@@ -177,6 +182,19 @@ function isWorld(w: unknown): w is WorldState {
   if (w.contenus !== undefined && typeof w.contenus !== 'boolean') return false;
   if (w.epaves !== undefined && typeof w.epaves !== 'boolean') return false;
   if (w.maison !== undefined && typeof w.maison !== 'boolean') return false;
+  if (w.fleuve !== undefined && typeof w.fleuve !== 'boolean') return false;
+  if (w.lointain !== undefined && typeof w.lointain !== 'boolean') return false;
+  if (w.portee !== undefined && !isInt(w.portee, 1)) return false;
+  const c = w.convoi;
+  if (c !== undefined && !(isObj(c) && isStr(c.ere) && isInt(c.echeance) && isArrayOf(c.remplies, (n) => isInt(n)) && (c.retour === undefined || isInt(c.retour)))) return false;
+  if (w.extrait !== undefined && !(isObj(w.extrait) && isCells(w.extrait, n, (k) => isInt(k, 0)))) return false;
+  if (w.epuisees !== undefined && !isInt(w.epuisees)) return false;
+  if (w.rabais !== undefined && !(isObj(w.rabais) && Object.values(w.rabais).every((v) => isInt(v, 1, 99)))) return false;
+  const mk = w.marchand;
+  if (mk !== undefined && !(isObj(mk) && isInt(mk.origine) && isInt(mk.passage) && typeof mk.present === 'boolean' && isArrayOf(mk.offres, isStr) && isArrayOf(mk.prises, isStr))) return false;
+  if (w.socles !== undefined && !(isObj(w.socles) && isCells(w.socles, n, isStr))) return false;
+  if (w.visiteurs !== undefined && !(isObj(w.visiteurs) && isInt(w.visiteurs.or) && isInt(w.visiteurs.reste))) return false;
+  if (w.projets !== undefined && !(isObj(w.projets) && Object.values(w.projets).every((p) => isObj(p) && isObj(p.livre) && Object.values(p.livre).every((n) => isInt(n)) && (p.termine === undefined || p.termine === 1)))) return false;
   if (w.trouvailles !== undefined && !(isObj(w.trouvailles) && Object.values(w.trouvailles).every((v) => isInt(v, 1)))) return false;
   if (w.reperes !== undefined && !(isObj(w.reperes) && Object.values(w.reperes).every((v) => v === 1))) return false;
   if (w.decouvertes !== undefined && !(isObj(w.decouvertes) && Object.values(w.decouvertes).every((d) => isObj(d) && isInt(d.parcelle, -1) && isInt(d.date)))) return false;
@@ -211,6 +229,7 @@ function isWorld(w: unknown): w is WorldState {
   if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;
   if (!isPowerOrAbsent(w.power)) return false;
+  if (w.reserve !== undefined && !(isObj(w.reserve) && Object.values(w.reserve).every((n) => isInt(n)))) return false;
   if (w.pieces !== undefined && !(isObj(w.pieces) && Object.values(w.pieces).every((n) => isInt(n)))) return false;
   if (w.pieceRng !== undefined && !isInt(w.pieceRng, 0, 0xffffffff)) return false;
   if (w.admin !== undefined && !(isObj(w.admin) && typeof w.admin.unlimitedPower === 'boolean')) return false;

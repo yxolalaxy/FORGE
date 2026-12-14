@@ -172,7 +172,7 @@ describe('sim/commands — placeMachine (F1.1)', () => {
     step(w);
     expect(applyCommand(w, pm(1, 1, 2))).toEqual({ ok: true });
     expect(w.tiles[1 * 8 + 1]).toBe(TILE_MACHINE);
-    expect(w.machines).toEqual([{ id: 1, machine: MACHINE, x: 1, y: 1, dir: 2, progress: 0, buffer: [], input: [], recipe: null }]);
+    expect(w.machines).toEqual([{ id: 1, machine: MACHINE, x: 1, y: 1, dir: 2, progress: 0, buffer: [], input: [], recetteId: null }]);
     expect(w.nextEntityId).toBe(2);
     expect(w.revision).toBe(1);
     expect(w.tick).toBe(1);

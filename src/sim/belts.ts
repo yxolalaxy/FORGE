@@ -23,7 +23,7 @@ import {
   TILE_BELT,
   TILE_MACHINE,
 } from '../core/types';
-import type { BeltSegment, GameData, ItemId, MachineState, WorldState } from '../core/types';
+import type { BeltSegment, GameData, ItemId, ItemStack, MachineState, WorldState } from '../core/types';
 import { addToStacks, offerToCrafter, totalCount } from './crafters';
 import { offerToLab } from './research';
 import { discoverItem, sellItem } from './market';
@@ -491,7 +491,8 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
     if (top === undefined) continue;
     const o = machineOutputTile(world, m);
     if (o < 0 || world.tiles[o] !== TILE_BELT) continue;
-    if (findMachineDef(data, m.machine) === undefined) continue;
+    const def = findMachineDef(data, m.machine);
+    if (def === undefined) continue;
     const s = findSegmentStartingAt(world, o);
     if (s < 0) continue;
     const seg = belts[s] as BeltSegment;
@@ -500,6 +501,11 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
     if (world.market.quotes[top.item] === undefined) discoverItem(world, data, top.item); // F2.1
     top.count -= 1;
     if (top.count <= 0) buf.shift();
+    else if (buf.length > 1 && def.kind === 'crafter') {
+      // Plusieurs extrants : chacun son tour (rotation sur place, sans allocation).
+      for (let k = 1; k < buf.length; k += 1) buf[k - 1] = buf[k] as ItemStack;
+      buf[buf.length - 1] = top;
+    }
   }
 }
 

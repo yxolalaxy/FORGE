@@ -12,6 +12,7 @@ import {
   DEFAULT_WORLD_SEED,
   TICKS_PER_MINUTE,
   TILE_EMPTY,
+  showcasePct,
 } from '../core/types';
 import type {
   DenseWorld,
@@ -32,11 +33,11 @@ import { generateDeposits } from './deposits';
 import { rollPiece } from './pieces';
 import type { PieceListener } from './pieces';
 import { createMarket, stepMarket } from './market';
-import { rollExtractorTrouvaille } from './trouvailles';
+import { rollExtractorTrouvaille, stepVisitors } from './trouvailles';
 import { stepNews } from './news';
-import { extractableResource } from './terrain';
+import { extractableResource, depositPalette } from './terrain';
 import { stepOrders } from './orders';
-import { createIslandState, islandLayout, parcelDepositAt, parcelOfCell } from './island';
+import { createIslandState, islandLayout, parcelDepositAt, parcelOfCell, syncIsland, consumeStock } from './island';
 
 export { generateDeposits };
 
@@ -73,14 +74,14 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
     const island = layout ? createIslandState(layout, size) : undefined;
     return {
       ...admin,
-      ...(island ? { island, obstacles: true, contenus: true, epaves: true, reperes: {}, maison: true } : {}),
+      ...(island ? { island, obstacles: true, contenus: true, epaves: true, reperes: {}, maison: true, fleuve: true, lointain: true } : {}),
       tick: 0,
       grid: { width, height },
       tiles: {},
       revision: 0,
       seed,
       deposits: {},
-      depositResources: [...data.balance.worldgen.deposits, ...(data.balance.worldgen.ores ?? [])].map((d) => d.resource),
+      depositResources: depositPalette(data),
       machines: [],
       nextEntityId: 1,
       beltDirs: {},
@@ -192,10 +193,14 @@ function count(world: WorldState, side: 'made' | 'used', item: ItemId, n: number
  * définition ou l'équilibrage a disparu des données est ignorée.
  */
 export function step(world: WorldState, data: Readonly<GameData>, onPiece?: PieceListener): void {
+  syncIsland(world, data);
   stepNews(world, data);
   stepMarket(world, data);
   const q = stepPower(world, data, machineWantsWork);
   const machines = world.machines;
+  // Vitrines complètes : débit majoré, en %.
+  const extractorPct = showcasePct(world, data, 'extractor');
+  const crafterPct = showcasePct(world, data, 'crafter');
   for (let i = 0; i < machines.length; i += 1) {
     const m = machines[i];
     if (m === undefined) continue;
@@ -209,7 +214,7 @@ export function step(world: WorldState, data: Readonly<GameData>, onPiece?: Piec
       case 'extractor': {
         const item = extractedItem(world, data, m, def);
         if (item === undefined) break;
-        const rate = Math.floor(((bal.ratePerMin ?? 0) * speedOf(bal, level) * richPct(world, data, m, item)) / 100);
+        const rate = Math.floor(((bal.ratePerMin ?? 0) * speedOf(bal, level) * richPct(world, data, m, item) * extractorPct) / 10_000);
         let total = 0;
         const buf = m.buffer;
         for (let j = 0; j < buf.length; j += 1) total += buf[j]?.count ?? 0;
@@ -217,6 +222,7 @@ export function step(world: WorldState, data: Readonly<GameData>, onPiece?: Piec
           m.progress += rate;
           if (m.progress >= TICKS_PER_MINUTE) {
             pushItem(m, item);
+            consumeStock(world, data, m.x, m.y);
             count(world, 'made', item, 1);
             rollPiece(world, data, m, def, bal, onPiece);
             const at = parcelOfCell(world, data, m.x, m.y);
@@ -230,8 +236,11 @@ export function step(world: WorldState, data: Readonly<GameData>, onPiece?: Piec
       }
       case 'crafter': {
         const before = m.progress;
-        const id = m.recipe;
-        stepCrafter(m, bal, data, speedOf(bal, level));
+        const id = m.recetteId;
+        // Le bonus ajoute des ticks entiers, répartis sans état sur la durée.
+        const speed = speedOf(bal, level);
+        const extra = speed * (crafterPct - 100);
+        stepCrafter(m, bal, data, speed + Math.floor(((world.tick + 1) * extra) / 100) - Math.floor((world.tick * extra) / 100));
         // Un cycle qui démarre consomme ses intrants, un cycle fini produit.
         if (id === null || (before === 0) === (m.progress === 0)) break;
         const r = findRecipeDef(data, id);
@@ -255,5 +264,6 @@ export function step(world: WorldState, data: Readonly<GameData>, onPiece?: Piec
   }
   stepBelts(world, data);
   stepOrders(world, data);
+  stepVisitors(world, data);
   world.tick += 1;
 }

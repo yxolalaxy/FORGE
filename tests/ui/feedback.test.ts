@@ -34,6 +34,8 @@ const ALL: Record<CommandRejectReason, true> = {
       noClearing: true,
       missingTool: true,
       notEnoughItems: true,
+      noDuplicate: true,
+      notAvailable: true, fixed: true, noGeyser: true, noMerchant: true, noRoom: true,
 };
 const REASONS = Object.keys(ALL) as CommandRejectReason[];
 

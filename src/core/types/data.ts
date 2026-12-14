@@ -1,6 +1,6 @@
 /** Contrat partagé — schéma des données (data/*.json). Voir ./index.ts. */
 import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
-import type { IslandDef, WreckDef, PieceDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
+import type { IslandDef, WreckDef, PieceDef, ConvoyDef, MerchantDef, ProjectDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
 
 // ---------------------------------------------------------------------------
 // Schéma des données (data/*.json)
@@ -40,6 +40,8 @@ export interface ItemDef {
   era: EraId;
   /** Couleur placeholder "#rrggbb" (objets sur tapis à partir de F1.2). */
   color?: string;
+  /** Symbole de l'objet (icône de recette). */
+  emoji?: string;
   /** Fiche découverte : 3-4 lignes (procédé réel, usage, date clé). Vient de data/discovery.json. Affichée en phase 2. */
   discovery?: string[];
 }
@@ -70,6 +72,8 @@ export interface RecipeDef {
    * simulation la convertit en un nombre entier de ticks).
    */
   durationS: number;
+  /** Recherche qui débloque la recette. Absente : disponible avec la machine. */
+  research?: ResearchId;
 }
 
 /**
@@ -124,6 +128,8 @@ export interface MachineDef {
   era: EraId;
   /** Famille (F1.1). */
   kind: MachineKind;
+  /** Symbole placeholder. */
+  emoji?: string;
   /** Côté de l'emprise carrée en cases (1..MAX_MACHINE_SIZE). Absent = 1. */
   size?: number;
   /**
@@ -137,6 +143,8 @@ export interface MachineDef {
   fuels?: ItemId[];
   /** Vrai : se pose seulement sur une case voisine (côté) d'une case d'eau. */
   nearWater?: boolean;
+  /** Ne se pose que sur une source chaude. */
+  onGeyser?: boolean;
   /**
    * Couleur "#rrggbb" du corps de la machine ; pour un générateur, aussi celle
    * de son réseau dans la vue énergie.
@@ -195,6 +203,8 @@ export interface MachineBalance {
    * Interdit sinon.
    */
   inputCapacity?: number;
+  /** Machine à recette : tampon par ingrédient = quantité requise × inputCycles. */
+  inputCycles?: number;
   /**
    * F2.2 — extracteur ou machine à recette ÉLECTRIQUE : puissance demandée
    * quand elle travaille, en kW, entier ≥ 1. Absent : machine artisanale,
@@ -458,6 +468,10 @@ export interface GameData {
   /** data/trouvailles.json et data/balance/trouvailles.json (facultatifs). */
   trouvailles?: TrouvailleDef[];
   trouvaillesBalance?: TrouvailleBalance;
+  /** data/projets.json (facultatif). */
+  projets?: ProjectDef[];
+  convois?: ConvoyDef[];
+  marchand?: MerchantDef;
 }
 
 /**
@@ -503,4 +517,7 @@ export interface GameDataFiles {
   reperes?: unknown;
   trouvailles?: unknown;
   trouvaillesBalance?: unknown;
+  projets?: unknown;
+  convois?: unknown;
+  marchand?: unknown;
 }

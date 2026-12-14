@@ -46,6 +46,8 @@ export interface InputHandle {
   getCamera(): Camera;
   /** Change l'outil appliqué au prochain tap (défaut : `{ kind: 'block' }`). */
   setTool(tool: BuildTool): void;
+  /** Recentre la vue sur un point de la grille (pixels monde). */
+  centerOn(point: { x: number; y: number }): void;
   /** Retire tous les écouteurs. */
   destroy(): void;
 }
@@ -512,6 +514,7 @@ export function initInput(
 
   return {
     getCamera: () => camera,
+    centerOn: (point) => setCamera({ ...camera, x: point.x, y: point.y }),
     setTool: (next) => {
       // Changer d'outil pendant un tracé l'abandonne (le glissé restant ne fait rien).
       if (mode === 'trace') {

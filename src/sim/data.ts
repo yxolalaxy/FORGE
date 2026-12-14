@@ -39,7 +39,7 @@ import type {
   RiverGenDef,
   WorldGenDef,
 } from '../core/types';
-import { validateIsland, validatePieces, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
+import { validateConvoys, validateMerchant, validateIsland, validatePieces, validateProjects, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
 import { computeItemValues } from './market';
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -159,6 +159,7 @@ function validateItems(p: Problems, raw: unknown, eraIds: Set<string>): ItemDef[
       era: readRef(p, where, 'era', rec.era, eraIds, 'ère'),
     };
     if (rec.color !== undefined) item.color = readColor(p, where, rec.color);
+    if (typeof rec.emoji === 'string') item.emoji = rec.emoji;
     return item;
   });
 }
@@ -222,11 +223,12 @@ function validateMachines(
     else kind = kindRaw as MachineKind;
     const def: MachineDef = { id: id ?? '', name, era, kind };
     if (rec.color !== undefined) def.color = readColor(p, where, rec.color);
+    if (typeof rec.emoji === 'string') def.emoji = rec.emoji;
     if (rec.size !== undefined) {
       if (!isInt(rec.size) || rec.size < 1 || rec.size > MAX_MACHINE_SIZE) p.add(`${where} : size doit être un entier de 1 à ${MAX_MACHINE_SIZE}`);
       else def.size = rec.size;
     }
-    for (const flag of ['renewable', 'nearWater'] as const) {
+    for (const flag of ['renewable', 'nearWater', 'onGeyser'] as const) {
       const v = rec[flag];
       if (v === undefined) continue;
       if (typeof v !== 'boolean') p.add(`${where} : ${flag} doit être un booléen`);
@@ -326,7 +328,9 @@ function validateRecipes(
     ) {
       p.add(`${where} : durationS doit être dans ]0, ${MAX_RECIPE_S}] et multiple de 1/${TICK_RATE} s`);
     } else durationS = d;
-    return { id: id ?? '', machine, inputs, outputs, durationS };
+    const def: RecipeDef = { id: id ?? '', machine, inputs, outputs, durationS };
+    if (typeof rec.research === 'string') def.research = rec.research;
+    return def;
   });
 }
 
@@ -336,12 +340,8 @@ function checkCrafterCapacities(p: Problems, recipes: RecipeDef[], table: Machin
     const b = table[r.machine];
     if (b === undefined || r.id === '') continue;
     const where = `balance/machines.json « ${r.machine} »`;
-    const inCap = b.inputCapacity ?? 0;
-    for (const s of r.inputs) {
-      if (inCap > 0 && s.count > inCap) p.add(`${where} : inputCapacity < ${s.count} (recette « ${r.id} »)`);
-    }
     let out = 0;
-    for (const s of r.outputs) out += s.count;
+    for (const s of r.outputs) out = Math.max(out, s.count);
     if (b.bufferCapacity > 0 && out > b.bufferCapacity) {
       p.add(`${where} : bufferCapacity < ${out} (extrants de la recette « ${r.id} »)`);
     }
@@ -385,10 +385,10 @@ function validateMachineBalance(p: Problems, raw: unknown, machineDefs: MachineD
       else b.tauxPiece = rate;
       if (e.inputCapacity !== undefined) p.add(`${where} : inputCapacity réservé aux machines à recette`);
     } else if (kind === 'crafter') {
-      b.inputCapacity = 0;
-      if (!isInt(e.inputCapacity) || e.inputCapacity < 1) {
-        p.add(`${where} : inputCapacity doit être un entier ≥ 1`);
-      } else b.inputCapacity = e.inputCapacity;
+      b.inputCycles = 0;
+      if (!isInt(e.inputCycles) || e.inputCycles < 1) {
+        p.add(`${where} : inputCycles doit être un entier ≥ 1`);
+      } else b.inputCycles = e.inputCycles;
       if (e.ratePerMin !== undefined) p.add(`${where} : ratePerMin réservé aux extracteurs`);
     }
     if (kind !== 'extractor' && e.tauxPiece !== undefined) p.add(`${where} : tauxPiece réservé aux extracteurs`);
@@ -497,7 +497,13 @@ function readRiver(p: Problems, raw: unknown): RiverGenDef {
   return river;
 }
 
-function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]): WorldGenDef {
+/** Ressources écrites sur des parcelles de l'île : pas besoin d'amas dans le terrain généré. */
+function parcelResources(island: unknown): Set<string> {
+  const list = isRecord(island) && Array.isArray(island.speciales) ? island.speciales : [];
+  return new Set(list.flatMap((s) => (isRecord(s) && isRecord(s.donnees) && typeof s.donnees.ressource === 'string' ? [s.donnees.ressource] : [])));
+}
+
+function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[], parcelOnly: ReadonlySet<string>): WorldGenDef {
   const file = 'balance/worldgen.json';
   const out: WorldGenDef = { startRadius: 0, deposits: [] };
   if (!isRecord(raw)) {
@@ -553,7 +559,7 @@ function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[]):
   out.deposits = readGens('deposits', raw.deposits);
   if (raw.ores !== undefined) out.ores = readGens('ores', raw.ores);
   for (const r of resourceIds) {
-    if (!seen.has(r)) p.add(`${file} : ressource « ${r} » absente de deposits`);
+    if (!seen.has(r) && !parcelOnly.has(r)) p.add(`${file} : ressource « ${r} » absente de deposits`);
   }
   return out;
 }
@@ -893,7 +899,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   const pieceIds = new Set((pieces ?? []).map((x) => x.id));
   const balance: BalanceDef = {
     machines: validateMachineBalance(p, files.machineBalance, machines, pieceIds),
-    worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== '')),
+    worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== ''), parcelResources(files.island)),
     belts: validateBeltBalance(p, files.beltBalance),
     research: validateResearchBalance(p, files.researchBalance, research, itemIds),
     market: validateMarketBalance(p, files.marketBalance, itemIds),
@@ -909,8 +915,14 @@ export function buildGameData(files: GameDataFiles): GameData {
   const island = validateIsland(p, files.island, islandRefs, pieces ?? [], wrecks ?? []);
   const reperes = validateReperes(p, files.reperes, islandRefs, island, research);
   const trouvailles = validateTrouvailles(p, files.trouvailles, islandRefs);
-  const trouvaillesBalance = validateTrouvailleBalance(p, files.trouvaillesBalance);
+  const trouvaillesBalance = validateTrouvailleBalance(p, files.trouvaillesBalance, eraIds, pieceIds);
+  const marchand = validateMerchant(p, files.marchand, islandRefs, pieceIds, new Set(machines.map((m) => m.id)));
+  const convois = validateConvoys(p, files.convois, islandRefs, pieceIds);
+  const projets = validateProjects(p, files.projets, islandRefs, pieceIds, reperes ?? []);
   checkCrafterCapacities(p, recipes, balance.machines);
+  for (const r of recipes) {
+    if (r.research !== undefined && !research.some((x) => x.id === r.research)) p.add(`recipes.json « ${r.id} » : recherche inconnue « ${r.research} »`);
+  }
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);
 
   if (p.list.length > 0) {
@@ -923,6 +935,9 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (reperes !== undefined) data.reperes = reperes;
   if (trouvailles !== undefined) data.trouvailles = trouvailles;
   if (trouvaillesBalance !== undefined) data.trouvaillesBalance = trouvaillesBalance;
+  if (projets !== undefined) data.projets = projets;
+  if (convois !== undefined) data.convois = convois;
+  if (marchand !== undefined) data.marchand = marchand;
   return data;
 }
 

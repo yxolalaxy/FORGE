@@ -100,10 +100,14 @@ export function initAdminPanel(
   for (const amount of GOLD_STEPS) {
     panel.appendChild(button(`+${amount.toLocaleString('fr-FR')} or`, () => emit({ type: 'adminAddGold', amount })));
   }
+  panel.appendChild(button('Tout débloquer', () => emit({ type: 'adminUnlockAll' })));
+  panel.appendChild(button('Nouveau passage marchand', () => emit({ type: 'adminMerchant', now: Date.now() })));
   panel.appendChild(button('Toutes les recherches', () => emit({ type: 'adminUnlockResearch' })));
   panel.appendChild(button('Défricher toute l’île', () => emit({ type: 'adminClearIsland' })));
   panel.appendChild(button('Nouvelle commande', () => emit({ type: 'adminOrder', action: 'offer' })));
   panel.appendChild(button('Honorer la commande', () => emit({ type: 'adminOrder', action: 'complete' })));
+  panel.appendChild(button('Toutes les trouvailles (+1)', () => emit({ type: 'adminAddFinds' })));
+  panel.appendChild(button('Finir les projets', () => emit({ type: 'adminCompleteProjects' })));
   const tools = button('', () => emit({ type: 'adminSetTools', enabled: !world.admin?.tools }));
   panel.appendChild(tools);
   const power = button('', () => emit({ type: 'adminSetUnlimitedPower', enabled: !world.admin?.unlimitedPower }));

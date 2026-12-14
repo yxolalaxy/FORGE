@@ -1,142 +1,29 @@
 [
-  {
-    "id": "extracteur",
-    "name": "Extracteur",
-    "era": "artisanat",
-    "kind": "extractor",
-    "extracts": [
-      "foret",
-      "roche",
-      "glaisiere",
-      "mine-fer",
-      "mine-cuivre"
-    ],
-    "color": "#f2c14e"
-  },
-  {
-    "id": "scierie",
-    "name": "Scierie",
-    "era": "artisanat",
-    "kind": "crafter",
-    "size": 2,
-    "color": "#b07a45"
-  },
-  {
-    "id": "four",
-    "name": "Four",
-    "era": "artisanat",
-    "kind": "crafter",
-    "size": 2,
-    "color": "#8c3b2a"
-  },
-  {
-    "id": "etabli",
-    "name": "Établi",
-    "era": "artisanat",
-    "kind": "crafter",
-    "size": 2,
-    "color": "#9c6b3f"
-  },
-  {
-    "id": "labo",
-    "name": "Labo",
-    "era": "artisanat",
-    "kind": "lab",
-    "size": 2,
-    "color": "#3f7cac"
-  },
-  {
-    "id": "usine",
-    "name": "Usine",
-    "era": "artisanat",
-    "kind": "crafter",
-    "size": 3,
-    "color": "#6b5b95"
-  },
-  {
-    "id": "comptoir",
-    "name": "Comptoir de vente",
-    "era": "artisanat",
-    "kind": "seller",
-    "size": 2,
-    "color": "#d4af37"
-  },
-  {
-    "id": "entrepot",
-    "name": "Stockage",
-    "era": "artisanat",
-    "kind": "storage",
-    "color": "#a9825a"
-  },
-  {
-    "id": "machine-a-vapeur",
-    "name": "Machine à vapeur",
-    "era": "artisanat",
-    "kind": "generator",
-    "size": 2,
-    "color": "#ff7a45"
-  },
-  {
-    "id": "extracteur-electrique",
-    "name": "Extracteur électrique",
-    "era": "artisanat",
-    "kind": "extractor",
-    "extracts": [
-      "foret",
-      "roche",
-      "glaisiere",
-      "mine-fer",
-      "mine-cuivre"
-    ],
-    "color": "#4fb3d9"
-  },
-  {
-    "id": "scierie-electrique",
-    "name": "Scierie électrique",
-    "era": "artisanat",
-    "kind": "crafter",
-    "size": 2,
-    "color": "#3c8d7a"
-  },
-  {
-    "id": "roue-a-eau",
-    "name": "Roue à eau",
-    "era": "artisanat",
-    "kind": "generator",
-    "size": 2,
-    "renewable": true,
-    "nearWater": true,
-    "color": "#2f9bff"
-  },
-  {
-    "id": "eolienne",
-    "name": "Éolienne",
-    "era": "artisanat",
-    "kind": "generator",
-    "renewable": true,
-    "color": "#5fe3d0"
-  },
-  {
-    "id": "panneau-solaire",
-    "name": "Panneau solaire",
-    "era": "artisanat",
-    "kind": "generator",
-    "size": 2,
-    "renewable": true,
-    "color": "#ffd21f"
-  },
-  {
-    "id": "centrale-charbon",
-    "name": "Centrale à charbon",
-    "era": "artisanat",
-    "kind": "generator",
-    "size": 3,
-    "fuels": [
-      "charbon-de-bois"
-    ],
-    "color": "#c264ff"
-  },
+  {"id": "extracteur", "name": "Extracteur", "era": "artisanat", "kind": "extractor", "extracts": ["foret", "roche", "glaisiere", "mine-fer", "mine-cuivre", "tourbe"], "color": "#f2c14e"},
+  {"id": "scierie", "name": "Scierie", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#b07a45"},
+  {"id": "four", "name": "Four", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#8c3b2a"},
+  {"id": "etabli", "name": "Établi", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#9c6b3f"},
+  {"id": "labo", "name": "Labo", "era": "artisanat", "kind": "lab", "size": 2, "color": "#3f7cac"},
+  {"id": "usine", "name": "Usine", "era": "artisanat", "kind": "crafter", "size": 3, "color": "#6b5b95"},
+  {"id": "comptoir", "name": "Comptoir de vente", "era": "artisanat", "kind": "seller", "size": 2, "color": "#d4af37"},
+  {"id": "entrepot", "name": "Stockage", "era": "artisanat", "kind": "storage", "color": "#a9825a"},
+  {"id": "machine-a-vapeur", "name": "Machine à vapeur", "era": "artisanat", "kind": "generator", "size": 2, "color": "#ff7a45"},
+  {"id": "extracteur-electrique", "name": "Extracteur électrique", "era": "artisanat", "kind": "extractor", "extracts": ["foret", "roche", "glaisiere", "mine-fer", "mine-cuivre", "tourbe"], "color": "#4fb3d9"},
+  {"id": "scierie-electrique", "name": "Scierie électrique", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#3c8d7a"},
+  {"id": "roue-a-eau", "name": "Roue à eau", "era": "artisanat", "kind": "generator", "size": 2, "renewable": true, "nearWater": true, "color": "#2f9bff"},
+  {"id": "eolienne", "name": "Éolienne", "era": "artisanat", "kind": "generator", "renewable": true, "color": "#5fe3d0"},
+  {"id": "panneau-solaire", "name": "Panneau solaire", "era": "artisanat", "kind": "generator", "size": 2, "renewable": true, "color": "#ffd21f"},
+  {"id": "centrale-charbon", "name": "Centrale à charbon", "era": "artisanat", "kind": "generator", "size": 3, "fuels": ["charbon-de-bois"], "color": "#c264ff"},
   {"id": "haut-fourneau", "name": "Haut fourneau", "era": "fer", "kind": "crafter", "size": 2, "color": "#5b4a63"},
   {"id": "atelier", "name": "Atelier", "era": "fer", "kind": "crafter", "size": 2, "color": "#3f8f6b"},
-  {"id": "forge", "name": "Forge", "era": "fer", "kind": "crafter", "size": 2, "color": "#c0502e"}
+  {"id": "forge", "name": "Forge", "era": "fer", "kind": "crafter", "size": 2, "color": "#c0502e"},
+  {"id": "centrale-geothermique", "name": "Centrale géothermique", "era": "fer", "kind": "generator", "renewable": true, "onGeyser": true, "color": "#e0703a"},
+  {"id": "tailleur", "name": "Atelier de taille", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#8d939c", "emoji": "🗿"},
+  {"id": "broyeur", "name": "Broyeur", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#7b6f63", "emoji": "🔨"},
+  {"id": "potier", "name": "Tour de potier", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#b5653c", "emoji": "🏺"},
+  {"id": "malaxeur", "name": "Malaxeur", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#8a8f6a", "emoji": "🥣"},
+  {"id": "cuve", "name": "Cuve", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#4d8f9c", "emoji": "🧪"},
+  {"id": "bas-fourneau", "name": "Bas fourneau", "era": "fer", "kind": "crafter", "size": 2, "color": "#7a4a3a", "emoji": "🌋"},
+  {"id": "trefilerie", "name": "Tréfilerie", "era": "fer", "kind": "crafter", "size": 2, "color": "#5f7fa0", "emoji": "🧵"},
+  {"id": "creuset", "name": "Creuset", "era": "fer", "kind": "crafter", "size": 2, "color": "#b07a2a", "emoji": "🫕"}
 ]

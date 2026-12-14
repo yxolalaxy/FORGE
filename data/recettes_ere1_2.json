@@ -1,0 +1,736 @@
+[
+  {
+    "id": "planches",
+    "machine": "scierie",
+    "inputs": [
+      {
+        "item": "bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "planche",
+        "count": 2
+      }
+    ],
+    "durationS": 2
+  },
+  {
+    "id": "chevilles",
+    "machine": "scierie",
+    "inputs": [
+      {
+        "item": "planche",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "cheville",
+        "count": 4
+      }
+    ],
+    "durationS": 2
+  },
+  {
+    "id": "charbon_bois",
+    "machine": "four",
+    "inputs": [
+      {
+        "item": "bois",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "charbon_bois",
+        "count": 1
+      },
+      {
+        "item": "cendres",
+        "count": 1
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "chaux",
+    "machine": "four",
+    "inputs": [
+      {
+        "item": "pierre",
+        "count": 2
+      },
+      {
+        "item": "charbon_bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "chaux",
+        "count": 1
+      }
+    ],
+    "durationS": 5
+  },
+  {
+    "id": "brique_cuite",
+    "machine": "four",
+    "inputs": [
+      {
+        "item": "brique_crue",
+        "count": 2
+      },
+      {
+        "item": "charbon_bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "brique_cuite",
+        "count": 2
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "pierre_taillee",
+    "machine": "tailleur",
+    "inputs": [
+      {
+        "item": "pierre",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "pierre_taillee",
+        "count": 1
+      }
+    ],
+    "durationS": 2
+  },
+  {
+    "id": "meule",
+    "machine": "tailleur",
+    "inputs": [
+      {
+        "item": "pierre_taillee",
+        "count": 3
+      }
+    ],
+    "outputs": [
+      {
+        "item": "meule",
+        "count": 1
+      }
+    ],
+    "durationS": 6
+  },
+  {
+    "id": "sable",
+    "machine": "broyeur",
+    "inputs": [
+      {
+        "item": "pierre",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "sable",
+        "count": 2
+      }
+    ],
+    "durationS": 2
+  },
+  {
+    "id": "brique_crue",
+    "machine": "potier",
+    "inputs": [
+      {
+        "item": "argile",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "brique_crue",
+        "count": 1
+      }
+    ],
+    "durationS": 2
+  },
+  {
+    "id": "tuiles",
+    "machine": "potier",
+    "inputs": [
+      {
+        "item": "argile",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "tuile",
+        "count": 2
+      }
+    ],
+    "durationS": 3
+  },
+  {
+    "id": "amphore",
+    "machine": "potier",
+    "inputs": [
+      {
+        "item": "argile",
+        "count": 3
+      }
+    ],
+    "outputs": [
+      {
+        "item": "amphore",
+        "count": 1
+      }
+    ],
+    "durationS": 5
+  },
+  {
+    "id": "mortier",
+    "machine": "malaxeur",
+    "inputs": [
+      {
+        "item": "chaux",
+        "count": 1
+      },
+      {
+        "item": "sable",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "mortier",
+        "count": 2
+      }
+    ],
+    "durationS": 3
+  },
+  {
+    "id": "potasse",
+    "machine": "cuve",
+    "inputs": [
+      {
+        "item": "cendres",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "potasse",
+        "count": 1
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "roue",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "planche",
+        "count": 3
+      },
+      {
+        "item": "cheville",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "roue",
+        "count": 1
+      }
+    ],
+    "durationS": 5
+  },
+  {
+    "id": "charrette",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "roue",
+        "count": 2
+      },
+      {
+        "item": "planche",
+        "count": 4
+      }
+    ],
+    "outputs": [
+      {
+        "item": "charrette",
+        "count": 1
+      }
+    ],
+    "durationS": 8
+  },
+  {
+    "id": "hache",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "pierre_taillee",
+        "count": 1
+      },
+      {
+        "item": "bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "hache",
+        "count": 1
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "loupe_fer",
+    "machine": "bas_fourneau",
+    "inputs": [
+      {
+        "item": "minerai_fer",
+        "count": 2
+      },
+      {
+        "item": "charbon_bois",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "loupe_fer",
+        "count": 1
+      },
+      {
+        "item": "scorie",
+        "count": 1
+      }
+    ],
+    "durationS": 6
+  },
+  {
+    "id": "lingot_cuivre",
+    "machine": "bas_fourneau",
+    "inputs": [
+      {
+        "item": "minerai_cuivre",
+        "count": 2
+      },
+      {
+        "item": "charbon_bois",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "lingot_cuivre",
+        "count": 1
+      }
+    ],
+    "durationS": 5
+  },
+  {
+    "id": "acier",
+    "machine": "bas_fourneau",
+    "inputs": [
+      {
+        "item": "fer_forge",
+        "count": 1
+      },
+      {
+        "item": "charbon_bois",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "acier",
+        "count": 1
+      }
+    ],
+    "durationS": 8
+  },
+  {
+    "id": "fer_forge",
+    "machine": "forge",
+    "inputs": [
+      {
+        "item": "loupe_fer",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "fer_forge",
+        "count": 1
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "clous",
+    "machine": "forge",
+    "inputs": [
+      {
+        "item": "fer_forge",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "clou",
+        "count": 6
+      }
+    ],
+    "durationS": 3
+  },
+  {
+    "id": "tiges",
+    "machine": "forge",
+    "inputs": [
+      {
+        "item": "fer_forge",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "tige_fer",
+        "count": 2
+      }
+    ],
+    "durationS": 3
+  },
+  {
+    "id": "plaque",
+    "machine": "forge",
+    "inputs": [
+      {
+        "item": "fer_forge",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "plaque_fer",
+        "count": 1
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "engrenages",
+    "machine": "forge",
+    "inputs": [
+      {
+        "item": "acier",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "engrenage",
+        "count": 2
+      }
+    ],
+    "durationS": 5
+  },
+  {
+    "id": "chaine",
+    "machine": "forge",
+    "inputs": [
+      {
+        "item": "tige_fer",
+        "count": 3
+      }
+    ],
+    "outputs": [
+      {
+        "item": "chaine",
+        "count": 1
+      }
+    ],
+    "durationS": 5
+  },
+  {
+    "id": "fil_fer",
+    "machine": "trefilerie",
+    "inputs": [
+      {
+        "item": "tige_fer",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "fil_fer",
+        "count": 3
+      }
+    ],
+    "durationS": 3
+  },
+  {
+    "id": "fil_cuivre",
+    "machine": "trefilerie",
+    "inputs": [
+      {
+        "item": "lingot_cuivre",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "fil_cuivre",
+        "count": 3
+      }
+    ],
+    "durationS": 3
+  },
+  {
+    "id": "bronze",
+    "machine": "creuset",
+    "inputs": [
+      {
+        "item": "lingot_cuivre",
+        "count": 4
+      },
+      {
+        "item": "etain",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "bronze",
+        "count": 5
+      }
+    ],
+    "durationS": 6
+  },
+  {
+    "id": "cloche",
+    "machine": "creuset",
+    "inputs": [
+      {
+        "item": "bronze",
+        "count": 6
+      }
+    ],
+    "outputs": [
+      {
+        "item": "cloche",
+        "count": 1
+      }
+    ],
+    "durationS": 10
+  },
+  {
+    "id": "verre",
+    "machine": "four",
+    "inputs": [
+      {
+        "item": "sable",
+        "count": 2
+      },
+      {
+        "item": "potasse",
+        "count": 1
+      },
+      {
+        "item": "chaux",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "verre",
+        "count": 1
+      }
+    ],
+    "durationS": 6
+  },
+  {
+    "id": "bouteilles",
+    "machine": "four",
+    "inputs": [
+      {
+        "item": "verre",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "bouteille",
+        "count": 2
+      }
+    ],
+    "durationS": 3
+  },
+  {
+    "id": "sable_scorie",
+    "machine": "broyeur",
+    "inputs": [
+      {
+        "item": "scorie",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "sable",
+        "count": 1
+      }
+    ],
+    "durationS": 2
+  },
+  {
+    "id": "roue_cerclee",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "roue",
+        "count": 1
+      },
+      {
+        "item": "plaque_fer",
+        "count": 1
+      },
+      {
+        "item": "clou",
+        "count": 4
+      }
+    ],
+    "outputs": [
+      {
+        "item": "roue_cerclee",
+        "count": 1
+      }
+    ],
+    "durationS": 6
+  },
+  {
+    "id": "soc_charrue",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "plaque_fer",
+        "count": 2
+      },
+      {
+        "item": "planche",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "soc_charrue",
+        "count": 1
+      }
+    ],
+    "durationS": 6
+  },
+  {
+    "id": "charnieres",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "plaque_fer",
+        "count": 1
+      },
+      {
+        "item": "clou",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "charniere",
+        "count": 2
+      }
+    ],
+    "durationS": 4
+  },
+  {
+    "id": "serrure",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "plaque_fer",
+        "count": 1
+      },
+      {
+        "item": "engrenage",
+        "count": 1
+      },
+      {
+        "item": "tige_fer",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "serrure",
+        "count": 1
+      }
+    ],
+    "durationS": 6
+  },
+  {
+    "id": "ancre",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "fer_forge",
+        "count": 4
+      },
+      {
+        "item": "chaine",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "ancre",
+        "count": 1
+      }
+    ],
+    "durationS": 10
+  },
+  {
+    "id": "pioche_fer",
+    "machine": "atelier",
+    "inputs": [
+      {
+        "item": "fer_forge",
+        "count": 2
+      },
+      {
+        "item": "planche",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "pioche_fer",
+        "count": 1
+      }
+    ],
+    "durationS": 5
+  }
+]

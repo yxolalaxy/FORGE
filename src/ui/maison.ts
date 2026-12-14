@@ -4,12 +4,23 @@
  * Onglets et fermeture en bas, à portée du pouce. Lit le monde sans l'écrire.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { RARETES, TICK_RATE } from '../core/types';
-import type { GameData, TrouvailleDef, WorldState } from '../core/types';
+import { exposedCount, RARETES, showcaseComplete, TICK_RATE } from '../core/types';
+import type { Command, GameData, TrouvailleDef, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 
 /** Glissement horizontal minimal pour changer d'onglet (px CSS). */
 const SWIPE_PX = 50;
+const ACTION_STYLE: Partial<CSSStyleDeclaration> = {
+  width: 'min(280px, 100%)',
+  marginTop: '12px',
+  border: 'none',
+  borderRadius: '10px',
+  font: 'inherit',
+  color: '#14161b',
+  background: '#e8a33d',
+  touchAction: 'manipulation',
+  cursor: 'pointer',
+};
 const FONT = '600 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export interface MaisonHandle {
@@ -37,11 +48,19 @@ export function collectionCount(world: Readonly<WorldState>, data: Readonly<Game
   return { found: all.filter((t) => (world.trouvailles?.[t.id] ?? 0) > 0).length, total: all.length };
 }
 
+/** « ✅ Vitrine complète : … » ou ce que rapportera la vitrine de l'ère ; '' sans bonus. */
+export function bonusText(world: Readonly<WorldState>, data: Readonly<GameData>, era: string): string {
+  const bonus = data.trouvaillesBalance?.bonusVitrine[era];
+  if (bonus === undefined) return '';
+  return showcaseComplete(world, data, era) ? `✅ Vitrine complète : ${bonus.libelle}` : `🔒 Vitrine complète → ${bonus.libelle}`;
+}
+
 /** « Ruine · parcelle 1-10, après 12 min de jeu ». */
 export function discoveryText(world: Readonly<WorldState>, data: Readonly<GameData>, id: string): string {
   const d = world.decouvertes?.[id];
   const island = data.island;
-  if (d === undefined || island === undefined) return '';
+  // Parcelle −1 : donnée par le mode admin.
+  if (d === undefined || island === undefined || d.parcelle < 0) return '';
   const x = d.parcelle % island.taille;
   const y = Math.floor(d.parcelle / island.taille);
   const special = island.speciales.find((s) => s.x === x && s.y === y);
@@ -62,7 +81,14 @@ function clear(node: HTMLElement): void {
   for (const child of Array.from(node.children)) child.remove();
 }
 
-export function initMaison(host: HTMLElement, world: Readonly<WorldState>, data: Readonly<GameData>): MaisonHandle {
+export function initMaison(
+  host: HTMLElement,
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  emit: (cmd: Command) => void = () => {},
+  /** « Exposer » : l'appelant ferme l'écran et attend le tap qui pose le socle. */
+  expose: (id: string) => void = () => {},
+): MaisonHandle {
   const colorOf = (t: TrouvailleDef): string => data.trouvaillesBalance?.raretes[t.rarete].couleur ?? '#b8bcc2';
   // Onglet 0 : le journal ; puis les ères. On ouvre sur la première ère.
   let tab = 1;
@@ -93,6 +119,8 @@ export function initMaison(host: HTMLElement, world: Readonly<WorldState>, data:
   const content = el('div', { flex: '1', overflowY: 'auto', touchAction: 'pan-y', padding: '0 12px' });
   const grid = el('div', { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' });
   content.appendChild(grid);
+  const bonus = el('div', { padding: '8px 12px 0', textAlign: 'center' });
+  bonus.dataset.forgeHouseBonus = '';
   const tabs = el('div', { display: 'flex', gap: '6px', padding: '8px 12px 0' });
   const footer = el('div', { padding: '8px 12px' });
   const listeners: Array<() => void> = [];
@@ -144,6 +172,23 @@ export function initMaison(host: HTMLElement, world: Readonly<WorldState>, data:
     detail.appendChild(el('div', { color: colorOf(t) }, rarity));
     detail.appendChild(el('div', { margin: '16px 0', fontWeight: '400', fontSize: '16px' }, t.anecdote));
     detail.appendChild(el('div', { color: '#9aa0ab' }, discoveryText(world, data, t.id)));
+    const n = world.trouvailles?.[t.id] ?? 0;
+    const shown = exposedCount(world, t.id);
+    const action = (label: string, key: string, onPress: () => void): void => {
+      const b = el('button', { ...ACTION_STYLE, minHeight: `${TOUCH_TARGET_PX}px` }, label);
+      b.setAttribute('type', 'button');
+      b.dataset.forgeHouseAction = key;
+      // Recréés à chaque fiche : l'écouteur part avec le bouton.
+      b.addEventListener('click', onPress);
+      detail.appendChild(b);
+    };
+    if (t.type === 'objet' && n > shown) action('Exposer', 'expose', () => expose(t.id));
+    else if (shown > 0) detail.appendChild(el('div', { marginTop: '16px', color: '#9aa0ab' }, 'Exposée sur la carte'));
+    const gift = data.trouvaillesBalance?.raretes[t.rarete].don;
+    if (gift !== undefined && n > 1 && n - 1 >= shown) {
+      const gain = Object.entries(gift).map(([id, k]) => `+${k} ${data.pieces?.find((p) => p.id === id)?.icone ?? id}`).join(' ');
+      action(`Donner un doublon (${gain})`, 'gift', () => emit({ type: 'giveDuplicate', id: t.id }));
+    }
     detail.style.display = 'flex';
   };
 
@@ -155,6 +200,7 @@ export function initMaison(host: HTMLElement, world: Readonly<WorldState>, data:
     b.dataset.forgeShowcase = t.id;
     b.setAttribute('aria-label', n > 0 ? t.nom : 'Trouvaille inconnue');
     b.appendChild(el('span', n > 0 ? {} : { filter: 'brightness(0)' }, t.icone));
+    if (n > 1) b.appendChild(el('span', { fontSize: '14px' }, `×${n}`));
     return b;
   };
 
@@ -190,6 +236,7 @@ export function initMaison(host: HTMLElement, world: Readonly<WorldState>, data:
     });
     clear(grid);
     const era = data.eras[tab - 1];
+    bonus.textContent = era ? bonusText(world, data, era.id) : '';
     grid.style.gridTemplateColumns = era ? 'repeat(4, 1fr)' : '1fr';
     if (!era) for (const t of journalPages(data)) grid.appendChild(page(t));
     else for (const t of showcases(data, era.id)) grid.appendChild(cell(t));
@@ -210,7 +257,7 @@ export function initMaison(host: HTMLElement, world: Readonly<WorldState>, data:
     if (Math.abs(dx) >= SWIPE_PX) show(tab + (dx < 0 ? 1 : -1));
   });
 
-  for (const node of [header, content, tabs, footer, detail]) screen.appendChild(node);
+  for (const node of [header, content, bonus, tabs, footer, detail]) screen.appendChild(node);
   host.appendChild(screen);
 
   const total = (): number => Object.values(world.trouvailles ?? {}).reduce((sum, n) => sum + n, 0);

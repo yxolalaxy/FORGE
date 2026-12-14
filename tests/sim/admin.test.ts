@@ -22,7 +22,7 @@ function powered(): WorldState {
     expect(applyCommand(w, { type: 'placeMachine', machine, x, y: 1, dir: 1 }, REAL).ok).toBe(true);
   }
   const saw = w.machines[1]!;
-  saw.recipe = 'planches-electriques';
+  saw.recetteId = 'planches-electriques';
   saw.input = [{ item: 'bois', count: 5 }];
   return w;
 }

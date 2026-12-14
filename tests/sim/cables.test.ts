@@ -104,7 +104,7 @@ describe('câbles — réseaux', () => {
     // Réseau A : roue (30 kW) pour 4 extracteurs (60 kW). Réseau B : éolienne (45 kW) pour 1.
     const a = [0, 2, 4, 6].map((x) => place(w, 'extracteur-electrique', x, 1));
     const b = place(w, 'extracteur-electrique', 12, 1);
-    w.machines.push({ id: w.nextEntityId++, machine: 'roue-a-eau', x: 0, y: 3, dir: 0, progress: 0, input: [], buffer: [], recipe: null });
+    w.machines.push({ id: w.nextEntityId++, machine: 'roue-a-eau', x: 0, y: 3, dir: 0, progress: 0, input: [], buffer: [], recetteId: null });
     w.tiles[3 * 24] = 2;
     place(w, 'eolienne', 12, 3);
     lay(w, [...line(0, 3, 0, 1), ...line(0, 1, 6, 1)]);

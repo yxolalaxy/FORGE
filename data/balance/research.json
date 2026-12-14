@@ -1,63 +1,34 @@
 {
-  "scierie": [{ "item": "bois", "count": 20 }],
-  "four": [{ "item": "planche", "count": 40 }],
-  "terre-cuite": [
-    { "item": "brique", "count": 20 },
-    { "item": "charbon-de-bois", "count": 20 }
-  ],
-  "usine": [
-    { "item": "planche", "count": 60 },
-    { "item": "brique", "count": 30 }
-  ],
-  "outillage": [
-    { "item": "planche", "count": 30 },
-    { "item": "pierre", "count": 20 }
-  ],
-  "commerce": [
-    { "item": "cagette", "count": 10 },
-    { "item": "brique", "count": 20 }
-  ],
-  "vapeur": [
-    { "item": "brique", "count": 40 },
-    { "item": "charbon-de-bois", "count": 30 }
-  ],
-  "electricite": [
-    { "item": "cagette", "count": 20 },
-    { "item": "charbon-de-bois", "count": 60 }
-  ],
-  "niveau-2": [
-    { "item": "cagette", "count": 20 },
-    { "item": "brique", "count": 40 }
-  ],
-  "niveau-3": [
-    { "item": "cagette", "count": 60 },
-    { "item": "charbon-de-bois", "count": 80 }
-  ],
-  "roue-a-eau": [
-    { "item": "planche", "count": 40 },
-    { "item": "brique", "count": 20 }
-  ],
-  "eolienne": [
-    { "item": "charbon-de-bois", "count": 40 },
-    { "item": "planche", "count": 60 }
-  ],
-  "centrale-charbon": [
-    { "item": "brique", "count": 100 },
-    { "item": "charbon-de-bois", "count": 80 }
-  ],
-  "solaire": [
-    { "item": "cagette", "count": 40 },
-    { "item": "brique", "count": 60 }
-  ],
-  "stockage": [
-    { "item": "planche", "count": 30 },
-    { "item": "brique", "count": 10 }
-  ],
-  "logistique": [
-    { "item": "planche", "count": 40 },
-    { "item": "brique", "count": 20 }
-  ],
+  "scierie": [{"item": "bois", "count": 20}],
+  "four": [{"item": "planche", "count": 40}],
+  "terre-cuite": [{"item": "brique", "count": 20}, {"item": "charbon-de-bois", "count": 20}],
+  "usine": [{"item": "planche", "count": 60}, {"item": "brique", "count": 30}],
+  "outillage": [{"item": "planche", "count": 30}, {"item": "pierre", "count": 20}],
+  "commerce": [{"item": "cagette", "count": 10}, {"item": "brique", "count": 20}],
+  "vapeur": [{"item": "brique", "count": 40}, {"item": "charbon-de-bois", "count": 30}],
+  "electricite": [{"item": "cagette", "count": 20}, {"item": "charbon-de-bois", "count": 60}],
+  "niveau-2": [{"item": "cagette", "count": 20}, {"item": "brique", "count": 40}],
+  "niveau-3": [{"item": "cagette", "count": 60}, {"item": "charbon-de-bois", "count": 80}],
+  "roue-a-eau": [{"item": "planche", "count": 40}, {"item": "brique", "count": 20}],
+  "eolienne": [{"item": "charbon-de-bois", "count": 40}, {"item": "planche", "count": 60}],
+  "centrale-charbon": [{"item": "brique", "count": 100}, {"item": "charbon-de-bois", "count": 80}],
+  "solaire": [{"item": "cagette", "count": 40}, {"item": "brique", "count": 60}],
+  "stockage": [{"item": "planche", "count": 30}, {"item": "brique", "count": 10}],
+  "logistique": [{"item": "planche", "count": 40}, {"item": "brique", "count": 20}],
   "siderurgie": [{"item": "brique", "count": 40}, {"item": "charbon-de-bois", "count": 40}],
   "atelier": [{"item": "fonte", "count": 20}, {"item": "brique", "count": 20}],
-  "acier": [{"item": "engrenage", "count": 15}, {"item": "fil-cuivre", "count": 30}]
+  "acier": [{"item": "engrenage", "count": 15}, {"item": "fil-cuivre", "count": 30}],
+  "convois": [{"item": "planche", "count": 50}, {"item": "brique", "count": 20}],
+  "navigation": [{"item": "brique", "count": 40}, {"item": "planche", "count": 60}],
+  "tourbe": [{"item": "brique", "count": 30}, {"item": "planche", "count": 30}],
+  "geothermie": [{"item": "engrenage", "count": 20}, {"item": "brique", "count": 80}],
+  "cartographie": [{"item": "planche", "count": 40}, {"item": "charbon-de-bois", "count": 30}],
+  "tailleur": [{"item": "planche", "count": 30}, {"item": "pierre", "count": 30}],
+  "broyeur": [{"item": "planche", "count": 40}, {"item": "pierre", "count": 20}],
+  "potier": [{"item": "brique", "count": 20}],
+  "malaxeur": [{"item": "brique", "count": 30}],
+  "cuve": [{"item": "brique", "count": 30}, {"item": "planche", "count": 30}],
+  "bas-fourneau": [{"item": "brique", "count": 40}, {"item": "charbon-de-bois", "count": 30}],
+  "trefilerie": [{"item": "engrenage", "count": 20}],
+  "creuset": [{"item": "cuivre", "count": 20}]
 }

@@ -11,7 +11,7 @@ const REAL: GameData = buildGameData(realFiles(true));
 /** Partie neuve avec un entrepôt garni et une parcelle repérée d'ère 1. */
 function game(stock: ItemStack[], rivets = 5) {
   const world = createWorld(REAL, { seed: 7, size: NEW_GAME_GRID_SIZE, natural: true, island: true, gold: 1_000_000 });
-  world.machines.push({ id: world.nextEntityId++, machine: 'entrepot', x: 0, y: 0, dir: 0, progress: 0, buffer: stock, input: [], recipe: null });
+  world.machines.push({ id: world.nextEntityId++, machine: 'entrepot', x: 0, y: 0, dir: 0, progress: 0, buffer: stock, input: [], recetteId: null });
   world.tiles[0] = TILE_MACHINE;
   world.pieces = { rivet: rivets };
   const island = createIslandQuery(world, REAL)!;

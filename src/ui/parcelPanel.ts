@@ -5,7 +5,7 @@
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
 import { hasTool, storedCount } from '../core/types';
-import type { Command, DepositParcelData, GameData, IslandQuery, WorldState } from '../core/types';
+import type { Command, DepositParcelData, IsletParcelData, GameData, IslandQuery, WorldState } from '../core/types';
 import { createSheet } from './sheet';
 
 export interface ParcelPanelHandle {
@@ -30,6 +30,16 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   const p = island.layout.parcels[index]!;
   const def = data.island;
   const name = (id: string): string => def?.noms[id] ?? data.items.find((i) => i.id === id)?.name ?? id;
+  if (p.speciale === 'ilot') {
+    const islet = def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees as unknown as IsletParcelData;
+    const ready = world.research.done.includes(islet.recherche);
+    const research = data.research.find((r) => r.id === islet.recherche)?.name ?? islet.recherche;
+    return {
+      text: [`${p.icone} ${name('ilot')}`, p.indice, `${islet.nom} : un butin qui n'attend que toi.`].join('\n'),
+      clear: ready ? 'Explorer' : `Explorer\nRecherche requise : ${research}`,
+      ready,
+    };
+  }
   const deposit = p.speciale === 'gisement' ? (def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees as unknown as DepositParcelData | undefined) : undefined;
   const resource = data.resources.find((r) => r.id === (deposit?.ressource ?? p.gisement));
   const content = deposit ? `${resource?.name}${deposit.riche ? ' (riche)' : ''}` : p.speciale !== null ? name(p.speciale) : (resource?.name ?? 'rien de particulier');

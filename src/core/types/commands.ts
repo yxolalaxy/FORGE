@@ -1,5 +1,5 @@
 /** Contrat partagé — commandes. Voir ./index.ts. */
-import type { MachineId, ResearchId } from './base';
+import type { MachineId, RecipeId, ResearchId } from './base';
 import type { BeltCell } from './belts';
 import type { Direction, TileCoord } from './grid';
 
@@ -88,7 +88,7 @@ export interface RemoveAreaCommand {
  * Idem pour un labo, un comptoir de vente (F2.1) et un générateur (F2.2).
  * Si acceptée : tiles[i] = TILE_MACHINE, ajout en fin de `machines` de
  * { id: nextEntityId, machine, x, y, dir, progress: 0, buffer: [], input: [],
- * recipe: null },
+ * recetteId },
  * nextEntityId += 1, revision += 1, puis `belts` recalculé (F1.2 : la sortie
  * de la machine peut couper un segment).
  */
@@ -98,6 +98,8 @@ export interface PlaceMachineCommand {
   x: number;
   y: number;
   dir: Direction;
+  /** Recette voulue (plans) ; ignorée si elle n'est pas débloquée. */
+  recetteId?: RecipeId;
 }
 
 /**
@@ -117,6 +119,14 @@ export interface PlaceMachineCommand {
  * recalculé ; sinon acceptée sans effet (revision inchangée).
  * Un tapis peut être posé sur un gisement.
  */
+/** Change la recette de la machine en (x, y) ; ses tampons vont dans `world.reserve`. */
+export interface SetRecipeCommand {
+  type: 'setRecipe';
+  x: number;
+  y: number;
+  recipe: RecipeId;
+}
+
 export interface PlaceBeltsCommand {
   type: 'placeBelts';
   cells: BeltCell[];
@@ -274,6 +284,98 @@ export interface VisitRepereCommand {
   y: number;
 }
 
+/** Encaisse l'or des visiteurs de la maison. Refus : 'empty'. */
+export interface CollectVisitorsCommand {
+  type: 'collectVisitors';
+}
+
+/** Échange un exemplaire en trop contre des pièces. Refus : 'noDuplicate'. */
+export interface GiveDuplicateCommand {
+  type: 'giveDuplicate';
+  id: string;
+}
+
+/**
+ * Pose un socle exposant la trouvaille sur une case libre (gratuit, bloque la
+ * case). `removeTile` le range. Refus : 'notAvailable' (pas d'exemplaire libre),
+ * puis ceux de `placeTile`.
+ */
+export interface PlaceStandCommand {
+  type: 'placeStand';
+  id: string;
+  x: number;
+  y: number;
+}
+
+/**
+ * Livre au projet ce que contiennent les entrepôts, dans la limite de ce qui
+ * manque. Refus : 'empty' (projet inconnu ou terminé), 'notEnoughItems'.
+ */
+export interface DeliverProjectCommand {
+  type: 'deliverProject';
+  projet: string;
+}
+
+/**
+ * Heure réelle (ms) pour le convoi : en fait arriver un, ou partir celui dont
+ * l'échéance est passée. Sans effet avant la recherche. Toujours acceptée.
+ */
+export interface ConvoyClockCommand {
+  type: 'convoyClock';
+  now: number;
+}
+
+/**
+ * Remplit les caisses que les entrepôts couvrent en entier. Refus : 'empty'
+ * (aucun convoi à quai), 'notEnoughItems'.
+ */
+export interface FillConvoyCommand {
+  type: 'fillConvoy';
+  now: number;
+}
+
+/**
+ * Admin : recherches, outils, projets, repères, île, îlot et trouvailles d'un
+ * coup. Refus : 'adminDisabled'.
+ */
+export interface AdminUnlockAllCommand {
+  type: 'adminUnlockAll';
+}
+
+/** Heure réelle (ms) pour le marchand : arrivées et départs. Toujours acceptée. */
+export interface MerchantClockCommand {
+  type: 'merchantClock';
+  now: number;
+}
+
+/** Refus : 'noMerchant', 'empty' (offre absente ou prise), 'notEnoughGold', 'noRoom'. */
+export interface BuyOfferCommand {
+  type: 'buyOffer';
+  offre: string;
+}
+
+/** Vend un doublon au marchand. Refus : 'noMerchant', 'noDuplicate'. */
+export interface SellDuplicateCommand {
+  type: 'sellDuplicate';
+  id: string;
+}
+
+/** Admin : fait venir un nouveau passage. Refus : 'adminDisabled', 'noMerchant'. */
+export interface AdminMerchantCommand {
+  type: 'adminMerchant';
+  now: number;
+}
+
+/** Admin : +1 de chaque objet de collection. Refus : 'adminDisabled'. */
+export interface AdminAddFindsCommand {
+  type: 'adminAddFinds';
+}
+
+/** Admin : termine tous les projets. Refus : 'adminDisabled', 'empty'. */
+export interface AdminCompleteProjectsCommand {
+  type: 'adminCompleteProjects';
+}
+
 /**
  * Union discriminée (champ `type`) de toutes les actions du joueur.
  * Toute modification du monde passe par une commande.
@@ -293,7 +395,7 @@ export interface Blueprint {
   belts: BeltCell[];
   splitters: BeltCell[];
   tunnels: Array<{ from: TileCoord; to: TileCoord }>;
-  machines: Array<{ machine: MachineId; x: number; y: number; dir: Direction }>;
+  machines: Array<{ machine: MachineId; x: number; y: number; dir: Direction; recetteId?: RecipeId }>;
 }
 
 /**
@@ -331,6 +433,7 @@ export interface DeclineOrderCommand {
 
 export type Command =
   | UndoCommand
+  | SetRecipeCommand
   | PasteBlueprintCommand
   | AcceptOrderCommand
   | DeclineOrderCommand
@@ -356,7 +459,20 @@ export type Command =
   | AdminOrderCommand
   | AdminClearIslandCommand
   | AdminSetToolsCommand
-  | VisitRepereCommand;
+  | VisitRepereCommand
+  | CollectVisitorsCommand
+  | GiveDuplicateCommand
+  | PlaceStandCommand
+  | DeliverProjectCommand
+  | AdminAddFindsCommand
+  | AdminCompleteProjectsCommand
+  | AdminUnlockAllCommand
+  | ConvoyClockCommand
+  | FillConvoyCommand
+  | MerchantClockCommand
+  | BuyOfferCommand
+  | SellDuplicateCommand
+  | AdminMerchantCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =
@@ -404,7 +520,16 @@ export type CommandRejectReason =
   | 'notSpotted'
   | 'noClearing'
   | 'missingTool'
-  | 'notEnoughItems';
+  | 'notEnoughItems'
+  // Collection
+  | 'noDuplicate'
+  | 'notAvailable'
+  // Construction des données (tunnel de la mine) : indestructible
+  | 'fixed'
+  // Source chaude et marchand
+  | 'noGeyser'
+  | 'noMerchant'
+  | 'noRoom';
 
 /** Résultat explicite de `applyCommand`. */
 export type CommandResult =

@@ -33,7 +33,7 @@ function waterNear(w: WorldState, r: number): Array<[number, number]> {
   return out;
 }
 
-const blank = (id: string): MachineState => ({ id: 1, machine: id, x: 0, y: 0, dir: 0, progress: 0, input: [], buffer: [], recipe: null });
+const blank = (id: string): MachineState => ({ id: 1, machine: id, x: 0, y: 0, dir: 0, progress: 0, input: [], buffer: [], recetteId: null });
 
 describe('sources d’énergie', () => {
   it('cinq sources, chacune à débloquer, plus puissante = plus chère, couleurs distinctes', () => {

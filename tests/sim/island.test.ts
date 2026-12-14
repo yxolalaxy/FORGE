@@ -152,7 +152,8 @@ describe('construction limitée aux parcelles défrichées', () => {
     expect(run(w, { type: 'adminClearIsland' })).toBe('ok');
     expect(run(w, { type: 'adminClearIsland' })).toBe('empty');
     const layout = islandLayout(REAL)!;
-    layout.parcels.forEach((p, i) => expect(w.island!.parcels[i]).toBe(p.mer ? 'cachee' : 'defrichee'));
+    // Au-delà du fleuve : seulement une fois le pont réparé.
+    layout.parcels.forEach((p, i) => expect(w.island!.parcels[i]).toBe(p.mer || p.rive ? 'cachee' : 'defrichee'));
     expect(run(w, { type: 'placeTile', x: fogX(w), y: C })).not.toBe('notCleared');
     expect(run(w, { type: 'placeTile', x: w.island!.x - 1, y: C })).toBe('sea');
   });
@@ -199,7 +200,7 @@ describe('obstacles des parcelles', () => {
     expect(run(w, { type: 'placeBelts', cells: [{ ...at, dir: 1 }] })).toBe('occupied');
     expect(run(w, { type: 'removeArea', from: at, to: at })).toBe('empty');
     expect(run(w, { type: 'removeTile', ...at })).toBe('missingTool');
-    w.machines.push({ id: w.nextEntityId++, machine: 'entrepot', x: 0, y: 0, dir: 0, progress: 0, buffer: [{ item: 'hache', count: 1 }], input: [], recipe: null });
+    w.machines.push({ id: w.nextEntityId++, machine: 'entrepot', x: 0, y: 0, dir: 0, progress: 0, buffer: [{ item: 'hache', count: 1 }], input: [], recetteId: null });
     expect(run(w, { type: 'removeTile', ...at })).toBe('ok');
     const gained = Object.values(w.pieces ?? {}).reduce((a, b) => a + b, 0);
     expect(gained).toBeGreaterThanOrEqual(2);

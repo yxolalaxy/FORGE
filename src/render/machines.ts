@@ -33,6 +33,7 @@ interface MachineView {
   running: boolean;
   level: number;
   dir: number;
+  recipe: string | null;
   shownTotal: number;
   shownInput: number;
 }
@@ -63,6 +64,31 @@ function arrow(cx: number, cy: number, dir: number, tip: number, base: number, c
     ])
     .fill(color)
     .stroke({ width: 1, color: GAUGE_BACK_COLOR });
+}
+
+/** Pastille « couleur + emoji » d'un objet, dessinée une fois puis partagée. */
+const icons = new Map<string, Texture>();
+function iconTexture(color: string, emoji: string): Texture {
+  const key = `${color}${emoji}`;
+  let texture = icons.get(key);
+  if (texture === undefined) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#14161b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(32, 32, 29, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '36px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 32, 35);
+    icons.set(key, (texture = Texture.from(canvas)));
+  }
+  return texture;
 }
 
 export interface MachinesView {
@@ -154,8 +180,18 @@ export function createMachinesView(
         new Graphics().rect((i - 1) * 9 - (Math.min(level, 6) - 1) * 4.5, middle - TILE_SIZE / 2 - 9, 7, 7).fill(ARROW_COLOR).stroke({ width: 1, color: GAUGE_BACK_COLOR }),
       );
     }
+    // Icône de la recette : sortie principale, assez grande pour se lire de loin.
+    const made = data.recipes.find((r) => r.id === m.recetteId)?.outputs[0]?.item;
+    const item = data.items.find((i) => i.id === made);
+    if (item) {
+      const icon = new Sprite(iconTexture(item.color ?? '#c9c2b0', item.emoji ?? ''));
+      icon.anchor.set(0.5);
+      icon.width = icon.height = TILE_SIZE * 0.55 * size;
+      icon.position.set(0, (size * TILE_SIZE) / 2);
+      root.addChild(icon);
+    }
     objects.addChild(root);
-    return { root, image, output, input, running: false, level, dir: m.dir, shownTotal: -1, shownInput: -1 };
+    return { root, image, output, input, running: false, level, dir: m.dir, recipe: m.recetteId, shownTotal: -1, shownInput: -1 };
   };
 
   const syncStructure = (): void => {
@@ -165,7 +201,7 @@ export function createMachinesView(
     for (const m of world.machines) {
       alive.add(m.id);
       const old = views.get(m.id);
-      if (old && old.level === (m.level ?? 1) && old.dir === m.dir) continue;
+      if (old && old.level === (m.level ?? 1) && old.dir === m.dir && old.recipe === m.recetteId) continue;
       old?.root.destroy({ children: true });
       views.set(m.id, create(m));
     }
@@ -196,10 +232,20 @@ export function createMachinesView(
       }
       if (v.input) {
         let most = 0;
-        for (const s of m.input) if (s.count > most) most = s.count;
-        if (most !== v.shownInput) {
-          v.shownInput = most;
-          v.input.width = GAUGE_W * Math.min(1, most / (balance?.inputCapacity || 1));
+        let held = 0;
+        for (const s of m.input) {
+          held += s.count;
+          if (s.count > most) most = s.count;
+        }
+        if (held !== v.shownInput) {
+          v.shownInput = held;
+          // Machine à recette : la pile la plus remplie, rapportée à sa capacité.
+          let full = balance?.inputCapacity ? most / balance.inputCapacity : 0;
+          for (const need of data.recipes.find((r) => r.id === m.recetteId)?.inputs ?? []) {
+            const have = m.input.find((s) => s.item === need.item)?.count ?? 0;
+            full = Math.max(full, have / (need.count * (balance?.inputCycles || 1)));
+          }
+          v.input.width = GAUGE_W * Math.min(1, full);
         }
       }
       if (v.output && total !== v.shownTotal) {

@@ -18,10 +18,11 @@ const feed = (w: ReturnType<typeof furnace>, item: string) =>
   offerToCrafter(w.machines[0]!, item, DATA.balance.machines['haut-fourneau']!, DATA);
 
 describe('sim — âge du fer', () => {
-  it('le charbon arrivé en premier n’empêche pas de fondre du cuivre', () => {
+  it('recette cuivre : le charbon peut arriver en premier', () => {
     const w = furnace();
+    w.machines[0]!.recetteId = 'cuivre';
     expect([feed(w, 'charbon-de-bois'), feed(w, 'minerai-cuivre'), feed(w, 'minerai-cuivre')]).toEqual([true, true, true]);
-    expect(w.machines[0]!.recipe).toBe('cuivre');
+    expect(w.machines[0]!.recetteId).toBe('cuivre');
     expect(feed(w, 'minerai-fer')).toBe(false);
     for (let t = 0; t < 100; t += 1) step(w, DATA);
     expect(w.machines[0]!.buffer).toEqual([{ item: 'cuivre', count: 1 }]);
@@ -37,6 +38,8 @@ describe('sim — âge du fer', () => {
     const size = { width: 512, height: 512 };
     const old = buildGameData(realFiles());
     delete old.balance.worldgen.ores;
+    // Une partie d'avant les minerais n'avait pas non plus de tourbe.
+    old.island!.speciales = old.island!.speciales.filter((s) => s.type !== 'tourbiere');
     const before = createWorld(old, { natural: true, size, seed: 7 });
     const after = createWorld(DATA, { natural: true, size, seed: 7 });
     const found = new Set<number>();

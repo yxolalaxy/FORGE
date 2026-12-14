@@ -45,11 +45,11 @@ export function initPieces(hud: HTMLElement, world: Readonly<WorldState>, data: 
   update();
 
   /** Fait voler l'icône depuis le point écran `from` jusqu'au compteur. */
-  const flyIcon = (icon: string, from: Vec2, delay = 0): void => {
+  const flyIcon = (icon: string, from: Vec2, delay = 0, target: HTMLElement = counter): void => {
     if (document.hidden || flying >= MAX_FLYING) return;
     if (from.x < 0 || from.y < 0 || from.x > window.innerWidth || from.y > window.innerHeight) return;
     update();
-    const to = counter.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
     const coin = document.createElement('div');
     coin.textContent = icon;
     coin.setAttribute('aria-hidden', 'true');

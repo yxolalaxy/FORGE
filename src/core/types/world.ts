@@ -1,5 +1,5 @@
 /** Contrat partagé — état du monde. Voir ./index.ts. */
-import type { Decouverte } from './island';
+import type { ConvoyState, Decouverte, MerchantState, ProjectState, VisitorState } from './island';
 import type { EntityId, ItemId, MachineId, ResearchId, ResourceId } from './base';
 import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
@@ -171,6 +171,8 @@ export interface WorldState {
   news?: NewsState;
   /** Absent tant que rien n'a été produit. */
   stats?: FlowStats;
+  /** Objets rendus par un changement de recette : comptent comme du stock. */
+  reserve?: Record<ItemId, number>;
   /** Pièces rares possédées, clé = PieceId (data/pieces.json). Absent : aucune. */
   pieces?: Record<string, number>;
   /** État du générateur des pièces (entier 32 bits non signé). Absent avant le 1er tirage. */
@@ -289,6 +291,28 @@ export interface WorldState {
   reperes?: Record<string, 1>;
   /** Île : vrai quand `cleared` protège les constructions de la cabane du naufragé. */
   maison?: boolean;
+  /** Socles d'exposition : index de case (TILE_BLOCK) → id de trouvaille. */
+  socles?: Record<number, string>;
+  /** Caisse des visiteurs de la maison. */
+  visiteurs?: VisitorState;
+  /** Projets de livraison entamés (id → livraisons). */
+  projets?: Record<string, ProjectState>;
+  /** Île : vrai quand `cleared` protège les constructions du fleuve. */
+  fleuve?: boolean;
+  /** Convoi au port ; absent avant la recherche « convois ». */
+  convoi?: ConvoyState;
+  /** Portée de repérage déjà appliquée (absent : 1). */
+  portee?: number;
+  /** Île : vrai quand `cleared` protège les constructions de la colline et des nouveaux repères. */
+  lointain?: boolean;
+  /** Camp nomade ; absent avant la première visite. */
+  marchand?: MerchantState;
+  /** Rabais achetés au marchand (machine → %), consommés à la pose. */
+  rabais?: Record<string, number>;
+  /** Unités extraites des cases à stock fini (index de case → nombre). */
+  extrait?: CellMap;
+  /** Cases à stock fini épuisées. */
+  epuisees?: number;
   /** Ruines vidées (index de parcelle → 1). Absent : aucune. */
   ruines?: CellMap;
   /** Fragments de plan trouvés : réduction en % par recherche. Absent : aucun. */

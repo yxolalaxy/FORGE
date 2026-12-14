@@ -19,7 +19,7 @@ import {
 import type { GameData, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
-import { isDepositLocked, isParcelRiver, isSeaTile, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
+import { isBridge, isDepositLocked, isExhausted, isFleuve, isHill, isParcelRiver, isSeaTile, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
 
 interface Chunk {
   deposits: number[];
@@ -144,11 +144,22 @@ function addOres(gen: Readonly<WorldGenDef>, deposits: number[], nature: Uint8Ar
   });
 }
 
+/** Ressources des gisements : celles du terrain, puis celles propres aux parcelles. */
+export function depositPalette(data: Readonly<GameData>): ResourceId[] {
+  const gen = data.balance.worldgen;
+  const all: ResourceId[] = [...gen.deposits, ...(gen.ores ?? [])].map((d) => d.resource);
+  for (const s of data.island?.speciales ?? []) {
+    const id = s.donnees.ressource;
+    if (typeof id === 'string' && !all.includes(id)) all.push(id);
+  }
+  return all;
+}
+
 /** Parties d'avant de nouveaux gisements : ajoute leurs noms (au chargement). */
 export function addMissingResources(world: WorldState, data: Readonly<GameData>): void {
   if (!world.natural) return;
   const gen = data.balance.worldgen;
-  const all = [...gen.deposits, ...(gen.ores ?? [])].map((d) => d.resource);
+  const all = depositPalette(data);
   for (let k = world.depositResources.length; k < all.length; k += 1) world.depositResources.push(all[k] as string);
 }
 
@@ -190,7 +201,7 @@ export function depositAt(world: Readonly<WorldState>, data: Readonly<GameData>,
   if (x < 0 || y < 0 || x >= width || y >= height) return DEPOSIT_NONE;
   if (!world.natural) return world.deposits[y * width + x] ?? DEPOSIT_NONE;
   // Contenu des parcelles spéciales : il recouvre le terrain généré.
-  if (isParcelRiver(world, data, x, y)) return DEPOSIT_NONE;
+  if (isParcelRiver(world, data, x, y) || isFleuve(world, data, x, y) || isHill(world, data, x, y) || isExhausted(world, data, x, y)) return DEPOSIT_NONE;
   const special = parcelDepositAt(world, data, x, y);
   if (special !== null) return world.depositResources.indexOf(special.ressource) + 1;
   const lx = x - originOf(width);
@@ -234,8 +245,11 @@ export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, 
   if (wreckAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
   // Le bloc d'un repère occupe ses cases comme un obstacle.
   if (repereAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
-  if (isParcelRiver(world, data, x, y)) return NATURE_WATER;
-  if (parcelDepositAt(world, data, x, y) !== null) return NATURE_NONE;
+  if (isHill(world, data, x, y)) return NATURE_OBSTACLE;
+  if (isParcelRiver(world, data, x, y) || isFleuve(world, data, x, y)) return NATURE_WATER;
+  // Un pont réparé : ses cases sont nues.
+  if (isBridge(world, data, x, y)) return NATURE_NONE;
+  if (parcelDepositAt(world, data, x, y) !== null || isExhausted(world, data, x, y)) return NATURE_NONE;
   const clear = data.balance.worldgen.nature?.clearRadius ?? 0;
   if (Math.max(Math.abs(x - Math.floor(width / 2)), Math.abs(y - Math.floor(height / 2))) <= clear) return NATURE_NONE;
   const lx = x - originOf(width);

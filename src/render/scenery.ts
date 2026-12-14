@@ -100,11 +100,22 @@ const emoji = (text: string, size: number, x: number, y: number): Text => {
   return t;
 };
 
+/** Tablier du pont réparé : planches à plat sur la case. */
+function deck(x: number, y: number): Graphics {
+  const s = TILE_SIZE;
+  const g = new Graphics();
+  const strip = (from: number, to: number): number[] =>
+    [[from, 0], [to, 0], [to, 1], [from, 1]].flatMap(([u, v]) => [isoX((x + u!) * s, (y + v!) * s), isoY((x + u!) * s, (y + v!) * s)]);
+  g.poly(strip(0, 1)).fill(WRECK_DECK_COLOR);
+  for (let k = 1; k < 4; k += 1) g.poly(strip(k / 4, k / 4 + 0.04)).fill(WRECK_SIDE_COLOR);
+  return g;
+}
+
 /** Repère sans image : bloc de couleur sur son emprise, symbole, PNJ et « ! » avant la visite. */
-function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: number): Container {
+function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: number, away = false): Container {
   const s = TILE_SIZE;
   const { bloc: base, pnj } = repere.def;
-  const bloc = base.stades?.[Math.min(era, base.stades.length - 1)] ?? base;
+  const bloc = (away ? repere.def.absent : undefined) ?? base.stades?.[Math.min(era, base.stades.length - 1)] ?? base;
   const [w, h] = base.taille;
   const inset = 0.15;
   const x0 = (repere.x + inset) * s;
@@ -125,7 +136,7 @@ function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: numb
     .stroke({ width: 2, color: WRECK_SIDE_COLOR });
   const out = new Container();
   out.addChild(walls, emoji(bloc.icone, s, cx, cy - s / 2));
-  if (pnj) out.addChild(emoji(pnj.icone, s * 0.7, isoX(x1, y1), isoY(x1, y1) - s / 3));
+  if (pnj && !(away && repere.def.absent)) out.addChild(emoji(pnj.icone, s * 0.7, isoX(x1, y1), isoY(x1, y1) - s / 3));
   if (!visited) {
     const badge = new Graphics().circle(cx, cy - 2 * s, s * 0.45).fill(0xffd54a).stroke({ width: 2, color: WRECK_SIDE_COLOR });
     const mark = emoji('!', s * 0.7, cx, cy - 2 * s);
@@ -180,6 +191,11 @@ export function createSceneryView(
   let lastRevision = world.revision;
   let visits = Object.keys(world.reperes ?? {}).length;
   let era = island ? reachedEra(world, data) : 0;
+  const finished = (): number => Object.values(world.projets ?? {}).filter((p) => p.termine).length;
+  let bridges = finished();
+  /** Marchand parti, cases épuisées : les blocs sont refaits. */
+  const misc = (): string => `${world.marchand?.present}|${world.epuisees ?? 0}`;
+  let extra = misc();
 
   /** Images de chaque indice de gisement ; sans entrée : terre teintée. */
   const deposits = world.depositResources.map((id) => {
@@ -221,6 +237,15 @@ export function createSceneryView(
           if (isSpriteName(look?.ground)) groundSprite(chunk.ground, look.ground, x, y).tint = look.tint;
           if (isSpriteName(look?.object)) name = look.object;
         }
+        if (island?.geyserAt(x, y)) {
+          const s = TILE_SIZE;
+          const cx = isoX((x + 0.5) * s, (y + 0.5) * s);
+          const cy = isoY((x + 0.5) * s, (y + 0.5) * s);
+          chunk.ground.addChild(new Graphics().ellipse(cx, cy, s * 0.7, s * 0.35).fill(0x6fd0d8), emoji('♨️', s * 0.7, cx, cy - s * 0.3));
+        }
+        if (island?.bridgeAt(x, y)) {
+          chunk.ground.addChild(deck(x, y));
+        }
         if (nature === NATURE_WATER) {
           water.push({ sprite: groundSprite(chunk.ground, 'water', x, y), x, y });
           continue;
@@ -229,8 +254,10 @@ export function createSceneryView(
           const wreck = island?.wreckAt(x, y) ?? null;
           const repere = island?.repereAt(x, y) ?? null;
           if (wreck !== null || repere !== null) name = undefined;
+          // Pont cassé : l'eau reste visible sous ses débris.
+          if (repere?.def.repare) water.push({ sprite: groundSprite(chunk.ground, 'water', x, y), x, y });
           if (repere !== null && x === repere.x && y === repere.y) {
-            const shape = repereShape(repere, Boolean(world.reperes?.[repere.def.id]), era);
+            const shape = repereShape(repere, Boolean(world.reperes?.[repere.def.id]), era, world.marchand?.present === false);
             const decor: Decor = { sprite: shape, x, y, nature: true };
             shape.visible = !hidden(decor);
             objects.addChild(shape);
@@ -245,6 +272,7 @@ export function createSceneryView(
           }
           const image = wreck === null && repere === null ? data.island?.obstacles[island?.obstacleAt(x, y) ?? '']?.image : undefined;
           if (isSpriteName(image)) name = image;
+          if (island?.hillAt(x, y)) name = 'boulder';
           const s = TILE_SIZE;
           const mark = new Graphics()
             .poly([
@@ -341,6 +369,12 @@ export function createSceneryView(
     const reached = island ? reachedEra(world, data) : 0;
     changed ||= reached !== era;
     era = reached;
+    const built = finished();
+    changed ||= built !== bridges;
+    bridges = built;
+    const now = misc();
+    changed ||= now !== extra;
+    extra = now;
     for (let i = 0; i < parcelStates.length; i += 1) {
       const state = island!.stateOf(i);
       if (state === parcelStates[i]) continue;

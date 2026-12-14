@@ -86,7 +86,7 @@ export function machinePrice(
   productive = true,
 ): number {
   const bal = data.balance.machines[machine];
-  const cost = bal?.cost ?? 0;
+  const cost = Math.floor(((bal?.cost ?? 0) * (100 - (world.rabais?.[machine] ?? 0))) / 100);
   if (bal === undefined || cost <= world.gold || !productive) return cost;
   const rescue = bal.ratePerMin !== undefined && (bal.powerKw ?? 0) === 0 && !hasFreeRunningExtractor(world, data);
   return rescue ? 0 : cost;

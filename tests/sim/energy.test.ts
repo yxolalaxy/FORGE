@@ -90,7 +90,7 @@ describe('energy — données (F2.2)', () => {
     const dur = (machine: string): number => d.recipes.find((r) => r.machine === machine && r.outputs[0]?.item === 'planche')!.durationS;
     expect(dur('scierie-electrique')).toBeLessThan(dur('scierie'));
     for (const id of ['extracteur', 'scierie', 'four', 'usine', 'labo', 'comptoir']) expect(bal[id]!.powerKw).toBeUndefined();
-    expect(Object.keys(d.balance.energy.fuels).sort()).toEqual(['bois', 'charbon-de-bois']);
+    expect(Object.keys(d.balance.energy.fuels).sort()).toEqual(['bois', 'charbon-de-bois', 'tourbe']);
   });
 });
 
@@ -238,7 +238,7 @@ describe('energy — simulation (F2.2)', () => {
     const e = place(w, d, 'scierie-electrique', 5, 5);
     const a = place(w, d, 'scierie', 9, 9);
     for (const m of [e, a]) {
-      m.recipe = m.machine === 'scierie' ? 'planches' : 'planches-electriques';
+      m.recetteId = m.machine === 'scierie' ? 'planches' : 'planches-electriques';
       m.input = [{ item: 'bois', count: 5 }];
     }
     run(w, d, 40); // 2 s : 1 cycle artisanal, 2 cycles électriques

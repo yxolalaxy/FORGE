@@ -7,7 +7,7 @@ import { fixtureData, handWorld, MACHINE } from '../fixtures/gameData';
 import { FakeElement, fakeDocument } from './fakeDom';
 
 const machine = (id: number, name: string) => ({
-  id, machine: name, x: id, y: 0, dir: 1 as const, progress: 0, input: [], buffer: [], recipe: null,
+  id, machine: name, x: id, y: 0, dir: 1 as const, progress: 0, input: [], buffer: [], recetteId: null,
 });
 
 describe('ui/energy (F2.2)', () => {

@@ -1,7 +1,8 @@
 /** Contrat partagé — machines posées. Voir ./index.ts. */
 import type { EntityId, MachineId, RecipeId } from './base';
-import type { ItemStack, MachineBalance, PieceCost, StorageExpansion } from './data';
+import type { GameData, ItemStack, MachineBalance, PieceCost, RecipeDef, StorageExpansion } from './data';
 import type { Direction } from './grid';
+import type { WorldState } from './world';
 
 // ---------------------------------------------------------------------------
 // Machines posées (F1.1)
@@ -18,18 +19,18 @@ import type { Direction } from './grid';
  * reprend au premier tick où il y a de la place).
  *
  * Machine à recette (kind 'crafter', F1.3) : voir `step` (src/sim/world.ts).
- * - Entrée : un tapis dont la tête est sans suite (`next = −1`), dont la case
- *   de sortie est la machine et qui avance dans le sens `dir` la nourrit (face
- *   arrière seulement ; même règle pour le stockage). Objet accepté si `recipe` est null et qu'une recette
- *   de la machine le consomme (la 1re, ordre de data/recipes.json, devient
- *   `recipe`), ou si `recipe` le consomme ; et si sa pile d'`input` a moins de
- *   `inputCapacity` objets.
+ * - Recette : `recetteId`, choisie par la commande `setRecipe` (à la pose : la
+ *   1re débloquée, ordre de data/recipes.json). null (ancienne partie au repos,
+ *   ou rien de débloqué) : le 1er intrant accepté la fixe.
+ * - Entrée : les tapis de la face arrière (même règle pour le stockage). Objet
+ *   accepté si la recette le consomme et que sa pile d'`input` a moins de
+ *   quantité requise × `inputCycles` objets ; sinon il reste sur le tapis.
  * - Cycle de D = durationS · TICK_RATE ticks : `progress` = 0 au repos ; au
  *   repos, si `input` contient tous les intrants, ils sont consommés et le
- *   cycle démarre. Chaque tick de cycle : `progress += 1` (≤ D) ; à D, si le
- *   tampon a la place de tous les extrants, ils y entrent et `progress = 0`
- *   (sinon la machine attend à D). Débit continu : 1 cycle tous les D ticks.
- * - `recipe` redevient null quand la machine est au repos, `input` vide.
+ *   cycle démarre. Chaque tick de cycle : `progress += 1` (≤ D) ; à D, si
+ *   chaque pile de sortie a la place (≤ `bufferCapacity`), les extrants entrent
+ *   et `progress = 0` (sinon la machine attend à D). Plusieurs extrants
+ *   sortent en alternance.
  */
 /**
  * Énergie (F2.2), par réseau de câbles (`PowerNetwork`). Une machine électrique
@@ -104,6 +105,11 @@ export function refundPieces(bal: Readonly<MachineBalance>, level = 1): PieceCos
   return out;
 }
 
+/** Recettes débloquées d'une machine, dans l'ordre de data/recipes.json. */
+export function unlockedRecipes(world: Readonly<WorldState>, data: Readonly<GameData>, machine: string): RecipeDef[] {
+  return data.recipes.filter((r) => r.machine === machine && (r.research === undefined || world.research.done.includes(r.research)));
+}
+
 export interface MachineState {
   /** Identifiant unique dans le monde (≥ 1, jamais réutilisé). */
   id: EntityId;
@@ -140,8 +146,8 @@ export interface MachineState {
    * `inputCapacity` (data/balance). Perdu si la machine est démolie.
    */
   input: ItemStack[];
-  /** Recette sur laquelle la machine est calée (F1.3), ou null. Toujours null pour un extracteur. */
-  recipe: RecipeId | null;
+  /** Recette active (machine à recette), ou null. Toujours null pour les autres machines. */
+  recetteId: RecipeId | null;
   /**
    * Tampon de sortie. Forme canonique : au plus une pile par objet, jamais de
    * pile à `count` 0 (tampon vide = `[]`), piles dans l'ordre d'arrivée.

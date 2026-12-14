@@ -23,6 +23,14 @@ export const MESSAGE_DURATION_MS = 6000;
 /** Texte affiché pour chaque raison de refus. */
 export function refusalMessage(reason: CommandRejectReason, tools: readonly string[] = []): string {
   switch (reason) {
+    case 'noGeyser':
+      return 'Se pose seulement sur une source chaude';
+    case 'noMerchant':
+      return 'Le marchand est parti';
+    case 'noRoom':
+      return 'Pas assez de place dans les entrepôts';
+    case 'fixed':
+      return 'Ouvrage des anciens : indestructible';
     case 'invalidCoord':
       return 'Case invalide';
     case 'outOfBounds':
@@ -87,6 +95,10 @@ export function refusalMessage(reason: CommandRejectReason, tools: readonly stri
       return 'On ne construit pas en mer';
     case 'notCleared':
       return 'Parcelle pas encore défrichée';
+    case 'noDuplicate':
+      return 'Pas de doublon à donner';
+    case 'notAvailable':
+      return 'Plus d’exemplaire à exposer';
     default: {
       const never: never = reason;
       return never;

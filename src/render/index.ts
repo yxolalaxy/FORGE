@@ -29,6 +29,7 @@ import { createEnergyView, type EnergyMode } from './energy';
 import { gridX, gridY, isoX, isoY } from './iso';
 import { createIslandView } from './island';
 import { createMachinesView } from './machines';
+import { createOffshoreView } from './offshore';
 import { createSceneryView } from './scenery';
 import { loadSprites, SPRITE_SCALE, type SpriteLooks } from './sprites';
 import { createTilesView } from './tiles';
@@ -99,8 +100,9 @@ export async function initRenderer(
   const objects = new Container({ sortableChildren: true });
   const beltTextures = createBeltTextures(app.renderer);
   const scenery = createSceneryView(world, data, terrain, sprites, looks, objects, island);
-  const islandView = island ? createIslandView(world, island, app.renderer) : null;
-  const tiles = createTilesView(world, objects);
+  const islandView = island ? createIslandView(world, island, app.renderer, data) : null;
+  const offshore = island ? createOffshoreView(world, island) : null;
+  const tiles = createTilesView(world, objects, data);
   const machines = createMachinesView(world, data, sprites, looks, objects);
   const belts = createBeltsView(world, sprites);
   const beltMarks = createBeltMarksView(world, objects);
@@ -109,6 +111,7 @@ export async function initRenderer(
   const energy = createEnergyView(world, data, power);
   worldLayer.addChild(scenery.ground);
   if (islandView) worldLayer.addChild(islandView.sea);
+  if (offshore) worldLayer.addChild(offshore.layer);
   worldLayer.addChild(belts.layer, beltItems.layer, objects);
   if (islandView) worldLayer.addChild(islandView.fog);
   worldLayer.addChild(beltPreview.layer, energy.layer);
@@ -154,6 +157,7 @@ export async function initRenderer(
   const syncView = (): void => {
     scenery.sync();
     islandView?.sync();
+    offshore?.sync();
     tiles.sync();
     belts.sync();
     beltMarks.sync();
@@ -194,6 +198,7 @@ export async function initRenderer(
       tiles.destroy();
       scenery.destroy();
       islandView?.destroy();
+      offshore?.destroy();
       beltItems.destroy();
       beltMarks.destroy();
       belts.destroy();

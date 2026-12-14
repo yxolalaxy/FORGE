@@ -23,7 +23,7 @@ export function captureBlueprint(world: Readonly<WorldState>, from: TileCoord, t
   for (let y = y0; y <= y1; y += 1) {
     for (let x = x0; x <= x1; x += 1) {
       const i = y * width + x;
-      if (world.tiles[i] === TILE_BLOCK) plan.blocks.push({ x, y });
+      if (world.tiles[i] === TILE_BLOCK && world.socles?.[i] === undefined) plan.blocks.push({ x, y });
       if (world.tiles[i] !== TILE_BELT) continue;
       const dir = (world.beltDirs[i] ?? 0) as Direction;
       const kind = world.beltKinds?.[i];
@@ -39,7 +39,7 @@ export function captureBlueprint(world: Readonly<WorldState>, from: TileCoord, t
   for (const m of world.machines) {
     const size = m.size ?? 1;
     if (m.x > x1 || m.y > y1 || m.x + size <= x0 || m.y + size <= y0) continue;
-    plan.machines.push({ machine: m.machine, x: m.x, y: m.y, dir: m.dir });
+    plan.machines.push({ machine: m.machine, x: m.x, y: m.y, dir: m.dir, ...(m.recetteId !== null ? { recetteId: m.recetteId } : {}) });
   }
   const all = [...plan.blocks, ...plan.belts, ...plan.splitters, ...plan.tunnels.flatMap((t) => [t.from, t.to]), ...plan.machines];
   if (all.length === 0) return null;

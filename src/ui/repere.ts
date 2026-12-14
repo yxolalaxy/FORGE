@@ -8,7 +8,7 @@ import type { RepereDef } from '../core/types';
 import { createSheet } from './sheet';
 
 /** Registre extensible des actions de repère (`action.type` → effet). */
-export type RepereActions = Readonly<Record<string, () => void>>;
+export type RepereActions = Readonly<Record<string, (def: Readonly<RepereDef>) => void>>;
 
 export interface RepereBubbleHandle {
   open(def: Readonly<RepereDef>): void;
@@ -40,7 +40,8 @@ export function initRepereBubble(host: HTMLElement, actions: RepereActions = {})
 
   return {
     open: (def) => {
-      action = def.action ? actions[def.action.type] : undefined;
+      const run = def.action ? actions[def.action.type] : undefined;
+      action = run && (() => run(def));
       info.textContent = repereText(def);
       ok.textContent = action && def.action ? def.action.libelle : 'Compris';
       panel.style.display = 'block';
