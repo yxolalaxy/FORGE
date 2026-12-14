@@ -184,9 +184,10 @@ export function createMachinesView(
     const made = data.recipes.find((r) => r.id === m.recetteId)?.outputs[0]?.item;
     const item = data.items.find((i) => i.id === made);
     if (item) {
-      const icon = new Sprite(iconTexture(item.color ?? '#c9c2b0', item.emoji ?? ''));
+      const icon = new Sprite(sprites.item(item.id) ?? iconTexture(item.color ?? '#c9c2b0', item.emoji ?? ''));
       icon.anchor.set(0.5);
-      icon.width = icon.height = TILE_SIZE * 0.55 * size;
+      // Proportions gardées : la cagette reprend l'image de l'entrepôt.
+      icon.scale.set((TILE_SIZE * 0.55 * size) / Math.max(icon.texture.width, icon.texture.height));
       icon.position.set(0, (size * TILE_SIZE) / 2);
       root.addChild(icon);
     }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import machines from '../../data/machines.json';
+import items from '../../data/items.json';
+import trouvailles from '../../data/trouvailles.json';
 import reperes from '../../data/reperes.json';
 import looks from '../../data/sprites.json';
 import manifest from '../../public/assets/forge_assets/manifest.json';
@@ -26,6 +28,11 @@ describe('correspondance jeu → pack', () => {
 
   it('chaque personnage pointe vers une image du pack', () => {
     for (const key of Object.values(looks.pnj)) expect([...pack.keys()]).toContain(key);
+  });
+
+  it('chaque objet et chaque trouvaille a son image', () => {
+    const images: Record<string, string> = { ...looks.items, ...looks.collection };
+    for (const { id } of [...items, ...trouvailles]) expect([...pack.keys()], id).toContain(images[id]);
   });
 
   it('chaque gisement pointe vers une image du pack', () => {

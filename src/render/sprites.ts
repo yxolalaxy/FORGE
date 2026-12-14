@@ -45,8 +45,10 @@ export interface SpriteLooks {
   blocks: Readonly<Record<string, string>>;
   /** Personnage (`pnj.sprite`) : image du pack. */
   pnj: Readonly<Record<string, string>>;
-  /** Objet : fichier sous assets/. */
+  /** Objet : icône du pack. */
   items: Readonly<Record<string, string>>;
+  /** Trouvaille exposée sur un socle : image du pack. */
+  collection: Readonly<Record<string, string>>;
 }
 
 export function assetUrl(file: string): string {
@@ -76,13 +78,9 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
 
   const textures = new Map<string, Texture>();
   const belts = new Map<string, Texture[]>();
-  const items = new Map<string, Texture>();
   const jobs: Promise<void>[] = [];
   for (const [name, [file]] of Object.entries(FILES)) {
     jobs.push(load(file).then((t) => void textures.set(name, t)));
-  }
-  for (const [item, file] of Object.entries(looks.items)) {
-    jobs.push(load(file).then((t) => void items.set(item, t)));
   }
   for (const from of DIRS) {
     for (const to of DIRS) {
@@ -99,7 +97,7 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
   }
   const depositKeys = Object.values(looks.resources).flatMap((r) => (r.object ? [r.object] : []));
   const machineKeys = Object.values(looks.machines).flat().filter((k) => k.startsWith('machines/'));
-  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys, ...Object.values(looks.blocks), ...Object.values(looks.pnj)])];
+  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys, ...Object.values(looks.blocks), ...Object.values(looks.pnj), ...Object.values(looks.items), ...Object.values(looks.collection)])];
   jobs.push(loadForgeAssets(forgeKeys));
   await Promise.all(jobs);
   const forge = new Set<string>(forgeKeys);
@@ -134,6 +132,9 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
       return sprite;
     },
     belt: (piece) => belts.get(piece) ?? [],
-    item: (item) => items.get(item),
+    item: (item) => {
+      const key = looks.items[item];
+      return key === undefined ? undefined : getAsset(key).texture;
+    },
   };
 }

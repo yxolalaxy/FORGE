@@ -3,9 +3,10 @@
  * couche des objets. Coût proportionnel aux blocs posés ; rien tant que
  * `world.revision` ne change pas.
  */
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { TILE_BLOCK, TILE_SIZE, type GameData, type WorldState } from '../core/types';
 import { isoX, isoY } from './iso';
+import type { SpriteLooks, SpriteSet } from './sprites';
 
 /** Cube posé sur la case d'origine (0, 0), coins en coordonnées projetées. */
 export function drawCube(g: Graphics, color: number, lift: number): Graphics {
@@ -31,18 +32,31 @@ export interface TilesView {
 const STAND_COLOR = 0xb9b2a3;
 const STAND_LIFT = 10;
 
-/** Socle d'exposition : petit piédestal portant le symbole de la trouvaille. */
-function standShape(icon: string): Container {
+/** Socle d'exposition : petit piédestal portant l'image (ou le symbole) de la trouvaille. */
+function standShape(icon: string, image?: Texture): Container {
   const out = new Container();
   const base = drawCube(new Graphics(), STAND_COLOR, STAND_LIFT);
-  const symbol = new Text({ text: icon, style: { fontSize: TILE_SIZE * 0.8, fontFamily: 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif' } });
+  const symbol = image
+    ? new Sprite(image)
+    : new Text({ text: icon, style: { fontSize: TILE_SIZE * 0.8, fontFamily: 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif' } });
+  if (image) symbol.scale.set(TILE_SIZE / Math.max(image.width, image.height));
   symbol.anchor.set(0.5, 1);
   symbol.position.set(0, TILE_SIZE / 2 - STAND_LIFT + 4);
   out.addChild(base, symbol);
   return out;
 }
 
-export function createTilesView(world: Readonly<WorldState>, objects: Container, data?: Readonly<GameData>): TilesView {
+export function createTilesView(
+  world: Readonly<WorldState>,
+  objects: Container,
+  data?: Readonly<GameData>,
+  sprites?: SpriteSet,
+  looks?: Readonly<SpriteLooks>,
+): TilesView {
+  const standImage = (stand: string): Texture | undefined => {
+    const key = looks?.collection[stand];
+    return sprites?.has(key) ? sprites.texture(key) : undefined;
+  };
   const { width } = world.grid;
   const cubes = new Map<number, { view: Container; stand: string }>();
   let lastRevision = -1;
@@ -63,7 +77,7 @@ export function createTilesView(world: Readonly<WorldState>, objects: Container,
       const y = (i - x) / width;
       const stand = world.socles?.[i] ?? '';
       const cube = stand
-        ? standShape(data?.trouvailles?.find((t) => t.id === stand)?.icone ?? '?')
+        ? standShape(data?.trouvailles?.find((t) => t.id === stand)?.icone ?? '?', standImage(stand))
         : drawCube(new Graphics(), BLOCK_COLOR, BLOCK_LIFT);
       cube.position.set(isoX(x * TILE_SIZE, y * TILE_SIZE), isoY(x * TILE_SIZE, y * TILE_SIZE));
       cube.zIndex = x + y + 2;

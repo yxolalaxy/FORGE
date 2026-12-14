@@ -96,7 +96,7 @@ export async function initRenderer(
   const scenery = createSceneryView(world, data, terrain, sprites, looks, objects, island);
   const islandView = island ? createIslandView(world, island, app.renderer, data, sprites) : null;
   const offshore = island ? createOffshoreView(world, island) : null;
-  const tiles = createTilesView(world, objects, data);
+  const tiles = createTilesView(world, objects, data, sprites, looks);
   const machines = createMachinesView(world, data, sprites, looks, objects);
   const belts = createBeltsView(world, sprites);
   const beltMarks = createBeltMarksView(world, objects);
