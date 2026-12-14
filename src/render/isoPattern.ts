@@ -27,8 +27,8 @@ export function isoPattern(renderer: Renderer, k: number, background: number, ti
       pattern.addChild(s);
     }
   }
-  const texture = renderer.generateTexture({ target: pattern, frame: new Rectangle(0, 0, w, h), resolution: 2 });
-  texture.source.addressMode = 'repeat';
+  // `repeat` dès la création : réglé après coup, il n'atteint pas le GPU (bandes étirées).
+  const texture = renderer.generateTexture({ target: pattern, frame: new Rectangle(0, 0, w, h), resolution: 2, textureSourceOptions: { addressMode: 'repeat' } });
   pattern.destroy({ children: true });
   return texture;
 }

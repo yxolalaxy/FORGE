@@ -9,7 +9,7 @@
  * que quand `revision` change ; une parcelle défrichée perd son brouillard en
  * fondu. Lit le monde, ne le modifie jamais.
  */
-import { Container, Graphics, Matrix, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
+import { AlphaFilter, Container, Graphics, Matrix, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
 import { TILE_SIZE, type GameData, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
@@ -176,6 +176,13 @@ export function createIslandView(
     maxY: number;
   }
   const parcels: FogParcel[] = [];
+  // Voiles « repérés » : opaques entre eux, transparence appliquée au groupe.
+  // Sinon leurs débords s'additionnent et dessinent les bords des parcelles.
+  const hiddenVeils = new Container();
+  const spottedVeils = new Container();
+  const spottedFilter = new AlphaFilter({ alpha: SPOTTED_ALPHA });
+  spottedVeils.filters = [spottedFilter];
+  fog.addChild(hiddenVeils, spottedVeils);
   const iconSize = ICON_TILES * TILE_SIZE;
   for (const p of layout.parcels) {
     if (p.mer) continue;
@@ -191,7 +198,7 @@ export function createIslandView(
     veil.width = w * FOG_OVERLAP;
     veil.height = h * FOG_OVERLAP;
     veil.tint = FOG_COLOR;
-    fog.addChild(veil);
+    hiddenVeils.addChild(veil);
     parcels.push({ index: p.y * n + p.x, veil, icon: null, minX: cx - w / 2, minY: cy - h / 2, maxX: cx + w / 2, maxY: cy + h / 2 });
   }
   // Icônes après tous les voiles : jamais recouvertes par une parcelle voisine.
@@ -287,8 +294,10 @@ export function createIslandView(
     const f = parcels[k]!;
     const state = states[k];
     f.veil.visible = onScreen[k]! && (state !== 'defrichee' || fading.has(k));
+    const group = state === 'cachee' ? hiddenVeils : spottedVeils;
+    if (f.veil.parent !== group) group.addChild(f.veil);
     // En fondu, l'alpha est conduit par `sync`.
-    if (!fading.has(k)) f.veil.alpha = state === 'reperee' ? SPOTTED_ALPHA : 1;
+    if (!fading.has(k)) f.veil.alpha = 1;
     if (f.icon) f.icon.visible = onScreen[k]! && state === 'reperee';
   };
   const readStates = (): void => {
@@ -322,7 +331,7 @@ export function createIslandView(
         const now = performance.now();
         for (const [k, start] of fading) {
           const left = 1 - (now - start) / FADE_MS;
-          if (left > 0) parcels[k]!.veil.alpha = SPOTTED_ALPHA * left;
+          if (left > 0) parcels[k]!.veil.alpha = left;
           else {
             fading.delete(k);
             show(k);
@@ -338,6 +347,7 @@ export function createIslandView(
     destroy(): void {
       sea.destroy({ children: true });
       fog.destroy({ children: true });
+      spottedFilter.destroy();
       fogTex.destroy(true);
       deep.destroy(true);
       shallow.destroy(true);
