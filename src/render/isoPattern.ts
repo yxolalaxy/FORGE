@@ -2,6 +2,9 @@
 import { Container, Graphics, Rectangle, Sprite, type Renderer, type Texture } from 'pixi.js';
 import { TILE_SIZE } from '../core/types';
 
+/** Débord d'une tuile sur ses voisines : sans lui, les bords adoucis laissent des stries. */
+export const TILE_BLEED = 1 + 2 / TILE_SIZE;
+
 /**
  * Motif de `k` × `k` rectangles d'une case (2·TILE_SIZE × TILE_SIZE) : `tile`
  * donne l'image du losange centré en (u·TILE_SIZE, v·TILE_SIZE / 2), u + v
@@ -18,8 +21,8 @@ export function isoPattern(renderer: Renderer, k: number, background: number, ti
     for (let u = v % 2; u <= period; u += 2) {
       const s = new Sprite(tile(u % period, v % period));
       s.anchor.set(0.5);
-      s.width = 2 * TILE_SIZE;
-      s.height = TILE_SIZE;
+      s.width = 2 * TILE_SIZE * TILE_BLEED;
+      s.height = TILE_SIZE * TILE_BLEED;
       s.position.set(u * TILE_SIZE, (v * TILE_SIZE) / 2);
       pattern.addChild(s);
     }

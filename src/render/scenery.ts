@@ -32,6 +32,7 @@ import {
 } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
+import { TILE_BLEED } from './isoPattern';
 import { type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
 import { shoreKey } from './terrainLook';
 
@@ -250,6 +251,7 @@ export function createSceneryView(
 
   const groundSprite = (parent: Container, name: SpriteName, x: number, y: number): Sprite => {
     const s = sprites.make(name);
+    s.scale.set(s.scale.x * TILE_BLEED, s.scale.y * TILE_BLEED);
     s.position.set(isoX((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE), isoY((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE));
     parent.addChild(s);
     return s;
