@@ -251,6 +251,24 @@ function readCamera(c: unknown): Camera | null {
   return { x: x as number, y: y as number, zoom: zoom as number };
 }
 
+/**
+ * Conversion d'une version vers la suivante (clé : version de départ).
+ * Vide tant que seule la version 1 existe.
+ */
+const MIGRATIONS: Readonly<Record<number, (save: Obj) => Obj>> = {};
+
+/** Sauvegarde amenée à la version actuelle, ou null si sa version est inconnue. */
+function migrate(raw: Obj): Obj | null {
+  let save = raw;
+  while (save.version !== SAVE_VERSION) {
+    const version = save.version;
+    const step = isInt(version) ? MIGRATIONS[version] : undefined;
+    if (!step) return null;
+    save = { ...step(save), version: (version as number) + 1 };
+  }
+  return save;
+}
+
 export function decodeSave(text: string): SaveFile | null {
   let raw: unknown;
   try {
@@ -258,6 +276,7 @@ export function decodeSave(text: string): SaveFile | null {
   } catch {
     return null;
   }
-  if (!isObj(raw) || raw.version !== SAVE_VERSION || !isWorld(raw.world)) return null;
-  return { version: SAVE_VERSION, world: raw.world, camera: readCamera(raw.camera) };
+  const save = isObj(raw) ? migrate(raw) : null;
+  if (save === null || !isWorld(save.world)) return null;
+  return { version: SAVE_VERSION, world: save.world, camera: readCamera(save.camera) };
 }

@@ -1,10 +1,11 @@
 /**
- * Domaine rendu : au large — la silhouette de l'îlot et le bateau du convoi à
+ * Domaine rendu : au large — l'îlot au trésor et le bateau du convoi à
  * quai, qui s'éloigne à son départ. Lit le monde, ne le modifie jamais.
  */
-import { Container } from 'pixi.js';
+import { AlphaFilter, Container } from 'pixi.js';
 import { TILE_SIZE, type IslandQuery, type WorldState } from '../core/types';
 import { isoX, isoY } from './iso';
+import { createIslet } from './islet';
 import type { SpriteSet } from './sprites';
 
 /** Durée du départ (ms) et distance parcourue (cases). */
@@ -39,7 +40,12 @@ export function createOffshoreView(world: Readonly<WorldState>, island: IslandQu
   };
 
   const at = layout.parcels.findIndex((p) => p.speciale === 'ilot');
-  const islet = shape(sprites, 'landmarks/islet', 2);
+  const islet = createIslet();
+  // Îlot seulement repéré : voilé d'un bloc, sans voir les cubes à travers.
+  const veil = new AlphaFilter({ alpha: 0.6 });
+  const veiled = [veil];
+  const clear: AlphaFilter[] = [];
+  let shownState = '';
   const found = layout.parcels[at];
   if (found) place(islet, ox + found.x * t + t / 2, oy + found.y * t + t / 2);
   layer.addChild(islet);
@@ -58,8 +64,11 @@ export function createOffshoreView(world: Readonly<WorldState>, island: IslandQu
     layer,
     sync(): void {
       const state = at < 0 ? 'cachee' : island.stateOf(at);
-      islet.visible = state !== 'cachee';
-      islet.alpha = state === 'reperee' ? 0.6 : 1;
+      if (state !== shownState) {
+        shownState = state;
+        islet.visible = state !== 'cachee';
+        islet.filters = state === 'reperee' ? veiled : clear;
+      }
       if (dock === null) return;
       const here = world.convoi !== undefined && world.convoi.retour === undefined;
       if (here !== docked) {
@@ -76,6 +85,7 @@ export function createOffshoreView(world: Readonly<WorldState>, island: IslandQu
     },
     destroy(): void {
       layer.destroy({ children: true });
+      veil.destroy();
     },
   };
 }

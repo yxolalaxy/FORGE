@@ -1,0 +1,30 @@
+{
+  "_lisez_moi": "Îlot du naufrage : carte séparée de 24 x 24, tutoriel de 10 à 15 min. Une étape à la fois : texte de 2 lignes max, cible surlignée, condition de validation. Bouton « Passer le tutoriel » toujours visible (donne directement l'or de fin et le journal 1). À la fin : traversée en radeau vers la Côte (on garde l'or et les recherches, la carte de l'îlot est abandonnée).",
+  "carte": {
+    "largeur": 24, "hauteur": 24, "graine": 7,
+    "terre": "environ 16 x 16 au centre, contour irrégulier, plage tout autour",
+    "contenu": [
+      { "type": "gisement", "nom": "Bois", "nombre": 2 },
+      { "type": "gisement", "nom": "Pierre", "nombre": 1 },
+      { "type": "parcelle_a_defricher", "nombre": 1, "contient": "épave (cagettes + bouteille)" },
+      { "type": "silhouette", "nom": "Tour de lancement des Bâtisseurs", "note": "visible à l'horizon, au nord" }
+    ],
+    "or_de_depart": "juste assez pour les étapes 1 à 4"
+  },
+  "etapes": [
+    { "id": 1, "texte": "Du bois partout. Pose un extracteur sur la forêt.", "cible": "gisement Bois", "condition": "extracteur de bois posé" },
+    { "id": 2, "texte": "Pose une scierie, puis relie-la à l'extracteur avec un tapis.", "cible": "menu de construction", "condition": "scierie alimentée par tapis" },
+    { "id": 3, "texte": "Des planches ! Attends d'en avoir 10.", "condition": "10 Planche produites" },
+    { "id": 4, "texte": "Un établi transforme les planches en chevilles. Branche-le.", "condition": "établi produisant des Cheville" },
+    { "id": 5, "texte": "Il te faut de l'or. Pose un comptoir de vente et vends des planches.", "condition": "première vente" },
+    { "id": 6, "texte": "Construis un labo et lance ta première recherche.", "condition": "1 recherche terminée" },
+    { "id": 7, "texte": "Quelque chose brille sous les arbres. Défriche cette parcelle.", "cible": "parcelle à défricher", "condition": "parcelle défrichée", "evenement": "épave découverte : des cagettes et une bouteille scellée → prologue + journal 1" },
+    { "id": 8, "texte": "Construis un radeau pour rejoindre la grande île.", "type": "livraison", "livraison": [["Planche", 20], ["Cheville", 30], ["Cagette", 4]], "condition": "radeau livré" },
+    { "id": 9, "texte": "Cap sur la tour.", "condition": "fin", "evenement": "courte traversée animée, puis arrivée à la Cabane du naufragé sur la Côte" }
+  ],
+  "regles": [
+    "Aucune autre interface n'est ouverte pendant le tutoriel (marché, commandes, arbre complet) : on les découvre sur la Côte.",
+    "Si le joueur est bloqué 60 s sur une étape, la cible clignote.",
+    "Les textes utilisent le tutoiement, phrases courtes."
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "_lisez_moi": "Données du monde de FORGE. Coordonnées en tuiles sur la grille de la grande île (x vers la droite, y vers le bas). Les noms d'objets correspondent aux objets existants ; 'nouveau': true = à créer. Les objets des ères 3 à 7 sont marqués 'ere' et seront créés avec leur ère.",
+  "carte": {
+    "largeur": 128,
+    "hauteur": 128,
+    "tuile_px": [64, 32],
+    "chunk": 16,
+    "graine": 1847,
+    "part_terre_visee": 0.6,
+    "decalage_par_region": true,
+    "silhouettes_hors_brouillard": ["Tour de lancement des Bâtisseurs", "Phare", "Panache du volcan", "Observatoire des Bâtisseurs", "Épave du cargo"]
+  },
+  "terrains": ["eau_profonde", "eau", "sable", "herbe", "foret", "foret_dense", "roche", "colline", "tourbiere", "marais", "falaise", "sable_blanc", "terre_rouge", "lave_refroidie", "cendre", "sable_noir", "dalle_batisseurs"],
+  "rivieres": [
+    { "nom": "Rivière des Collines", "points": [[40, 70], [48, 88], [60, 100], [66, 118]], "note": "coupe Côte et Collines : c'est là qu'est le pont existant" },
+    { "nom": "Rivière noire", "points": [[78, 66], [92, 76], [104, 90], [116, 92]], "note": "traverse le Marais" },
+    { "nom": "Torrent des falaises", "points": [[52, 50], [40, 42], [24, 30]] }
+  ],
+  "regions": [
+    {
+      "id": "cote", "nom": "La Côte", "ere": 1, "acces": "guide",
+      "centre": [66, 102], "rayon": 22,
+      "terrains": { "principal": "herbe", "secondaires": ["sable", "foret"] },
+      "ressources": [
+        { "nom": "Bois", "gisements": 8 }, { "nom": "Pierre", "gisements": 5 },
+        { "nom": "Argile", "gisements": 4 }, { "nom": "Sable", "gisements": 3 }
+      ],
+      "reperes": [
+        { "nom": "Cabane du naufragé", "existant": true, "note": "point d'arrivée du radeau, expose les trouvailles" },
+        { "nom": "Auberge", "existant": true, "pnj": "maelle" },
+        { "nom": "Grange", "existant": true },
+        { "nom": "Port", "existant": true, "note": "convois du port existants" },
+        { "nom": "Camp nomade", "existant": true, "pnj": "ysa", "note": "itinérant : se déplace vers la Lagune après la quête des Collines" },
+        { "nom": "Épave du cargo", "existant": false, "note": "ton propre navire échoué, visible de loin" }
+      ],
+      "epaves": 4,
+      "probleme": { "titre": "Le pont effondré", "existant": true, "note": "réutiliser le projet de livraison existant « réparer le pont » ; il ouvre les Collines" },
+      "evenement": { "nom": "Tempête", "effet": "une nouvelle épave s'échoue sur une plage déjà découverte (butin + chance de fragment de carte)", "frequence": "toutes les 2 à 4 h réelles" },
+      "carte_tresor": { "fragments": 3, "caches_dans": ["épaves"], "cache": "coffre du capitaine : pièces rares + trouvaille" },
+      "trouvailles": { "existantes": "répartir les 20 trouvailles existantes entre Côte et Collines selon leur thème", "nouvelles": [] }
+    },
+    {
+      "id": "collines", "nom": "Les Collines", "ere": 2, "acces": "guide",
+      "centre": [34, 84], "rayon": 22,
+      "terrains": { "principal": "colline", "secondaires": ["roche", "foret", "tourbiere"] },
+      "ressources": [
+        { "nom": "Minerai de fer", "gisements": 5 }, { "nom": "Minerai de cuivre", "gisements": 3 },
+        { "nom": "Étain", "gisements": 2 }, { "nom": "Pierre", "gisements": 3 },
+        { "nom": "Tourbe", "gisements": 2, "note": "stock limité existant, petite tourbière" },
+        { "nom": "Sources chaudes", "gisements": 2, "note": "existantes, géothermie" }
+      ],
+      "reperes": [
+        { "nom": "Forge", "existant": true, "pnj": "bran" },
+        { "nom": "Mine abandonnée", "existant": true },
+        { "nom": "Grotte", "existant": true }
+      ],
+      "epaves": 0,
+      "probleme": {
+        "titre": "La galerie profonde",
+        "texte": "La mine abandonnée s'est effondrée en profondeur. Bran ne peut pas la rouvrir sans outillage en acier.",
+        "livraison": [["Outillage en acier", 1, "ere 2 (objet de passage)"], ["Planche", 80], ["Clou", 120]],
+        "recompense": { "plan": "Filons profonds (extracteurs de fer et de cuivre niveau +)", "journal": [3, 4], "or": 2000 }
+      },
+      "evenement": { "nom": "Éboulement", "effet": "un filon riche apparaît pendant 30 min (gisement temporaire à fort rendement)" },
+      "carte_tresor": { "fragments": 3, "caches_dans": ["grotte", "mine abandonnée", "ruine de cabane"], "cache": "réserve de Bran le jeune : pièces rares" },
+      "trouvailles": { "existantes": "voir Côte", "nouvelles": [] }
+    },
+    {
+      "id": "marais", "nom": "Le Marais noir", "ere": 3, "acces": "libre",
+      "centre": [100, 80], "rayon": 20,
+      "terrains": { "principal": "marais", "secondaires": ["tourbiere", "foret_dense", "eau"] },
+      "ressources": [
+        { "nom": "Houille", "nouveau": true, "gisements": 4, "note": "charbon de terre, donne le coke à l'ère 3" },
+        { "nom": "Tourbe", "gisements": 4 }, { "nom": "Argile", "gisements": 2 }
+      ],
+      "reperes": [
+        { "nom": "Cabane de l'ermite", "existant": false, "pnj": "agathe" },
+        { "nom": "Puits de mine noyé", "existant": false }
+      ],
+      "epaves": 1,
+      "probleme": {
+        "titre": "La mine noyée",
+        "texte": "Le bassin houiller est sous l'eau. Il faut pomper, comme en Angleterre en 1712 avec la machine de Newcomen.",
+        "livraison": [["Machine à vapeur", 1, "ere 3"], ["Tuyau", 40, "ere 3"], ["Plaque de fer", 60]],
+        "recompense": { "plan": "Extracteur de houille", "journal": [5, 6], "or": 5000 }
+      },
+      "evenement": { "nom": "Crue", "effet": "les tourbières débordent : tourbe x2 pendant 20 min" },
+      "carte_tresor": { "fragments": 3, "caches_dans": ["épave de barge", "cabane de l'ermite", "souche creuse"], "cache": "coffre du contremaître" },
+      "trouvailles": { "nouvelles": ["Lampe de mineur en laiton", "Fossile de fougère", "Registre de la mine"] }
+    },
+    {
+      "id": "falaises", "nom": "Les Falaises du vent", "ere": 4, "acces": "libre",
+      "centre": [30, 40], "rayon": 20,
+      "terrains": { "principal": "falaise", "secondaires": ["roche", "herbe"] },
+      "ressources": [
+        { "nom": "Galène", "nouveau": true, "gisements": 3, "note": "minerai de plomb (batterie au plomb)" },
+        { "nom": "Wolframite", "nouveau": true, "gisements": 2, "note": "minerai de tungstène (filament d'ampoule)" },
+        { "nom": "Minerai de cuivre", "gisements": 2 },
+        { "nom": "Vent fort", "note": "bonus de zone : éoliennes x1,5" }
+      ],
+      "reperes": [
+        { "nom": "Phare", "existant": true, "pnj": "leon" }
+      ],
+      "epaves": 2,
+      "probleme": {
+        "titre": "Le phare éteint",
+        "texte": "Léon garde un phare mort depuis un siècle. Il faut une centrale et une vraie ampoule.",
+        "livraison": [["Centrale électrique", 1, "ere 4"], ["Ampoule à filament de tungstène", 20, "ere 4"], ["Fil de cuivre", 200]],
+        "recompense": { "plan": "Longue-vue du phare (lève le brouillard à distance)", "journal": [7, 8], "or": 12000, "bonus": "convois du port plus fréquents" }
+      },
+      "evenement": { "nom": "Rafales", "effet": "éoliennes x2 pendant 10 min" },
+      "carte_tresor": { "fragments": 3, "caches_dans": ["épaves au pied des falaises", "nid de corniche", "phare"], "cache": "lentille de rechange + pièces rares" },
+      "trouvailles": { "nouvelles": ["Lentille de Fresnel fêlée", "Longue-vue du gardien", "Carte marine des courants"] }
+    },
+    {
+      "id": "lagune", "nom": "La Lagune blanche", "ere": 5, "acces": "libre",
+      "centre": [98, 38], "rayon": 20,
+      "terrains": { "principal": "sable_blanc", "secondaires": ["eau", "herbe"] },
+      "ressources": [
+        { "nom": "Sable de quartz", "nouveau": true, "gisements": 4, "note": "donne le silicium" },
+        { "nom": "Sel", "nouveau": true, "gisements": 3 },
+        { "nom": "Sable", "gisements": 2 }
+      ],
+      "reperes": [
+        { "nom": "Camp nomade", "existant": true, "pnj": "ysa", "note": "seconde position du camp" },
+        { "nom": "Observatoire des Bâtisseurs", "existant": false, "pnj": "archive", "note": "silhouette visible de loin" }
+      ],
+      "epaves": 1,
+      "probleme": {
+        "titre": "L'ARCHIVE endormie",
+        "texte": "L'observatoire garde les mémoires des Bâtisseurs. Pour les lire, il faut un ordinateur.",
+        "livraison": [["Ordinateur", 1, "ere 5"], ["Circuit imprimé", 30, "ere 5"], ["Verre", 100]],
+        "recompense": { "plan": "Code de la porte du Centre", "journal": [9, 10], "or": 30000 }
+      },
+      "evenement": { "nom": "Marée basse", "effet": "un banc de sable apparaît pendant 15 min : coquillages, épave, chance de trouvaille" },
+      "carte_tresor": { "fragments": 3, "caches_dans": ["banc de sable (marée basse)", "camp nomade", "observatoire"], "cache": "carte perforée + pièces rares" },
+      "trouvailles": { "nouvelles": ["Astrolabe", "Conque géante", "Carte perforée des Bâtisseurs"] }
+    },
+    {
+      "id": "volcan", "nom": "Le Volcan", "ere": 6, "acces": "libre",
+      "centre": [64, 22], "rayon": 18,
+      "terrains": { "principal": "lave_refroidie", "secondaires": ["cendre", "terre_rouge", "roche"] },
+      "ressources": [
+        { "nom": "Pétrole", "nouveau": true, "gisements": 3, "note": "suintements" },
+        { "nom": "Bauxite", "nouveau": true, "gisements": 3, "note": "plateau de terre rouge, donne l'aluminium" },
+        { "nom": "Minerai de nickel", "nouveau": true, "gisements": 2 },
+        { "nom": "Soufre", "nouveau": true, "gisements": 2 },
+        { "nom": "Sources chaudes", "gisements": 4, "note": "géothermie x2" }
+      ],
+      "reperes": [
+        { "nom": "Forge des Bâtisseurs", "existant": false },
+        { "nom": "Piste d'envol en ruine", "existant": false }
+      ],
+      "epaves": 0,
+      "probleme": {
+        "titre": "La piste d'envol",
+        "texte": "Les Bâtisseurs volaient vers un îlot au large que les récifs rendent inaccessible par mer.",
+        "livraison": [["Avion de ligne", 1, "ere 6"], ["Kérosène", 200, "ere 6"]],
+        "recompense": { "plan": "Vue aérienne (révèle toute l'île) + accès à l'Îlot noir", "journal": [11, 12], "or": 80000 }
+      },
+      "evenement": { "nom": "Éruption", "effet": "des bombes volcaniques créent des gisements rares temporaires (soufre, nickel) pendant 30 min" },
+      "carte_tresor": { "fragments": 3, "caches_dans": ["coulée", "forge des Bâtisseurs", "hangar de la piste"], "cache": "plans d'aile + pièces rares" },
+      "trouvailles": { "nouvelles": ["Obsidienne taillée", "Bombe volcanique en fuseau", "Plan d'aile des Bâtisseurs"] }
+    },
+    {
+      "id": "centre", "nom": "Le Plateau central", "ere": 7, "acces": "final",
+      "centre": [64, 64], "rayon": 12,
+      "terrains": { "principal": "dalle_batisseurs", "secondaires": ["roche"], "bordure": "falaise infranchissable sauf la porte" },
+      "ressources": [],
+      "reperes": [
+        { "nom": "Tour de lancement des Bâtisseurs", "existant": false, "note": "visible de partout dès le début" },
+        { "nom": "Pas de tir", "existant": false }
+      ],
+      "epaves": 0,
+      "probleme": {
+        "titre": "Le dernier lancement",
+        "livraison": [["Lanceur", 1, "ere 7"]],
+        "recompense": { "journal": [13, 14], "debloque": "mode infini « Répondre à Aube »" }
+      },
+      "evenement": null,
+      "carte_tresor": null,
+      "trouvailles": { "nouvelles": ["Insigne de la mission Aube", "Boulon de la tour"] }
+    },
+    {
+      "id": "ilot_noir", "nom": "L'Îlot noir", "ere": 7, "acces": "avion",
+      "centre": [118, 102], "rayon": 6,
+      "terrains": { "principal": "sable_noir", "secondaires": ["roche"] },
+      "ressources": [ { "nom": "Ilménite", "nouveau": true, "gisements": 3, "note": "sables noirs, minerai de titane" } ],
+      "reperes": [ { "nom": "Station au sol détruite", "existant": false, "note": "la station d'Aube ; explique le drame" } ],
+      "epaves": 1,
+      "probleme": null,
+      "evenement": null,
+      "carte_tresor": null,
+      "trouvailles": { "nouvelles": ["Sable noir en fiole", "Hublot de capsule"] }
+    }
+  ],
+  "passages": [
+    { "id": "pont", "de": "cote", "vers": "collines", "obstacle": "Pont effondré", "existant": true, "note": "projet de livraison existant, ne pas modifier" },
+    { "id": "galerie", "de": "collines", "vers": "marais", "obstacle": "Galerie effondrée", "livraison": [["Planche", 60], ["Clou", 100], ["Tige de fer", 20]] },
+    { "id": "corniche", "de": "collines", "vers": "falaises", "obstacle": "Sentier de corniche", "livraison": [["Chaîne", 30], ["Plaque de fer", 20], ["Pioche en fer", 5]] },
+    { "id": "barque", "de": "cote", "vers": "lagune", "obstacle": "Bras de mer", "livraison": [["Planche", 80], ["Clou", 60], ["Ancre", 1], ["Charnière", 4]] },
+    { "id": "champ_de_lave", "de": "marais", "vers": "volcan", "obstacle": "Champ de lave", "livraison": [["Rail", 60, "ere 3"], ["Acier", 80]] },
+    { "id": "porte", "de": "volcan", "vers": "centre", "obstacle": "Porte scellée des Bâtisseurs", "condition": "problème de la Lagune résolu (code de la porte)" },
+    { "id": "recifs", "de": "cote", "vers": "ilot_noir", "obstacle": "Récifs", "condition": "problème du Volcan résolu (avion)" }
+  ]
+}

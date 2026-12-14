@@ -98,12 +98,15 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
 - src/save/codec.ts — encodeSave, decodeSave
+- src/save/code.ts — sauvegarde en code texte (toSaveCode, fromSaveCode)
 - src/save/storage.ts — openIndexedDbStore
 - src/input/{index,gestures,commands}.ts — façade ; initInput (DOM) ; commandForTap/Tile/Trace
 - src/input/camera.ts — caméra pure : pan, zoom, bornage, conversions écran/monde/tuile
 - src/input/beltPath.ts — tracé : extendBeltPath, beltCellsFromPath, isBeltPlaceable
 - src/render/index.ts — initRenderer (ordre des couches, caméra, alpha)
 - src/render/island.ts — mer, brouillard, indices, silhouette du pas de tir
+- src/render/title.ts — fond de l'écran titre (createTitleBackdrop)
+- src/render/islet.ts — îlot au trésor en cubes, cocotier et coffre (createIslet)
 - src/render/tiles.ts — createTilesView
 - src/render/scenery.ts — sol et décor par blocs visibles ; src/render/iso.ts — projection 2:1
 - src/render/sprites.ts — chargement des images (public/assets, correspondances dans data/sprites.json)
@@ -130,6 +133,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/machinePanel.ts — initMachinePanel (fiche d'une machine, amélioration)
 - src/ui/feedback.ts — initFeedback (showRefusal, showMessage), refusalMessage
 - src/ui/newGame.ts — initNewGame (bouton et confirmation)
+- src/ui/startMenu.ts — menu de démarrage (initStartMenu) ; jeu en pause tant qu'il est ouvert
 - src/ui/layout.ts — TOUCH_TARGET_PX, TOOLBAR_HEIGHT_PX, Z_TOOLBAR, Z_FEEDBACK, Z_SCREEN
 - src/ui/debug.ts — initDebugOverlay
 - tests/{architecture,core,data}/ — imports.test (frontières), types.test, gameData.test

@@ -37,6 +37,7 @@ import type { Command, CommandResult, Direction } from './core/types';
 import { worldToScreen } from './input/camera';
 import { initInput, ISO_PROJECTION } from './input/index';
 import { initRenderer } from './render/index';
+import { createTitleBackdrop } from './render/title';
 import {
   addMissingResources,
   BENCH_BELT_PREWARM_TICKS,
@@ -54,7 +55,7 @@ import {
   createWorld,
   createIslandQuery, missingTools,
 } from './sim/index';
-import { ADMIN_SAVE_KEY, createAutosave, encodeSave, loadGame, SAVE_KEY } from './save/index';
+import { ADMIN_SAVE_KEY, createAutosave, encodeSave, fromSaveCode, loadGame, SAVE_KEY, toSaveCode, type Autosave } from './save/index';
 import { openIndexedDbStore } from './save/storage';
 import { initAdminPanel } from './ui/admin';
 import { initDebugOverlay } from './ui/debug';
@@ -67,6 +68,7 @@ import { initEnergyView } from './ui/energyView';
 import { initMarket } from './ui/market';
 import { initNewGame } from './ui/newGame';
 import { initRecentre } from './ui/recentre';
+import { initStartMenu } from './ui/startMenu';
 import { initMerchantPanel } from './ui/marchand';
 import { initOrders } from './ui/orders';
 import { initTrouvailles } from './ui/trouvaille';
@@ -82,6 +84,9 @@ import { initToolbar } from './ui/toolbar';
 
 /** Période de la sauvegarde automatique (ms). */
 const AUTOSAVE_INTERVAL_MS = 10_000;
+
+/** Posé avant un rechargement voulu : on reprend sans repasser par le menu. */
+const SKIP_MENU_KEY = 'forge.sansMenu';
 
 /** Journal des commandes refusées (dev uniquement). */
 function logRefusal(cmd: Command, result: CommandResult, tick: number): void {
@@ -369,27 +374,62 @@ async function main(): Promise<void> {
   } else if (loaded?.status === 'unavailable') {
     feedback.showMessage('Sauvegarde indisponible : cette partie ne sera pas enregistrée.');
   }
+  let autosave: Autosave | null = null;
+  const restart = (): void => {
+    sessionStorage.setItem(SKIP_MENU_KEY, '1');
+    location.reload();
+  };
+  const newGame = (): void => {
+    void autosave?.discard().then(restart, () => feedback.showMessage('Impossible d’effacer la sauvegarde.'));
+  };
+  const skipMenu = sessionStorage.getItem(SKIP_MENU_KEY) !== null;
+  sessionStorage.removeItem(SKIP_MENU_KEY);
+  // Tant que le menu est ouvert : jeu en pause, rien n'est écrit.
+  const menu = benching || skipMenu
+    ? null
+    : initStartMenu(host, {
+        hasSave: saved !== null,
+        notice: loaded?.status === 'corrupt'
+          ? 'Sauvegarde illisible ou de version inconnue. L’ancienne est conservée : lance une nouvelle partie.'
+          : loaded?.status === 'unavailable' ? 'Sauvegarde indisponible : rien ne sera enregistré.' : '',
+        onNewGame: newGame,
+        backdrop: createTitleBackdrop,
+        exportCode: () => toSaveCode(encodeSave(world, input.getCamera())),
+        importCode: async (code) => {
+          const text = await fromSaveCode(code);
+          if (text === null) return 'Code illisible.';
+          if (!autosave) return 'Sauvegarde indisponible.';
+          try {
+            await autosave.replace(text);
+          } catch {
+            return 'Échec de la sauvegarde.';
+          }
+          restart();
+          return null;
+        },
+      });
+  const paused = (): boolean => menu?.isOpen() ?? false;
+
   if (store && loaded && loaded.status !== 'unavailable') {
-    const autosave = createAutosave(
+    const saver = createAutosave(
       store,
       () => encodeSave(world, input.getCamera()),
       () => feedback.showMessage('Échec de la sauvegarde.'),
       saveKey,
     );
+    autosave = saver;
+    const save = (): void => {
+      if (!paused()) void saver.save();
+    };
     // Onglet caché : on ne réécrit pas périodiquement (un autre onglet peut être plus récent).
     setInterval(() => {
-      if (!document.hidden) void autosave.save();
+      if (!document.hidden) save();
     }, AUTOSAVE_INTERVAL_MS);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) void autosave.save();
+      if (document.hidden) save();
     });
-    window.addEventListener('pagehide', () => void autosave.save());
-    initNewGame(host, () => {
-      void autosave.discard().then(
-        () => location.reload(),
-        () => feedback.showMessage('Impossible d’effacer la sauvegarde.'),
-      );
-    });
+    window.addEventListener('pagehide', save);
+    initNewGame(host, newGame);
   }
 
   // Prix de la barre d'outils : recalculés seulement quand l'or ou le monde change.
@@ -417,7 +457,7 @@ async function main(): Promise<void> {
 
   let last = performance.now();
   const frame = (now: number): void => {
-    runner.advance(Math.max(0, now - last));
+    if (!paused()) runner.advance(Math.max(0, now - last));
     last = now;
     renderer.setAlpha(runner.alpha());
     researchPanel.update();

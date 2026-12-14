@@ -6,6 +6,7 @@ import type { SaveFile } from '../core/types';
 import { decodeSave } from './codec';
 
 export { decodeSave, encodeSave } from './codec';
+export { fromSaveCode, toSaveCode } from './code';
 
 export interface SaveStore {
   /** null si la clé n'existe pas. */
@@ -46,6 +47,8 @@ export interface Autosave {
   save(): Promise<void>;
   /** Efface la partie ; plus aucune écriture ensuite (le rechargement ne la recrée pas). */
   discard(): Promise<void>;
+  /** Remplace la partie (import) ; plus aucune écriture ensuite, comme `discard`. */
+  replace(text: string): Promise<void>;
 }
 
 export function createAutosave(
@@ -56,6 +59,15 @@ export function createAutosave(
 ): Autosave {
   let queue: Promise<void> = Promise.resolve();
   let discarded = false;
+  /** Dernière écriture : les sauvegardes suivantes sont ignorées, sauf échec. */
+  const last = (write: () => Promise<void>): Promise<void> => {
+    discarded = true;
+    const done = queue.then(write);
+    queue = done.catch(() => {
+      discarded = false;
+    });
+    return done;
+  };
   return {
     save() {
       if (discarded) return queue;
@@ -64,13 +76,7 @@ export function createAutosave(
       queue = queue.then(() => store.write(key, text)).catch(onError);
       return queue;
     },
-    discard() {
-      discarded = true;
-      const done = queue.then(() => store.remove(key));
-      queue = done.catch(() => {
-        discarded = false;
-      });
-      return done;
-    },
+    discard: () => last(() => store.remove(key)),
+    replace: (text) => last(() => store.write(key, text)),
   };
 }
