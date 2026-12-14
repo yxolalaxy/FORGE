@@ -21,6 +21,36 @@
     "trefilerie": ["machines/wire_mill", "machines/wire_mill"],
     "entrepot": ["crates", "crates"]
   },
+  "blocks": {
+    "cabane-naufrage": "landmarks/castaway_hut_4",
+    "maison": "landmarks/house",
+    "forge-forgeron": "landmarks/blacksmith_forge",
+    "hutte-erudite": "landmarks/scholar_hut",
+    "moulin": "landmarks/watermill",
+    "atelier-charpentier": "landmarks/carpenter_workshop",
+    "echoppe": "landmarks/merchant_shop",
+    "grange": "landmarks/barn",
+    "cabane-architecte": "landmarks/architect_hut",
+    "phare": "landmarks/lighthouse",
+    "tour-cartographe": "landmarks/cartographer_tower",
+    "mine-abandonnee": "landmarks/abandoned_mine",
+    "grotte": "landmarks/cave",
+    "camp-nomade": "landmarks/nomad_camp",
+    "panneau-tourbiere": "landmarks/peat_sign",
+    "source-chaude": "landmarks/hot_spring"
+  },
+  "pnj": {
+    "pnj-forge-forgeron": "characters/char_blacksmith",
+    "pnj-hutte-erudite": "characters/char_scholar",
+    "pnj-echoppe": "characters/char_merchant",
+    "pnj-crieur": "characters/char_crier",
+    "pnj-cabane-architecte": "characters/char_architect",
+    "pnj-passeur": "characters/char_ferryman",
+    "pnj-capitaine": "characters/char_captain",
+    "pnj-gardien": "characters/char_guard",
+    "pnj-cartographe": "characters/char_cartographer",
+    "pnj-nomade": "characters/char_nomad"
+  },
   "items": {
     "pierre": "icons/stone",
     "charbon-de-bois": "icons/coal",

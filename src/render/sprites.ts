@@ -41,6 +41,10 @@ export interface SpriteLooks {
   resources: Readonly<Record<string, { ground?: string; object?: string }>>;
   /** Machine : images au repos et en marche. */
   machines: Readonly<Record<string, readonly string[]>>;
+  /** Repère (`bloc.sprite`) : image du pack de même emprise. */
+  blocks: Readonly<Record<string, string>>;
+  /** Personnage (`pnj.sprite`) : image du pack. */
+  pnj: Readonly<Record<string, string>>;
   /** Objet : fichier sous assets/. */
   items: Readonly<Record<string, string>>;
 }
@@ -95,7 +99,7 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
   }
   const depositKeys = Object.values(looks.resources).flatMap((r) => (r.object ? [r.object] : []));
   const machineKeys = Object.values(looks.machines).flat().filter((k) => k.startsWith('machines/'));
-  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys])];
+  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys, ...Object.values(looks.blocks), ...Object.values(looks.pnj)])];
   jobs.push(loadForgeAssets(forgeKeys));
   await Promise.all(jobs);
   const forge = new Set<string>(forgeKeys);

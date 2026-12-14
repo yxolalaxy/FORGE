@@ -112,11 +112,23 @@ function deck(x: number, y: number): Graphics {
   return g;
 }
 
-/** Repère sans image : bloc de couleur sur son emprise, symbole, PNJ et « ! » avant la visite. */
-function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: number, away = false): Container {
+/**
+ * Repère : image du pack, sinon bloc de couleur et symbole ; puis le PNJ et le
+ * « ! » avant la visite.
+ */
+function repereShape(
+  repere: Readonly<PlacedRepere>,
+  sprites: SpriteSet,
+  looks: Readonly<SpriteLooks>,
+  visited: boolean,
+  era: number,
+  away = false,
+): Container {
   const s = TILE_SIZE;
   const { bloc: base, pnj } = repere.def;
-  const bloc = (away ? repere.def.absent : undefined) ?? base.stades?.[Math.min(era, base.stades.length - 1)] ?? base;
+  const gone = away ? repere.def.absent : undefined;
+  const staged = base.stades?.[Math.min(era, base.stades.length - 1)] ?? base;
+  const bloc = gone ?? staged;
   const [w, h] = base.taille;
   const inset = 0.15;
   const x0 = (repere.x + inset) * s;
@@ -128,7 +140,7 @@ function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: numb
   const at = (lift: number): number[] => corners.flatMap(([x, y]) => [isoX(x, y), isoY(x, y) - lift]);
   const color = parseColor(bloc.couleur, WRECK_DECK_COLOR);
   const cx = isoX((x0 + x1) / 2, (y0 + y1) / 2);
-  const cy = isoY((x0 + x1) / 2, (y0 + y1) / 2) - rise;
+  let cy = isoY((x0 + x1) / 2, (y0 + y1) / 2) - rise;
   const walls = new Graphics()
     .poly([isoX(x0, y1), isoY(x0, y1), isoX(x1, y1), isoY(x1, y1), isoX(x1, y0), isoY(x1, y0), isoX(x1, y0), isoY(x1, y0) - rise, isoX(x1, y1), isoY(x1, y1) - rise, isoX(x0, y1), isoY(x0, y1) - rise])
     .fill(WRECK_SIDE_COLOR)
@@ -136,8 +148,25 @@ function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: numb
     .fill(color)
     .stroke({ width: 2, color: WRECK_SIDE_COLOR });
   const out = new Container();
-  out.addChild(walls, emoji(bloc.icone, s, cx, cy - s / 2));
-  if (pnj && !(away && repere.def.absent)) out.addChild(emoji(pnj.icone, s * 0.7, isoX(x1, y1), isoY(x1, y1) - s / 3));
+  // Marchand parti : pas d'image de tente vide, le volume reste.
+  const key = gone ? undefined : looks.blocks[staged.sprite];
+  if (sprites.has(key)) {
+    const image = sprites.make(key);
+    const south = isoY((repere.x + w) * s, (repere.y + h) * s);
+    image.position.set(isoX((repere.x + w) * s, (repere.y + h) * s), south);
+    out.addChild(image);
+    // Le « ! » passe au-dessus du toit.
+    cy = south - image.height * image.anchor.y + 1.5 * s;
+  } else out.addChild(walls, emoji(bloc.icone, s, cx, cy - s / 2));
+  if (pnj && !(away && repere.def.absent)) {
+    const who = looks.pnj[pnj.sprite];
+    if (sprites.has(who)) {
+      const image = sprites.make(who);
+      // Les pieds de l'image sont une demi-case au-dessus de son ancre.
+      image.position.set(isoX(x1, y1), isoY(x1, y1) + s / 6);
+      out.addChild(image);
+    } else out.addChild(emoji(pnj.icone, s * 0.7, isoX(x1, y1), isoY(x1, y1) - s / 3));
+  }
   if (!visited) {
     const badge = new Graphics().circle(cx, cy - 2 * s, s * 0.45).fill(0xffd54a).stroke({ width: 2, color: WRECK_SIDE_COLOR });
     const mark = emoji('!', s * 0.7, cx, cy - 2 * s);
@@ -270,7 +299,7 @@ export function createSceneryView(
           // Pont cassé : l'eau reste visible sous ses débris.
           if (repere?.def.repare) water.push({ sprite: groundSprite(chunk.ground, 'tiles/water_shallow', x, y), x, y });
           if (repere !== null && x === repere.x && y === repere.y) {
-            const shape = repereShape(repere, Boolean(world.reperes?.[repere.def.id]), era, world.marchand?.present === false);
+            const shape = repereShape(repere, sprites, looks, Boolean(world.reperes?.[repere.def.id]), era, world.marchand?.present === false);
             const decor: Decor = { sprite: shape, x, y, nature: true };
             shape.visible = !hidden(decor);
             objects.addChild(shape);

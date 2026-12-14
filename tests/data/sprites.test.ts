@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import machines from '../../data/machines.json';
+import reperes from '../../data/reperes.json';
 import looks from '../../data/sprites.json';
 import manifest from '../../public/assets/forge_assets/manifest.json';
 
@@ -11,6 +12,20 @@ describe('correspondance jeu → pack', () => {
       const size = (machines as Array<{ id: string; size?: number }>).find((m) => m.id === id)?.size ?? 1;
       for (const key of images.filter((k) => k.includes('/'))) expect(pack.get(key)?.footprint_tiles, id).toEqual([size, size]);
     }
+  });
+
+  it('chaque repère illustré a la même emprise que dans le jeu', () => {
+    const blocks: Record<string, string> = looks.blocks;
+    for (const r of reperes) {
+      for (const look of [r.bloc, ...(r.bloc.stades ?? [])]) {
+        const key = blocks[look.sprite];
+        if (key) expect(pack.get(key)?.footprint_tiles, look.sprite).toEqual(r.bloc.taille);
+      }
+    }
+  });
+
+  it('chaque personnage pointe vers une image du pack', () => {
+    for (const key of Object.values(looks.pnj)) expect([...pack.keys()]).toContain(key);
   });
 
   it('chaque gisement pointe vers une image du pack', () => {
