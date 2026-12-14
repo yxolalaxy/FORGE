@@ -29,6 +29,7 @@ import projets from '../data/projets.json';
 import convois from '../data/convois.json';
 import marchand from '../data/marchand.json';
 import spriteLooks from '../data/sprites.json';
+import { toolIconFiles } from './assets/toolIcons';
 import { BELT_PLAIN, BELT_SPLITTER, TILE_SIZE, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
 import { worldToScreen } from './input/camera';
@@ -89,14 +90,8 @@ function logRefusal(cmd: Command, result: CommandResult, tick: number): void {
 
 /** Images des boutons de la barre d'outils. */
 function toolIcons(looks: typeof spriteLooks): Record<string, string> {
-  const url = (file: string): string => `${import.meta.env.BASE_URL}assets/${file}.png`;
-  const icons: Record<string, string> = {
-    block: url('machines/crates'),
-    belt: url('belts/belt_straight_W_f0'),
-    demolish: url('nature/rocks_small'),
-  };
-  for (const [id, [idle]] of Object.entries(looks.machines)) icons[id] = url(`machines/${idle}`);
-  return icons;
+  const files = Object.entries(toolIconFiles(looks.machines));
+  return Object.fromEntries(files.map(([key, file]) => [key, `${import.meta.env.BASE_URL}assets/${file}.png`]));
 }
 
 /** Paramètre d'URL entier ≥ `min`, sinon `fallback`. */
