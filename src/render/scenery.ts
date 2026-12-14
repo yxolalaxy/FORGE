@@ -50,12 +50,12 @@ const WRECK_SIDE_COLOR = 0x4a3020;
 const WRECK_DECK_COLOR = 0x8a5a36;
 
 const NATURE_SPRITES: Readonly<Record<number, SpriteName>> = {
-  [NATURE_BUSH]: 'bush',
-  [NATURE_FLOWERS]: 'flowers',
-  [NATURE_ROCKS]: 'rocks_small',
-  [NATURE_STUMP]: 'stump',
-  [NATURE_TREE]: 'tree_leafy',
-  [NATURE_BOULDER]: 'boulder',
+  [NATURE_BUSH]: 'nature/bush',
+  [NATURE_FLOWERS]: 'nature/flowers',
+  [NATURE_ROCKS]: 'nature/rocks_small',
+  [NATURE_STUMP]: 'nature/stump',
+  [NATURE_TREE]: 'nature/tree_leafy',
+  [NATURE_BOULDER]: 'nature/boulder',
 };
 
 /** Épave sans image : coque en volume sur son emprise, mât et symbole. */
@@ -88,7 +88,7 @@ function wreckShape(wreck: Readonly<PlacedWreck>): Container {
   icon.position.set(cx, cy - 2 * s);
   const out = new Container();
   out.addChild(hull, icon);
-  out.zIndex = wreck.x + wreck.y + (w + h) / 2 - 1;
+  out.zIndex = wreck.x + wreck.y + w + h;
   return out;
 }
 
@@ -144,7 +144,7 @@ function repereShape(repere: Readonly<PlacedRepere>, visited: boolean, era: numb
     mark.style.fontWeight = '900';
     out.addChild(badge, mark);
   }
-  out.zIndex = repere.x + repere.y + (w + h) / 2 - 1;
+  out.zIndex = repere.x + repere.y + w + h;
   return out;
 }
 
@@ -284,8 +284,8 @@ export function createSceneryView(
             chunk.decor.push(decor);
           }
           const image = wreck === null && repere === null ? data.island?.obstacles[island?.obstacleAt(x, y) ?? '']?.image : undefined;
-          if (sprites.has(image)) name = image;
-          if (island?.hillAt(x, y)) name = 'boulder';
+          if (image && sprites.has(`nature/${image}`)) name = `nature/${image}`;
+          if (island?.hillAt(x, y)) name = 'nature/boulder';
           const s = TILE_SIZE;
           const mark = new Graphics()
             .poly([
@@ -303,7 +303,7 @@ export function createSceneryView(
         const px = (x + 1) * TILE_SIZE;
         const py = (y + 1) * TILE_SIZE;
         sprite.position.set(isoX(px, py), isoY(px, py));
-        sprite.zIndex = x + y;
+        sprite.zIndex = x + y + 2;
         if (nature === NATURE_OBSTACLE) sprite.scale.set(sprite.scale.x * OBSTACLE_SCALE, sprite.scale.y * OBSTACLE_SCALE);
         const decor: Decor = { sprite, x, y, nature: nature !== NATURE_NONE };
         sprite.visible = !hidden(decor);

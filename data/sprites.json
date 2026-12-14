@@ -1,8 +1,11 @@
 {
   "resources": {
-    "foret": { "object": "tree_pine" },
+    "foret": { "object": "nature/tree_pine" },
     "roche": { "ground": "tiles/ore_stone" },
-    "glaisiere": { "ground": "tiles/clay" }
+    "glaisiere": { "ground": "tiles/clay" },
+    "mine-fer": { "ground": "tiles/dirt", "object": "deposits/deposit_iron" },
+    "mine-cuivre": { "ground": "tiles/dirt", "object": "deposits/deposit_copper" },
+    "tourbe": { "ground": "tiles/peat", "object": "deposits/deposit_peat" }
   },
   "machines": {
     "extracteur": ["drill_idle", "drill_run"],

@@ -133,7 +133,7 @@ export function createMachinesView(
     const size = m.size ?? 1;
     const root = new Container();
     root.position.set(isoX(m.x * TILE_SIZE, m.y * TILE_SIZE), isoY(m.x * TILE_SIZE, m.y * TILE_SIZE));
-    root.zIndex = m.x + m.y + size - 1;
+    root.zIndex = m.x + m.y + 2 * size;
     /** Coin nord du centre de l'emprise, relatif à la racine (ordonnée). */
     const middle = ((size - 1) * TILE_SIZE) / 2;
 

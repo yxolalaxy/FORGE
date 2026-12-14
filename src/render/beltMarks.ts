@@ -81,7 +81,7 @@ export function createBeltMarksView(world: Readonly<WorldState>, objects: Contai
         const y = (i - x) / width;
         const g = draw(world.beltKinds[i] as number, world.beltDirs[i] ?? 0);
         g.position.set(isoX(x * TILE_SIZE, y * TILE_SIZE), isoY(x * TILE_SIZE, y * TILE_SIZE));
-        g.zIndex = x + y;
+        g.zIndex = x + y + 2;
         objects.addChild(g);
         views.push(g);
       }

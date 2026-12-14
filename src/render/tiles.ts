@@ -66,7 +66,7 @@ export function createTilesView(world: Readonly<WorldState>, objects: Container,
         ? standShape(data?.trouvailles?.find((t) => t.id === stand)?.icone ?? '?')
         : drawCube(new Graphics(), BLOCK_COLOR, BLOCK_LIFT);
       cube.position.set(isoX(x * TILE_SIZE, y * TILE_SIZE), isoY(x * TILE_SIZE, y * TILE_SIZE));
-      cube.zIndex = x + y;
+      cube.zIndex = x + y + 2;
       objects.addChild(cube);
       cubes.set(i, { view: cube, stand });
     }

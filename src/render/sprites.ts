@@ -26,13 +26,6 @@ export function beltFile(from: number, to: number): string {
 
 /** Nom → [fichier, `below` en px, largeur d'emprise en px]. */
 const FILES = {
-  bush: ['nature/bush', 4, 128],
-  flowers: ['nature/flowers', 4, 128],
-  rocks_small: ['nature/rocks_small', 4, 128],
-  stump: ['nature/stump', 4, 128],
-  tree_pine: ['nature/tree_pine', 4, 128],
-  tree_leafy: ['nature/tree_leafy', 4, 128],
-  boulder: ['nature/boulder', 4, 128],
   drill_idle: ['machines/drill_idle', 10, 256],
   drill_run: ['machines/drill_run', 10, 256],
   furnace_off: ['machines/furnace_off', 10, 256],
@@ -46,7 +39,8 @@ const FILES = {
 /** Clé du pack (« catégorie/id ») ou nom d'une ancienne image de `FILES`. */
 export type SpriteName = string;
 
-const TILE_KEYS = [...GRASS_KEYS, ...SHORE_KEYS, 'tiles/water_shallow', 'tiles/water_deep', 'tiles/dirt', 'tiles/clay', 'tiles/ore_stone'];
+const TILE_KEYS = [...GRASS_KEYS, ...SHORE_KEYS, 'tiles/water_shallow', 'tiles/water_deep', 'tiles/dirt', 'tiles/clay', 'tiles/ore_stone', 'tiles/peat'];
+const NATURE_KEYS = ['bush', 'flowers', 'rocks_small', 'stump', 'tree_pine', 'tree_leafy', 'boulder'].map((n) => `nature/${n}`);
 
 /** Correspondance jeu → images (data/sprites.json). Sans entrée : bloc ou pastille de couleur. */
 export interface SpriteLooks {
@@ -106,9 +100,11 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
       }
     }
   }
-  jobs.push(loadForgeAssets(TILE_KEYS));
+  const depositKeys = Object.values(looks.resources).flatMap((r) => (r.object ? [r.object] : []));
+  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys])];
+  jobs.push(loadForgeAssets(forgeKeys));
   await Promise.all(jobs);
-  const forge = new Set<string>(TILE_KEYS);
+  const forge = new Set<string>(forgeKeys);
   const legacy = (name: string): readonly [string, number, number] | undefined =>
     Object.prototype.hasOwnProperty.call(FILES, name) ? FILES[name as keyof typeof FILES] : undefined;
 
