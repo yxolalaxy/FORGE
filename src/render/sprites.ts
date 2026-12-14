@@ -26,13 +26,6 @@ export function beltFile(from: number, to: number): string {
 
 /** Nom → [fichier, `below` en px, largeur d'emprise en px]. */
 const FILES = {
-  drill_idle: ['machines/drill_idle', 10, 256],
-  drill_run: ['machines/drill_run', 10, 256],
-  furnace_off: ['machines/furnace_off', 10, 256],
-  furnace_on: ['machines/furnace_on', 10, 256],
-  assembler_idle: ['machines/assembler_idle', 10, 384],
-  assembler_run: ['machines/assembler_run', 10, 384],
-  lab: ['machines/lab', 10, 256],
   crates: ['machines/crates', 4, 128],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
@@ -101,7 +94,8 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
     }
   }
   const depositKeys = Object.values(looks.resources).flatMap((r) => (r.object ? [r.object] : []));
-  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys])];
+  const machineKeys = Object.values(looks.machines).flat().filter((k) => k.startsWith('machines/'));
+  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys])];
   jobs.push(loadForgeAssets(forgeKeys));
   await Promise.all(jobs);
   const forge = new Set<string>(forgeKeys);

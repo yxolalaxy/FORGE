@@ -8,10 +8,17 @@
     "tourbe": { "ground": "tiles/peat", "object": "deposits/deposit_peat" }
   },
   "machines": {
-    "extracteur": ["drill_idle", "drill_run"],
-    "four": ["furnace_off", "furnace_on"],
-    "usine": ["assembler_idle", "assembler_run"],
-    "labo": ["lab", "lab"],
+    "extracteur": ["machines/extractor", "machines/extractor"],
+    "extracteur-electrique": ["machines/electric_extractor", "machines/electric_extractor"],
+    "four": ["machines/furnace", "machines/furnace"],
+    "haut-fourneau": ["machines/blast_furnace", "machines/blast_furnace"],
+    "labo": ["machines/lab", "machines/lab"],
+    "usine": ["machines/factory", "machines/factory"],
+    "atelier": ["machines/workshop", "machines/workshop"],
+    "forge": ["machines/forge", "machines/forge"],
+    "tailleur": ["machines/stonecutter", "machines/stonecutter"],
+    "eolienne": ["machines/wind_turbine", "machines/wind_turbine"],
+    "trefilerie": ["machines/wire_mill", "machines/wire_mill"],
     "entrepot": ["crates", "crates"]
   },
   "items": {

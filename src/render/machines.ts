@@ -38,9 +38,9 @@ interface MachineView {
   shownInput: number;
 }
 
-/** Agrandit une image posée à l'échelle d'une case à l'emprise de la machine. */
-function scaleBy(sprite: Sprite, size: number): void {
-  sprite.scale.set(sprite.scale.x * size);
+/** Ajuste l'image à l'emprise de la machine (1 × 1 pour celles d'anciennes sauvegardes). */
+function fit(sprite: Sprite, size: number, footprint: number): void {
+  sprite.scale.set((sprite.scale.x * size) / footprint);
 }
 
 /**
@@ -142,7 +142,7 @@ export function createMachinesView(
     if (look) {
       image = sprites.make(look[0]);
       image.position.set(0, size * TILE_SIZE);
-      scaleBy(image, size);
+      fit(image, size, sprites.footprint(look[0]));
       root.addChild(image);
     } else {
       const cube = drawCube(new Graphics(), parseColor(def?.color, MACHINE_FALLBACK_COLOR), 22 / size);
@@ -227,7 +227,7 @@ export function createMachinesView(
         if (running !== v.running) {
           v.running = running;
           sprites.apply(v.image, look[running ? 1 : 0]);
-          scaleBy(v.image, m.size ?? 1); // `apply` remet l'échelle d'une case
+          fit(v.image, m.size ?? 1, sprites.footprint(look[running ? 1 : 0])); // `apply` remet l'échelle d'origine
         }
       }
       if (v.input) {
