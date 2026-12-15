@@ -1,7 +1,8 @@
 /** Contrat partagé — île et pièces rares (data/pieces.json, data/ile.json ; voir ile.md). */
-import type { EraId, ItemId, ResearchId, ResourceId } from './base';
+import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
 import type { GameData } from './data';
 import type { WorldState } from './world';
+import { houseLocked } from './machines';
 
 export type PieceId = string;
 
@@ -176,8 +177,12 @@ export interface RepereDef {
   mecanique: string;
   /** Trois lignes au plus. */
   texte: string[];
-  /** Recherche (`requiertRepere`) rendue visible par la première visite. */
-  debloque?: { recherche: ResearchId };
+  /**
+   * Ce que la première visite débloque aussitôt (archipel, étape 2) : machines,
+   * recettes de base et fonctions (REPERE_FONCTIONS, ou l'id d'une recherche
+   * `requiertRepere` du labo, rendue visible).
+   */
+  debloque?: RepereUnlocks;
   /** Bouton de la bulle à la place de « Compris ». `projet` : pour « ouvrirProjet ». */
   action?: { libelle: string; type: string; projet?: string };
   /** Effet de la première visite. */
@@ -321,6 +326,11 @@ export interface ProjectState {
 }
 
 /** Repère posé (coin haut-gauche relatif à la parcelle, position préférée). */
+/** Tous les repères d'une zone, le premier d'abord. */
+export function parcelReperes(p: Readonly<{ repere?: ParcelRepere; autresReperes?: ParcelRepere[] }>): ParcelRepere[] {
+  return p.repere === undefined ? [] : [p.repere, ...(p.autresReperes ?? [])];
+}
+
 export interface ParcelRepere {
   id: string;
   x: number;
@@ -339,25 +349,43 @@ export function hasTool(world: Readonly<WorldState>, data: Readonly<GameData>, o
   return world.admin?.tools === true || storedCount(world, data, outil) > 0;
 }
 
+export interface RepereUnlocks {
+  machines: MachineId[];
+  recettes: RecipeId[];
+  fonctions: string[];
+}
+
+/**
+ * Fonctions qu'une maison peut donner. Vérifiées par la simulation : `cables`
+ * (pose de câbles) et `convois` (horloge des convois) ; les autres décrivent
+ * la fiche de la maison.
+ */
+export const REPERE_FONCTIONS = ['collection', 'marche', 'commandes', 'nouvelles', 'plans', 'convois', 'cables', 'marchand', 'recherche'] as const;
+
+/** Vrai si la fonction est acquise (aucune maison ne la donne, ou l'une est visitée). */
+export function hasFunction(world: Readonly<WorldState>, data: Readonly<GameData>, fonction: string): boolean {
+  return !houseLocked(world, data, 'fonctions', fonction);
+}
+
 /** Vrai tant que la recherche attend la visite de son repère : cachée de l'arbre. */
 export function isResearchHidden(world: Readonly<WorldState>, data: Readonly<GameData>, id: ResearchId): boolean {
   if (world.island === undefined || !data.research.find((r) => r.id === id)?.requiertRepere) return false;
   // Déjà utilisée (ancienne partie) : jamais recachée.
   if (world.quetes?.plans.includes(id) === true) return false;
   if (world.research.done.includes(id) || world.research.active === id || world.research.progress[id] !== undefined) return false;
-  const places = data.reperes?.filter((r) => r.debloque?.recherche === id) ?? [];
+  const places = data.reperes?.filter((r) => r.debloque?.fonctions.includes(id)) ?? [];
   return places.length > 0 && !places.some((r) => world.reperes?.[r.id]);
 }
 
-/** Ère atteinte (0 = la première) : la plus avancée des machines débloquées par la recherche. */
+/** Ère atteinte (0 = la première) : la plus avancée des machines débloquées (recherche ou maison visitée). */
 export function reachedEra(world: Readonly<WorldState>, data: Readonly<GameData>): number {
   let best = 0;
-  for (const id of world.research.done) {
-    for (const machine of data.research.find((r) => r.id === id)?.unlocks ?? []) {
-      const era = data.machines.find((m) => m.id === machine)?.era;
-      best = Math.max(best, data.eras.findIndex((e) => e.id === era));
-    }
-  }
+  const raise = (machine: MachineId): void => {
+    const era = data.machines.find((m) => m.id === machine)?.era;
+    best = Math.max(best, data.eras.findIndex((e) => e.id === era));
+  };
+  for (const id of world.research.done) for (const machine of data.research.find((r) => r.id === id)?.unlocks ?? []) raise(machine);
+  for (const r of data.reperes ?? []) if (world.reperes?.[r.id]) for (const machine of r.debloque?.machines ?? []) raise(machine);
   return best;
 }
 
@@ -578,7 +606,10 @@ export interface Parcel {
   obstacles: ParcelObstacle[];
   /** Épave de la parcelle (démontée ou non). */
   epave?: ParcelWreck;
+  /** Premier repère de la zone (icône, rumeurs) ; les suivants dans `autresReperes`. */
   repere?: ParcelRepere;
+  /** Archipel : autres maisons de la même zone (5 dans celle du départ). */
+  autresReperes?: ParcelRepere[];
   /** Carte Tiled : région pas encore ouverte, jamais repérée. */
   ferme?: true;
   /** Multiplie les taux de trouvailles (absent : 1). */

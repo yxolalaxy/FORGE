@@ -8,8 +8,8 @@
     "legendaire": {"or": 900, "pieces": {"engrenage": 4}}
   },
   "offres": [
-    {"id": "plan-acier", "type": "plan", "recherche": "acier", "reduction": 40, "prix": 500},
-    {"id": "plan-geothermie", "type": "plan", "recherche": "geothermie", "reduction": 30, "prix": 800},
+    {"id": "plan-niveau-2", "type": "plan", "recherche": "niveau-2", "reduction": 40, "prix": 500},
+    {"id": "plan-niveau-3", "type": "plan", "recherche": "niveau-3", "reduction": 30, "prix": 800},
     {"id": "plan-navigation", "type": "plan", "recherche": "navigation", "reduction": 50, "prix": 300},
     {"id": "rabais-entrepot", "type": "rabais", "machine": "entrepot", "pct": 50, "prix": 80},
     {"id": "rabais-scierie", "type": "rabais", "machine": "scierie", "pct": 50, "prix": 60},

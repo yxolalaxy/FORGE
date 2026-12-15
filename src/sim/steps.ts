@@ -73,6 +73,6 @@ export function ackPrologue(world: WorldState): void {
  */
 export function carryOver(from: Readonly<WorldState>, next: WorldState, def: Readonly<TutorialDef>, skipped: boolean): void {
   next.gold = skipped ? def.orFin : from.gold;
-  next.research.done = [...new Set([...def.recherchesDepart, ...(skipped ? [] : from.research.done)])];
+  next.research.done = skipped ? [] : [...from.research.done];
   next.journal = skipped ? [1] : [...(from.journal ?? [])];
 }

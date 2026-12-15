@@ -28,7 +28,7 @@ function draw(orders: OrderState, n: number): number {
 /** Une offre par taille, avec des clients et des objets différents tant qu'il y en a. */
 function propose(world: WorldState, data: Readonly<GameData>, orders: OrderState, needSeller = true): CustomerOrder[] {
   const bal = data.balance.orders;
-  const tier = bal && tierFor(world, bal.tiers);
+  const tier = bal && tierFor(world, data, bal.tiers);
   if (!bal || !tier || (needSeller && !hasSeller(world, data))) return [];
   // Sans comptoir exigé (admin), les objets pas encore découverts comptent aussi.
   const items = data.items.filter((i) => bal.quantities[i.id] !== undefined && (!needSeller || world.market.quotes[i.id] !== undefined));

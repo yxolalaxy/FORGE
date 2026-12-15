@@ -34,22 +34,21 @@ describe('ui/researchTree', () => {
     expect(all.filter((e) => e.dataset.forgeLink !== undefined)).toHaveLength(
       data.research.reduce((n, r) => n + r.requires.length, 0),
     );
-    expect(node('scierie').getAttribute('aria-label')).toBe('Scierie : Disponible');
-    expect(info.textContent).toContain('Débloque : Scierie');
-    expect(info.textContent).toContain('Bois 0/20');
+    expect(node('niveau-2').getAttribute('aria-label')).toBe('Niveau 2 : Disponible');
+    expect(info.textContent).toContain('Cagette 0/20');
     start.click();
-    expect(sent).toEqual([{ type: 'selectResearch', research: 'scierie' }]);
+    expect(sent).toEqual([{ type: 'selectResearch', research: 'niveau-2' }]);
 
-    node('four').click();
-    expect(info.textContent).toContain('Il faut d’abord : Scierie');
+    node('niveau-3').click();
+    expect(info.textContent).toContain('Il faut d’abord : Niveau 2');
     expect(start.style.display).toBe('none');
 
-    w.research = { done: ['scierie'], active: 'four', progress: { four: [{ item: 'planche', count: 7 }] } };
+    w.research = { done: ['niveau-2'], active: 'niveau-3', progress: { 'niveau-3': [{ item: 'cagette', count: 7 }] } };
     tree.refresh();
-    expect(node('scierie').getAttribute('aria-label')).toBe('Scierie : Acquise');
-    expect(node('four').getAttribute('aria-label')).toBe('Four : En cours');
-    expect(info.textContent).toContain('Planche 7/40');
-    expect(researchStatus(w.research, data.research.find((r) => r.id === 'usine')!)).toBe('locked');
+    expect(node('niveau-2').getAttribute('aria-label')).toBe('Niveau 2 : Acquise');
+    expect(node('niveau-3').getAttribute('aria-label')).toBe('Niveau 3 : En cours');
+    expect(info.textContent).toContain('Cagette 7/60');
+    expect(researchStatus(w.research, data.research.find((r) => r.id === 'chaudronnerie')!)).toBe('locked');
     tree.destroy();
     expect(host.children).toHaveLength(0);
   });

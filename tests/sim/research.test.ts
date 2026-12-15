@@ -23,8 +23,35 @@ const REAL: GameData = buildGameData(realFiles());
 
 type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
+/**
+ * Arbre d'essai (l'ancien début de l'arbre) : depuis l'archipel, les machines
+ * viennent des maisons et le vrai arbre ne garde que les améliorations ; le
+ * mécanisme de déblocage par recherche reste vérifié ici.
+ */
+const TREE = [
+  { id: 'scierie', name: 'Scierie', branch: 'production', symbol: '🪚', requires: [], unlocks: ['scierie'] },
+  { id: 'four', name: 'Four', branch: 'production', symbol: '🔥', requires: ['scierie'], unlocks: ['four'] },
+  { id: 'terre-cuite', name: 'Terre et feu', branch: 'production', symbol: '🏺', requires: ['four'], unlocks: [] },
+  { id: 'usine', name: 'Usine', branch: 'production', symbol: '🏭', requires: ['terre-cuite'], unlocks: ['usine'] },
+  { id: 'vapeur', name: 'Machine à vapeur', branch: 'energie', symbol: '♨️', requires: ['terre-cuite'], unlocks: ['machine-a-vapeur'] },
+];
+const TREE_COST = {
+  scierie: [{ item: 'bois', count: 20 }],
+  four: [{ item: 'planche', count: 40 }],
+  'terre-cuite': [{ item: 'brique', count: 20 }, { item: 'charbon-de-bois', count: 20 }],
+  usine: [{ item: 'planche', count: 60 }, { item: 'brique', count: 30 }],
+  vapeur: [{ item: 'brique', count: 40 }, { item: 'charbon-de-bois', count: 30 }],
+};
+const treeFiles = (): Raw => {
+  const f = realFiles() as unknown as Raw;
+  f.research = [...structuredClone(TREE), ...f.research];
+  f.researchBalance = { ...structuredClone(TREE_COST), ...f.researchBalance };
+  return f;
+};
+const TREED: GameData = buildGameData(treeFiles() as unknown as GameDataFiles);
+
 function deliver(w: WorldState, item: string, n: number): void {
-  for (let i = 0; i < n; i += 1) expect(offerToLab(w, REAL, item)).toBe(true);
+  for (let i = 0; i < n; i += 1) expect(offerToLab(w, TREED, item)).toBe(true);
 }
 
 describe('data — recherche (F1.4)', () => {
@@ -41,7 +68,7 @@ describe('data — recherche (F1.4)', () => {
     ['cycle de prérequis', (f) => { f.research[0].requires = ['four']; }, /cycle/],
     ['réglage sur un labo', (f) => { f.machineBalance.labo = { bufferCapacity: 1 }; }, /labo/],
   ])('rejette : %s', (_name, mutate, message) => {
-    const f = realFiles() as unknown as Raw;
+    const f = treeFiles();
     mutate(f);
     expect(() => buildGameData(f as unknown as GameDataFiles)).toThrow(message);
   });
@@ -72,16 +99,16 @@ describe('data — recherche (F1.4)', () => {
 
 describe('sim — arbre des compétences', () => {
   const size = { width: 16, height: 16 };
-  const select = (w: WorldState, research: string) => applyCommand(w, { type: 'selectResearch', research }, REAL);
+  const select = (w: WorldState, research: string) => applyCommand(w, { type: 'selectResearch', research }, TREED);
 
   it('partie neuve : rien de choisi, le labo n’accepte rien', () => {
-    const w = createWorld(REAL, { size });
+    const w = createWorld(TREED, { size });
     expect(w.research).toEqual({ done: [], active: null, progress: {} });
-    expect(offerToLab(w, REAL, 'bois')).toBe(false);
+    expect(offerToLab(w, TREED, 'bois')).toBe(false);
   });
 
   it('refuse une recherche inconnue, verrouillée ou déjà acquise, sans effet', () => {
-    const w = createWorld(REAL, { size });
+    const w = createWorld(TREED, { size });
     expect(select(w, 'rien')).toEqual({ ok: false, reason: 'unknownResearch' });
     expect(select(w, 'four')).toEqual({ ok: false, reason: 'researchLocked' });
     w.research.done = ['scierie'];
@@ -93,7 +120,7 @@ describe('sim — arbre des compétences', () => {
   });
 
   it('conserve les livraisons de chaque recherche quand on change', () => {
-    const w = createWorld(REAL, { size });
+    const w = createWorld(TREED, { size });
     w.research.done = ['scierie', 'four', 'terre-cuite'];
     select(w, 'vapeur');
     deliver(w, 'brique', 3);
@@ -113,26 +140,26 @@ describe('sim — arbre des compétences', () => {
   });
 
   it('refuse un objet non demandé ou au complet ; acquise à la dernière livraison', () => {
-    const w = createWorld(REAL, { size });
+    const w = createWorld(TREED, { size });
     w.research.done = ['scierie', 'four'];
     select(w, 'terre-cuite');
-    expect(offerToLab(w, REAL, 'pierre')).toBe(false);
+    expect(offerToLab(w, TREED, 'pierre')).toBe(false);
     expect(w.research.progress).toEqual({});
     deliver(w, 'brique', 20);
-    expect(offerToLab(w, REAL, 'brique')).toBe(false);
+    expect(offerToLab(w, TREED, 'brique')).toBe(false);
     deliver(w, 'charbon-de-bois', 20);
     expect(w.research).toEqual({ done: ['scierie', 'four', 'terre-cuite'], active: null, progress: {} });
-    expect(offerToLab(w, REAL, 'brique')).toBe(false);
+    expect(offerToLab(w, TREED, 'brique')).toBe(false);
   });
 
   it('une recherche déjà payée (coût baissé) est acquise dès qu’on la choisit', () => {
-    const w = createWorld(REAL, { size });
+    const w = createWorld(TREED, { size });
     w.research.progress = { scierie: [{ item: 'bois', count: 999 }] };
     expect(select(w, 'scierie')).toEqual({ ok: true });
     expect(w.research).toEqual({ done: ['scierie'], active: null, progress: {} });
     // Déjà choisie (sauvegarde) : acquise au premier objet présenté, sans le consommer.
     w.research = { done: [], active: 'scierie', progress: { scierie: [{ item: 'bois', count: 999 }] } };
-    expect(offerToLab(w, REAL, 'bois')).toBe(false);
+    expect(offerToLab(w, TREED, 'bois')).toBe(false);
     expect(w.research.done).toEqual(['scierie']);
   });
 
@@ -140,12 +167,12 @@ describe('sim — arbre des compétences', () => {
     const w = handWorld();
     w.gold = 1_000_000;
     const cmd = { type: 'placeMachine', machine: 'scierie', x: 1, y: 1, dir: 1 } as const;
-    expect(applyCommand(w, cmd, REAL)).toEqual({ ok: false, reason: 'locked' });
+    expect(applyCommand(w, cmd, TREED)).toEqual({ ok: false, reason: 'locked' });
     expect(w.revision).toBe(0);
     select(w, 'scierie');
     deliver(w, 'bois', 20);
-    expect(isMachineLocked(w, REAL, 'four')).toBe(true);
-    expect(applyCommand(w, cmd, REAL)).toEqual({ ok: true });
+    expect(isMachineLocked(w, TREED, 'four')).toBe(true);
+    expect(applyCommand(w, cmd, TREED)).toEqual({ ok: true });
   });
 
   it('forêt → tapis → labo : 20 bois débloquent la scierie, le surplus reste sur le tapis', () => {
@@ -153,11 +180,11 @@ describe('sim — arbre des compétences', () => {
     w.depositResources = ['foret'];
     w.gold = 1_000_000;
     expect(select(w, 'scierie').ok).toBe(true);
-    expect(applyCommand(w, { type: 'placeMachine', machine: 'extracteur', x: 0, y: 1, dir: 1 }, REAL).ok).toBe(true);
-    expect(applyCommand(w, { type: 'placeBelts', cells: lineCells(1, 1, 1, 3) }, REAL).ok).toBe(true);
+    expect(applyCommand(w, { type: 'placeMachine', machine: 'extracteur', x: 0, y: 1, dir: 1 }, TREED).ok).toBe(true);
+    expect(applyCommand(w, { type: 'placeBelts', cells: lineCells(1, 1, 1, 3) }, TREED).ok).toBe(true);
     // dir du labo sans effet : orienté vers son tapis d'arrivée, il est quand même nourri.
-    expect(applyCommand(w, { type: 'placeMachine', machine: 'labo', x: 4, y: 1, dir: 3 }, REAL).ok).toBe(true);
-    for (let i = 0; i < 1200; i += 1) step(w, REAL);
+    expect(applyCommand(w, { type: 'placeMachine', machine: 'labo', x: 4, y: 1, dir: 3 }, TREED).ok).toBe(true);
+    for (let i = 0; i < 1200; i += 1) step(w, TREED);
     expect(w.research).toEqual({ done: ['scierie'], active: null, progress: {} });
     expect(w.belts.flatMap((s) => s.items).length).toBeGreaterThan(0);
     expect(clone(w)).toEqual(w);

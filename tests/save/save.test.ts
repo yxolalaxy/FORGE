@@ -202,11 +202,9 @@ describe('save — recherche linéaire → arbre', () => {
   };
 
   it.each(order.map((id, n) => [n, id] as const))('%i recherches faites : mêmes acquis, « %s » en cours', (n, id) => {
-    const first = d.balance.research[id]![0]!;
-    const w = decodeSave(legacy(n, [{ item: first.item, count: 3 }]))!.world;
-    expect(w.research).toEqual({ done: order.slice(0, n), active: id, progress: { [id]: [{ item: first.item, count: 3 }] } });
-    // L'ordre ancien respecte les prérequis de l'arbre : la livraison reprend.
-    expect(applyCommand(w, { type: 'selectResearch', research: id }, d)).toEqual({ ok: true });
+    // Conversion pure du format : ces recherches ont quitté l'arbre (maisons de l'archipel).
+    const w = decodeSave(legacy(n, [{ item: 'bois', count: 3 }]))!.world;
+    expect(w.research).toEqual({ done: order.slice(0, n), active: id, progress: { [id]: [{ item: 'bois', count: 3 }] } });
     expect(decodeSave(encodeSave(w, CAMERA))!.world.research).toEqual(w.research);
   });
 

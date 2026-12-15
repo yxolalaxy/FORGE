@@ -66,10 +66,11 @@ describe('sim — machines multi-recettes', () => {
   it('recette d’une autre machine ou pas débloquée : refusée', () => {
     const w = world();
     const m = place(w, 'four');
-    w.research.done = ['four'];
-    for (const recipe of ['planches', 'verre']) {
-      expect(applyCommand(w, { type: 'setRecipe', x: m.x, y: m.y, recipe }, DATA)).toEqual({ ok: false, reason: 'locked' });
-    }
+    const f = place(w, 'forge', 8, 1);
+    w.research.done = [];
+    expect(applyCommand(w, { type: 'setRecipe', x: m.x, y: m.y, recipe: 'planches' }, DATA)).toEqual({ ok: false, reason: 'locked' });
+    // Recette avancée : attend sa recherche au labo.
+    expect(applyCommand(w, { type: 'setRecipe', x: f.x, y: f.y, recipe: 'tuyau' }, DATA)).toEqual({ ok: false, reason: 'locked' });
   });
 
   it('plusieurs extrants : ils sortent en alternance', () => {

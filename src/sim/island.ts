@@ -8,7 +8,7 @@
  * - La grille n'est jamais sauvegardée : seuls l'origine et les états le sont
  *   (`WorldState.island`).
  */
-import { clearingCostOf, finiteStockAt, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, DIRECTION_DX, DIRECTION_DY, TILE_BELT, TILE_EMPTY, hasTool, storedCount } from '../core/types';
+import { clearingCostOf, parcelReperes, finiteStockAt, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, DIRECTION_DX, DIRECTION_DY, TILE_BELT, TILE_EMPTY, hasTool, storedCount } from '../core/types';
 import type {
   CommandRejectReason,
   GameData,
@@ -24,6 +24,7 @@ import type {
   DepositParcelData,
   Parcel,
   ParcelObstacle,
+  ParcelRepere,
   ParcelState,
   PassageDef,
   PlacedRepere,
@@ -180,24 +181,15 @@ export function wreckAt(world: Readonly<WorldState>, data: Readonly<GameData>, x
   return found !== null && lx < found.def.taille[0] && ly < found.def.taille[1] ? found : null;
 }
 
-/**
- * Repère de la parcelle `p` une fois défrichée, ou null. Une construction
- * d'ancienne sauvegarde (marquée dans `cleared`) le déplace sur la première
- * place libre.
- */
-function repereOf(world: Readonly<WorldState>, data: Readonly<GameData>, layout: Readonly<IslandLayout>, p: number): PlacedRepere | null {
-  const parcel = layout.parcels[p];
+/** Repère `at` de la parcelle `p` une fois défrichée, ou null. */
+function repereOf(world: Readonly<WorldState>, data: Readonly<GameData>, parcel: Readonly<Parcel>, p: number, at: Readonly<ParcelRepere>): PlacedRepere | null {
   const island = world.island;
-  if (parcel?.repere === undefined || island === undefined || island.parcels[p] !== 'defrichee') return null;
-  const def = data.reperes?.find((r) => r.id === parcel.repere!.id);
+  if (island === undefined || island.parcels[p] !== 'defrichee') return null;
+  const def = data.reperes?.find((r) => r.id === at.id);
   if (def === undefined) return null;
-  const ox = island.x + parcel.x;
-  const oy = island.y + parcel.y;
-  const built = (lx: number, ly: number): boolean => Boolean(world.cleared?.[(oy + ly) * world.grid.width + ox + lx]);
   // Pont réparé : ce n'est plus un bloc, ses cases sont libres.
   if (def.repare !== undefined && world.projets?.[def.action?.projet ?? '']?.termine) return null;
-  const at = parcel.repere;
-  return { def, x: ox + at.x, y: oy + at.y };
+  return { def, x: island.x + parcel.x + at.x, y: island.y + parcel.y + at.y };
 }
 
 /** Repère dont le bloc couvre la case, ou null. */
@@ -206,10 +198,14 @@ export function repereAt(world: Readonly<WorldState>, data: Readonly<GameData>, 
   const layout = island && islandLayout(data);
   if (island === undefined || layout === undefined) return null;
   const p = parcelIndexAt(layout, island, x, y);
-  const found = p >= 0 && layout.parcels[p]!.repere !== undefined ? repereOf(world, data, layout, p) : null;
-  if (found !== null) {
-    const [w, h] = found.def.bloc.taille;
-    if (x >= found.x && y >= found.y && x < found.x + w && y < found.y + h) return found;
+  const parcel = p >= 0 ? layout.parcels[p]! : undefined;
+  if (parcel?.repere !== undefined) {
+    for (const at of parcelReperes(parcel)) {
+      const found = repereOf(world, data, parcel, p, at);
+      if (found === null) continue;
+      const [w, h] = found.def.bloc.taille;
+      if (x >= found.x && y >= found.y && x < found.x + w && y < found.y + h) return found;
+    }
   }
   return passageAt(world, data, x, y);
 }
@@ -520,7 +516,7 @@ export function openBank(world: WorldState, data: Readonly<GameData>, projet: st
   if (island === undefined || layout === undefined) return;
   spotTerritory(world, data, layout);
   for (const p of layout.parcels) {
-    if (data.reperes?.some((r) => r.id === p.repere?.id && r.action?.projet === projet)) spotAround(world, data, layout, p);
+    if (data.reperes?.some((r) => r.action?.projet === projet && parcelReperes(p).some((at) => at.id === r.id))) spotAround(world, data, layout, p);
   }
   for (const placed of placedPassages(data)) {
     if (placed.def.projet !== projet) continue;

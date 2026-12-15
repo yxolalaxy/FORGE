@@ -5,12 +5,13 @@
  *
  * - N'importe que `../core/types` et `./x`.
  */
-import { reachedEra, storedCount } from '../core/types';
+import { hasFunction, reachedEra, storedCount } from '../core/types';
 import type { CommandRejectReason, ConvoyDef, GameData, ProjectDef, WorldState } from '../core/types';
 import { takeStored } from './island';
 
 /** Recherche qui fait venir les convois. */
-export const CONVOY_RESEARCH = 'convois';
+/** Fonction donnée par le mini port (data/reperes.json). */
+export const CONVOY_FUNCTION = 'convois';
 
 const MINUTE_MS = 60_000;
 
@@ -32,7 +33,7 @@ function defFor(world: Readonly<WorldState>, data: Readonly<GameData>): ConvoyDe
 }
 
 export function convoyClock(world: WorldState, data: Readonly<GameData>, now: number): void {
-  if (!Number.isSafeInteger(now) || now < 0 || !world.research.done.includes(CONVOY_RESEARCH)) return;
+  if (!Number.isSafeInteger(now) || now < 0 || !hasFunction(world, data, CONVOY_FUNCTION)) return;
   const state = world.convoi;
   if (state !== undefined && state.retour === undefined) {
     if (now < state.echeance) return;

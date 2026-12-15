@@ -108,7 +108,7 @@
       "gisements": [
         { "ressource": "mine-fer", "poids": 3, "cases": 10 },
         { "ressource": "mine-cuivre", "poids": 2, "cases": 9 },
-        { "ressource": "filon-etain", "poids": 1, "cases": 6, "recherche": "creuset" },
+        { "ressource": "filon-etain", "poids": 1, "cases": 6 },
         { "ressource": "roche", "poids": 1, "cases": 10 }
       ]
     },
@@ -132,11 +132,11 @@
   ],
   "speciales": [
     { "ile": "1", "x": 0, "y": 2, "type": "depart", "donnees": {}, "indice": "L'épave sur la côte" },
-    { "ile": "1", "x": 1, "y": 3, "type": "ruine", "donnees": { "pieces": { "rivet": 25, "engrenage": 8 }, "fragmentPlan": { "recherche": "siderurgie", "reduction": 50 } }, "indice": "Un vieil atelier effondré" },
+    { "ile": "1", "x": 1, "y": 3, "type": "ruine", "donnees": { "pieces": { "rivet": 25, "engrenage": 8 }, "fragmentPlan": { "recherche": "niveau-2", "reduction": 50 } }, "indice": "Un vieil atelier effondré" },
     { "ile": "1", "x": 3, "y": 1, "type": "riviere", "donnees": {}, "indice": "On entend de l'eau couler" },
     { "ile": "1", "x": 1, "y": 0, "type": "epave", "donnees": { "epave": "barque" }, "indice": "" },
     { "ile": "1", "x": 1, "y": 5, "type": "ilot", "donnees": {"nom": "Épave légendaire", "recherche": "navigation", "reveleePar": ["mini-port", "phare"], "pieces": {"rivet": 40, "engrenage": 15}, "trouvaille": "lingot_boeuf"}, "indice": "Une silhouette au large" },
-    { "ile": "2", "x": 3, "y": 3, "type": "gisement", "donnees": { "ressource": "mine-fer", "riche": true, "recherche": "siderurgie", "cote": 4 }, "indice": "Des traces de rouille dans le sol" },
+    { "ile": "2", "x": 3, "y": 3, "type": "gisement", "donnees": { "ressource": "mine-fer", "riche": true, "cote": 4 }, "indice": "Des traces de rouille dans le sol" },
     { "ile": "2", "x": 1, "y": 3, "type": "epave", "donnees": { "epave": "navire-marchand" }, "indice": "" },
     { "ile": "2", "x": 2, "y": 2, "type": "mine", "donnees": {"colline": {"x": 9, "y": 0, "largeur": 3, "hauteur": 20}, "entree": {"x": 12, "y": 9}, "sortie": {"x": 8, "y": 9}, "ressource": "mine-fer", "riche": true, "cote": 4, "x": 14, "y": 8}, "indice": "Des étais en bois au pied de la colline" },
     { "ile": "2", "x": 3, "y": 2, "type": "grotte", "donnees": {"multTrouvailles": 5, "trouvaillesGaranties": 2, "ressource": "roche", "cote": 4}, "indice": "Un courant d'air sort de la roche" },

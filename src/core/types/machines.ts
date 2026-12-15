@@ -105,9 +105,32 @@ export function refundPieces(bal: Readonly<MachineBalance>, level = 1): PieceCos
   return out;
 }
 
+/**
+ * Archipel, étape 2 : vrai si une maison (data/reperes.json, `debloque`) donne
+ * cette machine, recette ou fonction et qu'aucune ne l'a encore donnée (pas
+ * encore visitée). Hors de l'île (monde sans `island`) : jamais.
+ */
+export function houseLocked(
+  world: Readonly<WorldState>,
+  data: Readonly<GameData>,
+  kind: 'machines' | 'recettes' | 'fonctions',
+  id: string,
+): boolean {
+  const list = data.reperes;
+  if (world.island === undefined || list === undefined) return false;
+  let listed = false;
+  for (let i = 0; i < list.length; i += 1) {
+    const r = list[i]!;
+    if (r.debloque === undefined || !r.debloque[kind].includes(id)) continue;
+    if (world.reperes?.[r.id]) return false;
+    listed = true;
+  }
+  return listed;
+}
+
 /** Recettes débloquées d'une machine, dans l'ordre de data/recipes.json. */
 export function unlockedRecipes(world: Readonly<WorldState>, data: Readonly<GameData>, machine: string): RecipeDef[] {
-  return data.recipes.filter((r) => r.machine === machine && (r.research === undefined || world.research.done.includes(r.research)));
+  return data.recipes.filter((r) => r.machine === machine && (r.research === undefined || world.research.done.includes(r.research)) && !houseLocked(world, data, 'recettes', r.id));
 }
 
 export interface MachineState {

@@ -21,8 +21,11 @@ export interface TutorialStep {
 export interface TutorialDef {
   orDepart: number;
   orFin: number;
-  /** Recherches dont les déblocages sont offerts sur l'îlot. */
-  recherchesDepart: string[];
+  /**
+   * Machines et recettes libres sur l'îlot (sans visiter leur maison). Sur
+   * l'archipel, elles s'obtiennent par les maisons de la zone de départ.
+   */
+  libres: { machines: string[]; recettes: string[] };
   cagettesEpave: number;
   carte: { depart: string; silhouettes: string[] };
   radeau: { id: string; titre: string; lots: Array<{ objet: string; qte: number }> };

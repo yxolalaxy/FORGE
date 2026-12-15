@@ -14,7 +14,6 @@ export function readTutorial(raw: unknown, data: Readonly<GameData>): TutorialDe
   const def = raw as TutorialDef;
   const items = new Set(data.items.map((i) => i.id));
   const machines = new Set(data.machines.map((m) => m.id));
-  const research = new Set(data.research.map((r) => r.id));
   if (!isRecord(raw) || !Array.isArray(def.etapes) || def.etapes.length === 0) throw new Error('tutoriel.json : liste d\'étapes attendue');
   const check = (c: TutorialCondition, where: string): void => {
     if (c.type === 'machine' && !machines.has(c.machine)) problems.push(`${where} : machine inconnue « ${c.machine} »`);
@@ -26,7 +25,12 @@ export function readTutorial(raw: unknown, data: Readonly<GameData>): TutorialDe
     if (typeof e.texte !== 'string' || e.texte === '') problems.push(`étape ${i + 1} : texte attendu`);
     check(e.condition, `étape ${i + 1}`);
   });
-  for (const id of def.recherchesDepart ?? []) if (!research.has(id)) problems.push(`recherche inconnue « ${id} »`);
+  const recipes = new Set(data.recipes.map((r) => r.id));
+  if (!isRecord(def.libres) || !Array.isArray(def.libres.machines) || !Array.isArray(def.libres.recettes)) problems.push('libres : { machines, recettes } attendu');
+  else {
+    for (const id of def.libres.machines) if (!machines.has(id)) problems.push(`libres : machine inconnue « ${id} »`);
+    for (const id of def.libres.recettes) if (!recipes.has(id)) problems.push(`libres : recette inconnue « ${id} »`);
+  }
   for (const lot of def.radeau?.lots ?? []) if (!items.has(lot.objet) || !(lot.qte >= 1)) problems.push(`radeau : lot invalide « ${lot.objet} »`);
   if (!items.has('cagette')) problems.push('objet « cagette » absent');
   if (!(def.orDepart >= 0) || !(def.orFin >= 0) || !Array.isArray(def.prologue)) problems.push('nombres ou prologue invalides');
@@ -43,13 +47,13 @@ export function withTutorial(data: Readonly<GameData>, raw: unknown): GameData {
   const free = { objets: {}, pieces: {}, outil: '' };
   const island = data.island && { ...data.island, iles: data.island.iles.map((r) => ({ ...r, coutDefrichage: free })) };
   const { passages: _p, convois: _c, marchand: _m, ...rest } = data;
-  // Machines et recettes de ces recherches : libres sur l'îlot, l'arbre reste vierge.
-  const free_ = new Set(def.recherchesDepart);
-  const research = data.research.map((r) => (free_.has(r.id) ? { ...r, unlocks: [] } : r));
-  const recipes = data.recipes.map((r) => {
-    if (r.research === undefined || !free_.has(r.research)) return r;
-    const { research: _r, ...open } = r;
-    return open;
-  });
-  return { ...rest, research, recipes, ...(island ? { island } : {}), tutoriel: def, projets: [{ id: def.radeau.id, titre: def.radeau.titre, lots: def.radeau.lots, recompense: {} }] };
+  // Machines et recettes libres : retirées des maisons ; les autres restent
+  // verrouillées (aucune maison sur l'îlot).
+  const machines = new Set(def.libres.machines);
+  const recettes = new Set(def.libres.recettes);
+  const reperes = data.reperes?.map((r) => (r.debloque === undefined ? r : {
+    ...r,
+    debloque: { ...r.debloque, machines: r.debloque.machines.filter((id) => !machines.has(id)), recettes: r.debloque.recettes.filter((id) => !recettes.has(id)) },
+  }));
+  return { ...rest, ...(reperes ? { reperes } : {}), ...(island ? { island } : {}), tutoriel: def, projets: [{ id: def.radeau.id, titre: def.radeau.titre, lots: def.radeau.lots, recompense: {} }] };
 }

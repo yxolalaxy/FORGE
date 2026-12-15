@@ -306,7 +306,9 @@ export function buildMapLayout(map: Readonly<MapData>, island: Readonly<IslandDe
     const p = parcels[z];
     if (p === undefined) continue;
     if (typeof o.props.repere === 'string') {
-      p.repere = { id: o.props.repere, x: o.x - p.x, y: o.y - p.y };
+      const at = { id: o.props.repere, x: o.x - p.x, y: o.y - p.y };
+      if (p.repere === undefined) p.repere = at;
+      else (p.autresReperes ??= []).push(at);
       if (p.speciale === null) p.icone = island.icones.pnj ?? p.icone;
       for (let dy = 0; dy < 2; dy += 1) for (let dx = 0; dx < 2; dx += 1) blocked.add((o.y + dy) * largeur + o.x + dx);
     }

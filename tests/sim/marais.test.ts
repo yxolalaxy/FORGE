@@ -31,9 +31,10 @@ describe('épreuve de Bran', () => {
 });
 
 describe('Marais : chaîne de la vapeur', () => {
-  it('la machine à vapeur se fabrique à partir de houille, par des recherches', () => {
+  it('la machine à vapeur se fabrique à partir de houille : coke chez l’ermite, le reste par des recherches', () => {
     const made = new Map(data.recipes.flatMap((r) => r.outputs.map((o) => [o.item, r] as const)));
-    for (const item of ['coke', 'tuyau', 'piston', 'chaudiere', 'moteur-vapeur']) {
+    expect(data.reperes!.find((h) => h.id === 'cabane-ermite')!.debloque!.recettes).toContain(made.get('coke')!.id);
+    for (const item of ['tuyau', 'piston', 'chaudiere', 'moteur-vapeur']) {
       const r = made.get(item)!;
       expect(r.research, item).toBeDefined();
     }

@@ -200,7 +200,7 @@ describe('contenu des zones spéciales', () => {
   const origin = (w: WorldState, z: number) => ({ x: w.island!.x + LAYOUT.parcels[z]!.x, y: w.island!.y + LAYOUT.parcels[z]!.y });
   const inside = (w: WorldState, z: number) => ({ x: w.island!.x + LAYOUT.parcels[z]!.centre!.x, y: w.island!.y + LAYOUT.parcels[z]!.centre!.y });
 
-  it('gisement : visible dès le repérage, extrait seulement après sa recherche', () => {
+  it('gisement riche : visible dès le repérage, sans recherche (la forge du forgeron donne les machines)', () => {
     const w = newGame();
     const index = of('gisement');
     const at = { x: origin(w, index).x + T / 2, y: origin(w, index).y + T / 2 };
@@ -209,9 +209,6 @@ describe('contenu des zones spéciales', () => {
     // Île 2, derrière le pont : repérée de force.
     w.island!.parcels[index] = 'reperee';
     expect(depositAt(w, REAL, at.x, at.y)).toBeGreaterThan(0);
-    expect(extractableResource(w, REAL, def, at.x, at.y, 1)).toBeUndefined();
-    expect(query.marker(index)).toBe('');
-    w.research.done.push('siderurgie');
     expect(extractableResource(w, REAL, def, at.x, at.y, 1)).toBe('mine-fer');
     expect(query.marker(index)).toBe('');
   });
@@ -222,12 +219,12 @@ describe('contenu des zones spéciales', () => {
     const at = inside(w, index);
     expect(run(w, { type: 'searchRuin', ...at })).toBe('empty');
     w.island!.parcels[index] = 'defrichee';
-    const before = costLines(w, REAL, 'siderurgie').map((c) => c.need);
+    const before = costLines(w, REAL, 'niveau-2').map((c) => c.need);
     expect(run(w, { type: 'searchRuin', ...at })).toBe('ok');
     expect(w.pieces).toEqual({ rivet: 25, engrenage: 8 });
-    expect(costLines(w, REAL, 'siderurgie').map((c) => c.need)).toEqual(before.map((n) => Math.ceil(n / 2)));
+    expect(costLines(w, REAL, 'niveau-2').map((c) => c.need)).toEqual(before.map((n) => Math.ceil(n / 2)));
     expect(run(w, { type: 'searchRuin', ...at })).toBe('empty');
-    expect(decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }))?.world.fragments).toEqual({ siderurgie: 50 });
+    expect(decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }))?.world.fragments).toEqual({ 'niveau-2': 50 });
   });
 
   it('rivière : de l’eau d’un bord à l’autre de la zone', () => {

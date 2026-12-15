@@ -5,7 +5,7 @@
  * src/core/types/commands.ts. Une commande refusée n'a aucun effet (validation complète
  * avant toute écriture). `applyCommand` ne touche jamais `tick`.
  */
-import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_OBSTACLE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE, refundPieces, unlockedRecipes } from '../core/types';
+import { BELT_PLAIN, BELT_SPLITTER, BELT_TUNNEL_IN, BELT_TUNNEL_OUT, SPLITTER_ID, TUNNEL_ID, DIRECTION_DX, DIRECTION_DY, NATURE_NONE, NATURE_OBSTACLE, NATURE_WATER, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE, hasFunction, refundPieces, unlockedRecipes } from '../core/types';
 import type {
   Command,
   CommandRejectReason,
@@ -534,6 +534,7 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       return reason === null ? OK : reject(reason);
     }
     case 'placeCables': {
+      if (!hasFunction(world, data, 'cables')) return reject('locked');
       const reason = placeCables(world, data, cmd.cells);
       return reason === null ? OK : reject(reason);
     }
@@ -577,6 +578,8 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
     case 'adminUnlockResearch': {
       if (world.admin === undefined) return reject('adminDisabled');
       completeAllResearch(world, data);
+      // Archipel : les déblocages des maisons aussi (comme si chacune était visitée).
+      for (const r of data.reperes ?? []) if (r.debloque !== undefined) (world.reperes ??= {})[r.id] = 1;
       world.revision += 1;
       return OK;
     }

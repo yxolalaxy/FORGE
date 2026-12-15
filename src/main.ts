@@ -39,7 +39,7 @@ import spriteLooks from '../data/sprites.json';
 import { skinEmojis } from './assets/emojiSkin';
 import { packIcon } from './assets/packImages';
 import { toolIconFiles } from './assets/toolIcons';
-import { BELT_PLAIN, BELT_SPLITTER, TILE_SIZE, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE } from './core/types';
+import { BELT_PLAIN, BELT_SPLITTER, TILE_SIZE, DEFAULT_WORLD_SEED, NEW_GAME_GRID_SIZE, machineCovers, TICK_MS, TILE_BELT, TILE_MACHINE, hasFunction } from './core/types';
 import type { Command, CommandResult, Direction } from './core/types';
 import { worldToScreen } from './input/camera';
 import { initInput, ISO_PROJECTION } from './input/index';
@@ -254,7 +254,7 @@ async function main(): Promise<void> {
       merchantPanel.open();
     },
   };
-  const repereBubble = initRepereBubble(host, repereActions);
+  const repereBubble = initRepereBubble(host, repereActions, data);
   const input = initInput(
     renderer.canvas,
     world,
@@ -306,12 +306,13 @@ async function main(): Promise<void> {
         if (tool.kind === 'none') parcelPanel.open(tile.x, tile.y);
         else parcelPanel.close();
         const repere = parcels?.repereAt(tile.x, tile.y);
-        // Déjà visité : un tap lance son action sans repasser par la bulle.
+        // Déjà visité : un tap lance son action sans repasser par la bulle, sauf
+        // une maison qui débloque (archipel) : sa fiche revient, son bouton ouvre le panneau lié.
         // Un PNJ de quête qui a quelque chose à dire : son dialogue prime (file de la simulation).
         const talks = repere !== undefined && repere !== null && (canTalk(world, data, repere.def.id) || canTell(world, data, repere.def.id));
         if (canOpenCache(world, data, tile.x, tile.y)) feedback.showMessage('Cache ouverte : pièces rares et trouvaille !');
         else if (eventSpotAt(world, data, tile.x, tile.y) !== null) feedback.showMessage('Épave fouillée : butin ramassé !');
-        const action = repere && !talks && world.reperes?.[repere.def.id] ? repereActions[repere.def.action?.type ?? ''] : undefined;
+        const action = repere && !talks && world.reperes?.[repere.def.id] && repere.def.debloque === undefined ? repereActions[repere.def.action?.type ?? ''] : undefined;
         if (repere && !action && !talks) repereBubble.open(repere.def);
         else repereBubble.close();
         action?.(repere!.def);
@@ -358,7 +359,7 @@ async function main(): Promise<void> {
     host,
     world,
     data,
-    (done) => toolbar.setLocked(lockedMachines(data, done)),
+    (done) => toolbar.setLocked(lockedMachines(data, done, world)),
     (cmd) => runner.enqueue(cmd),
   );
   const market = initMarket(host, world, data, (text) => feedback.showMessage(text));
@@ -531,7 +532,7 @@ async function main(): Promise<void> {
 
   // Convois et marchand suivent l'heure réelle : elle entre dans le monde par commande.
   const tickConvoy = (): void => {
-    if (world.research.done.includes('convois')) runner.enqueue({ type: 'convoyClock', now: Date.now() });
+    if (hasFunction(world, data, 'convois')) runner.enqueue({ type: 'convoyClock', now: Date.now() });
     runner.enqueue({ type: 'eventClock', now: Date.now() });
     if (world.reperes?.['camp-nomade']) runner.enqueue({ type: 'merchantClock', now: Date.now() });
   };
@@ -539,11 +540,19 @@ async function main(): Promise<void> {
   setInterval(tickConvoy, 1000);
 
   let last = performance.now();
+  // Maisons visitées (archipel) : leurs machines quittent le verrou de la barre.
+  let visits = -1;
   const frame = (now: number): void => {
     if (!paused()) runner.advance(Math.max(0, now - last));
     last = now;
     renderer.setAlpha(runner.alpha());
     researchPanel.update();
+    let seen = 0;
+    for (const _id in world.reperes) seen += 1;
+    if (seen !== visits) {
+      visits = seen;
+      toolbar.setLocked(lockedMachines(data, world.research.done, world));
+    }
     market.update();
     energy.update();
     pieceCounter.update();

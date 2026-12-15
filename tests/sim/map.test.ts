@@ -129,7 +129,8 @@ describe('carte Tiled de la grande île', () => {
 describe('contenu existant replacé (E4)', () => {
   it('tous les repères du jeu sont sur la carte, hors de l’eau (le pont, sur sa rivière)', () => {
     const placed = map.objets.filter((o) => typeof o.props.repere === 'string');
-    for (const r of data.reperes!) expect(placed.map((o) => o.props.repere)).toContain(r.id);
+    // Carte Tiled figée : les maisons de l'archipel (étape 2) n'y sont pas.
+    for (const r of data.reperes!) if (r.debloque === undefined || r.debloque.machines.length === 0) expect(placed.map((o) => o.props.repere)).toContain(r.id);
     for (const o of placed.filter(inRegions)) {
       const def = data.reperes!.find((r) => r.id === o.props.repere)!;
       const [w, h] = def.bloc.taille;
@@ -213,6 +214,7 @@ describe('partie jouable au départ', () => {
 
   it('bois, pierre, argile et sable : un extracteur posé sur la zone défrichée produit', () => {
     const w = newGame();
+    w.reperes = { 'cabane-naufrage': 1 };
     const island = createIslandQuery(w, data)!;
     const terrain = createTerrain(w, data);
     const placed: Array<{ res: string; id: number }> = [];

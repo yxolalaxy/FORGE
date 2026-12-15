@@ -20,6 +20,7 @@
     "atelier": ["machines/workshop", "machines/workshop"],
     "forge": ["machines/forge", "machines/forge"],
     "tailleur": ["machines/stonecutter", "machines/stonecutter"],
+    "charron": ["machines/workshop", "machines/workshop"],
     "eolienne": ["machines/wind_turbine", "machines/wind_turbine"],
     "trefilerie": ["machines/wire_mill", "machines/wire_mill"],
     "entrepot": ["machines/warehouse", "machines/warehouse"],
@@ -66,7 +67,15 @@
     "mini-port": "landmarks/mini_port",
     "geyser": "landmarks/hot_spring",
     "cabane-ermite": "landmarks/castaway_hut_2",
-    "puits-noye": "landmarks/abandoned_mine"
+    "puits-noye": "landmarks/abandoned_mine",
+    "cabane-bucheron": "landmarks/castaway_hut_1",
+    "cabane-outilleur": "landmarks/castaway_hut_3",
+    "meule-charbonnier": "landmarks/empty_camp",
+    "maison-potiere": "landmarks/house",
+    "charronnerie": "landmarks/carpenter_workshop",
+    "carriere-tailleur": "landmarks/ruin",
+    "four-a-chaux": "landmarks/castaway_hut_2",
+    "fabrique": "landmarks/manor"
   },
   "pnj": {
     "pnj-forge-forgeron": "characters/char_blacksmith",

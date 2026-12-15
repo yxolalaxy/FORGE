@@ -71,16 +71,13 @@ describe('energy — données (F2.2)', () => {
     expect(() => buildGameData(f as unknown as GameDataFiles)).toThrow(msg);
   });
 
-  it('vraies données : générateur et machines électriques débloqués à la suite des recherches existantes', () => {
+  it('vraies données : générateur et machines électriques donnés par leurs maisons (fabrique, mine abandonnée)', () => {
     const d = buildGameData(realFiles());
-    const ids = d.research.map((r) => r.id);
-    expect(ids.slice(0, 5)).toEqual(['scierie', 'four', 'terre-cuite', 'usine', 'commerce']);
-    const w = createWorld(d, { size: { width: 16, height: 16 } });
-    w.research.done = ids.slice(0, 5);
+    const w = createWorld(d, { natural: true, island: true });
     for (const m of ['machine-a-vapeur', 'extracteur-electrique', 'scierie-electrique']) {
       expect(isMachineLocked(w, d, m)).toBe(true);
     }
-    w.research.done = ids;
+    w.reperes = { fabrique: 1, 'mine-abandonnee': 1 };
     for (const m of ['machine-a-vapeur', 'extracteur-electrique', 'scierie-electrique']) {
       expect(isMachineLocked(w, d, m)).toBe(false);
     }

@@ -15,7 +15,7 @@ import type {
   ResearchId,
   WorldState,
 } from '../core/types';
-import { discountedCount, isResearchHidden } from '../core/types';
+import { discountedCount, houseLocked, isResearchHidden } from '../core/types';
 import { addToStacks, stackCount } from './crafters';
 
 export function findResearch(data: Readonly<GameData>, id: ResearchId): ResearchDef | undefined {
@@ -26,8 +26,9 @@ export function findResearch(data: Readonly<GameData>, id: ResearchId): Research
   return undefined;
 }
 
-/** Vrai si `machine` est débloquée par une recherche pas encore acquise. */
+/** Vrai si `machine` attend une recherche pas encore acquise ou la visite de sa maison. */
 export function isMachineLocked(world: Readonly<WorldState>, data: Readonly<GameData>, machine: MachineId): boolean {
+  if (houseLocked(world, data, 'machines', machine)) return true;
   const list = data.research;
   for (let i = 0; i < list.length; i += 1) {
     const r = list[i] as ResearchDef;

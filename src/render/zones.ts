@@ -7,7 +7,7 @@
  * au-dessus. Lit le monde, ne le modifie jamais.
  */
 import { Container, Graphics, Matrix, Sprite, Text, Texture, type Renderer } from 'pixi.js';
-import { TILE_SIZE, type GameData, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
+import { TILE_SIZE, parcelReperes, type GameData, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import type { IslandView } from './island';
@@ -201,7 +201,7 @@ export function createZoneIslandView(
 
   // --- Fumée : signale un repère pas encore visité, même sous le brouillard. ---
   const smokes = (data.reperes ?? []).filter((r) => r.fumee).flatMap((r) => {
-    const z = layout.parcels.findIndex((p) => p.repere?.id === r.id);
+    const z = layout.parcels.findIndex((p) => parcelReperes(p).some((at) => at.id === r.id));
     if (z < 0) return [];
     const column = new Container();
     const [x, y] = centreOf(z);

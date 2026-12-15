@@ -109,12 +109,16 @@ describe('niveaux — débit et énergie', () => {
     expect(w.power.demandKw).toBe(REAL.balance.machines.extracteur!.levels![0]!.powerKw);
   });
 
-  it('partie neuve : niveaux verrouillés par l’arbre', () => {
+  it('partie neuve : niveaux verrouillés par l’arbre ; le niveau 2 se cherche aussitôt (ères faites), le 3 après', () => {
     const w = createWorld(REAL, { size: { width: 16, height: 16 } });
     w.gold = 1_000_000;
     expect(applyCommand(w, { type: 'placeMachine', machine: 'labo', x: 0, y: 0, dir: 1 }, REAL).ok).toBe(true);
+    expect(applyCommand(w, { type: 'upgradeMachine', x: 0, y: 0 }, REAL).ok).toBe(false);
+    expect(applyCommand(w, { type: 'selectResearch', research: 'niveau-3' }, REAL)).toEqual({ ok: false, reason: 'researchLocked' });
+    expect(applyCommand(w, { type: 'selectResearch', research: 'niveau-2' }, REAL)).toEqual({ ok: true });
+    // Prérequis : seulement des recherches du labo (aucune machine à débloquer).
     for (const id of ['niveau-2', 'niveau-3']) {
-      expect(applyCommand(w, { type: 'selectResearch', research: id }, REAL)).toEqual({ ok: false, reason: 'researchLocked' });
+      for (const need of REAL.research.find((r) => r.id === id)!.requires) expect(REAL.research.find((r) => r.id === need)!.unlocks).toEqual([]);
     }
   });
 });

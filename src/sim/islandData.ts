@@ -1,5 +1,5 @@
 /** Validation de data/pieces.json et data/ile.json, appelée par buildGameData. */
-import { RARETES, SPECIAL_PARCEL_TYPES } from '../core/types';
+import { RARETES, REPERE_FONCTIONS, SPECIAL_PARCEL_TYPES } from '../core/types';
 import type { BridgeDef, ClearingCost, EmplacementDef, IleDef, IslandDef, ObstacleDef, PieceDef, SpecialParcelDef, SpecialParcelType, WreckDef, RepereDef, ResearchDef, TrouvailleBalance, TrouvailleDef, ProjectDef, ShowcaseBonus, ConvoyDef, MapData, MerchantDef, MerchantOffer, PassageDef } from '../core/types';
 
 interface Sink {
@@ -128,13 +128,23 @@ export function validateWrecks(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
   });
 }
 
-export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island: IslandDef | undefined, research: readonly ResearchDef[]): RepereDef[] | undefined {
+export function validateReperes(
+  p: Sink,
+  raw: unknown,
+  refs: IslandRefs,
+  island: IslandDef | undefined,
+  research: readonly ResearchDef[],
+  unlockable: { machines: ReadonlySet<string>; recipes: ReadonlySet<string> } = { machines: new Set(), recipes: new Set() },
+): RepereDef[] | undefined {
   if (raw === undefined) return undefined;
   const file = 'reperes.json';
   if (!Array.isArray(raw)) p.add(`${file} : liste de repères attendue`);
   const side = island?.tailleParcelle ?? 0;
   const ids = new Set<string>();
-  const places = new Set<string>();
+  /** Machine ou recette → maison qui la donne (une seule). */
+  const givenBy = new Map<string, string>();
+  const revealable = new Set(research.filter((r) => r.requiertRepere).map((r) => r.id));
+  const fonctions = new Set<string>(REPERE_FONCTIONS);
   const out = list(raw).map((entry, i) => {
     const e = rec(entry);
     const where = `${file} : [${i}]`;
@@ -165,8 +175,8 @@ export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island:
       def.ile = text(e.ile);
       const em = island?.emplacements.find((m) => m.id === def.ile);
       const [x, y] = def.parcelle;
-      if (em === undefined || !(x >= 0 && y >= 0 && x < em.zones && y < em.zones) || places.has(`${def.ile}:${x},${y}`)) p.add(`${where} : île inconnue, zone hors de l’île ou déjà prise`);
-      places.add(`${def.ile}:${x},${y}`);
+      // Plusieurs maisons par zone (5 dans celle du départ) : le générateur les écarte.
+      if (em === undefined || !(x >= 0 && y >= 0 && x < em.zones && y < em.zones)) p.add(`${where} : île inconnue ou zone hors de l’île`);
     }
     const [w, h] = def.bloc.taille;
     if (!(w >= 1 && h >= 1 && w <= side && h <= side)) p.add(`${where} : bloc.taille invalide`);
@@ -177,9 +187,18 @@ export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island:
       def.pnj = { nom: text(n.nom), sprite: text(n.sprite), icone: text(n.icone) };
     }
     if (e.debloque !== undefined) {
-      const id = text(rec(e.debloque).recherche);
-      if (!refs.research.has(id)) p.add(`${where} : debloque : recherche inconnue « ${id} »`);
-      def.debloque = { recherche: id };
+      const d = rec(e.debloque);
+      if (d.recherche !== undefined) p.add(`${where} : debloque.recherche remplacé par { machines, recettes, fonctions }`);
+      def.debloque = { machines: list(d.machines).map(text), recettes: list(d.recettes).map(text), fonctions: list(d.fonctions).map(text) };
+      for (const [kind, ids_, known] of [['machine', def.debloque.machines, unlockable.machines], ['recette', def.debloque.recettes, unlockable.recipes]] as const) {
+        for (const id of ids_) {
+          if (!known.has(id)) p.add(`${where} : debloque : ${kind} inconnue « ${id} »`);
+          const other = givenBy.get(`${kind}:${id}`);
+          if (other !== undefined) p.add(`${where} : debloque : ${kind} « ${id} » déjà donnée par « ${other} »`);
+          givenBy.set(`${kind}:${id}`, def.id);
+        }
+      }
+      for (const f of def.debloque.fonctions) if (!fonctions.has(f) && !revealable.has(f)) p.add(`${where} : debloque : fonction inconnue « ${f} »`);
     }
     if (e.action !== undefined) {
       const a = rec(e.action);
@@ -204,7 +223,7 @@ export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island:
     return def;
   });
   for (const r of research) {
-    if (r.requiertRepere && !out.some((d) => d.debloque?.recherche === r.id)) p.add(`${file} : aucun repère pour « ${r.id} » (requiertRepere)`);
+    if (r.requiertRepere && !out.some((d) => d.debloque?.fonctions.includes(r.id))) p.add(`${file} : aucun repère pour « ${r.id} » (requiertRepere)`);
   }
   return out;
 }

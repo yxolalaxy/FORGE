@@ -1,8 +1,8 @@
 {
-  "_lisez_moi": "recherchesDepart : leurs machines et recettes sont libres sur l'îlot (la recherche reste à faire dans l'arbre) et acquises en quittant l'îlot. Îlot du naufrage (E6). Une étape à la fois ; condition évaluée par src/sim/steps.ts. L'or et les recherches sont gardés à la traversée. Source : ilot-tutoriel.json + histoire.json (prologue, journal 1).",
+  "_lisez_moi": "libres : machines et recettes utilisables sur l'îlot sans maison ; sur l'archipel, les maisons du départ les donnent. Îlot du naufrage (E6). Une étape à la fois ; condition évaluée par src/sim/steps.ts. L'or et les recherches sont gardés à la traversée. Source : ilot-tutoriel.json + histoire.json (prologue, journal 1).",
   "orDepart": 400,
   "orFin": 1000,
-  "recherchesDepart": ["scierie", "stockage"],
+  "libres": {"machines": ["extracteur", "scierie", "comptoir", "labo", "entrepot"], "recettes": ["planches", "chevilles"]},
   "cagettesEpave": 4,
   "carte": {
     "depart": "Plage du naufrage",
@@ -31,7 +31,7 @@
     { "texte": "Des planches ! Attends d'en avoir 10.", "condition": { "type": "made", "item": "planche", "count": 10 } },
     { "texte": "Une scierie réglée sur Chevilles les tire des planches. Branche-la.", "cible": "scierie", "condition": { "type": "made", "item": "cheville", "count": 1 } },
     { "texte": "Il te faut de l'or. Pose un comptoir de vente et vends des planches.", "cible": "comptoir", "condition": { "type": "earned" } },
-    { "texte": "Construis un labo et lance ta première recherche.", "cible": "labo", "condition": { "type": "research" } },
+    { "texte": "Construis un labo : plus tard, il améliorera tes machines.", "cible": "labo", "condition": { "type": "machine", "machine": "labo" } },
     { "texte": "Quelque chose brille sous les arbres. Défriche cette parcelle.", "cible": "parcelle", "condition": { "type": "parcel" }, "evenement": "epave" },
     { "texte": "Pose un stockage, remplis-le, puis livre le radeau : 20 planches, 30 chevilles, 4 cagettes.", "cible": "entrepot", "condition": { "type": "project", "id": "radeau" } },
     { "texte": "Cap sur la tour.", "condition": { "type": "fin" }, "evenement": "traversee" }

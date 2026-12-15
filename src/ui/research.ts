@@ -4,6 +4,7 @@
  * `world.research` sans jamais l'écrire.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
+import { houseLocked } from '../core/types';
 import type { Command, GameData, MachineId, ResearchId, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_FEEDBACK, Z_TOOLBAR } from './layout';
 import { costLines, initResearchTree } from './researchTree';
@@ -14,9 +15,15 @@ export interface ResearchPanelHandle {
   destroy(): void;
 }
 
-/** Machines encore verrouillées avec les recherches `done` acquises. */
-export function lockedMachines(data: Readonly<GameData>, done: readonly ResearchId[]): MachineId[] {
-  return data.research.filter((r) => !done.includes(r.id)).flatMap((r) => r.unlocks);
+/**
+ * Machines encore verrouillées avec les recherches `done` acquises ; avec
+ * `world`, aussi celles des maisons pas encore visitées (archipel).
+ */
+export function lockedMachines(data: Readonly<GameData>, done: readonly ResearchId[], world?: Readonly<WorldState>): MachineId[] {
+  const locked = data.research.filter((r) => !done.includes(r.id)).flatMap((r) => r.unlocks);
+  if (world === undefined) return locked;
+  const houses = (data.reperes ?? []).flatMap((r) => r.debloque?.machines ?? []).filter((id) => houseLocked(world, data, 'machines', id));
+  return [...new Set([...locked, ...houses])];
 }
 
 /** Texte du bandeau ; '' s'il n'y a aucune recherche dans les données. */

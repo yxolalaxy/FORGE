@@ -1,6 +1,6 @@
 /** Repères (ile.md, étape 10) et outils du mode admin. */
 import { describe, expect, it } from 'vitest';
-import { NATURE_OBSTACLE, NEW_GAME_GRID_SIZE, isResearchHidden } from '../../src/core/types';
+import { NATURE_OBSTACLE, NEW_GAME_GRID_SIZE, isResearchHidden, parcelReperes } from '../../src/core/types';
 import type { GameData } from '../../src/core/types';
 import { applyCommand, buildGameData, createIslandQuery, createTerrain, createWorld, missingTools } from '../../src/sim/index';
 import { decodeSave, encodeSave } from '../../src/save/index';
@@ -10,10 +10,11 @@ const REAL: GameData = buildGameData(realFiles(true));
 const fresh = (admin = false) => createWorld(REAL, { seed: 7, size: NEW_GAME_GRID_SIZE, natural: true, island: true, admin, gold: 0 });
 const parcelOf = (w: ReturnType<typeof fresh>, id: string) => {
   const island = createIslandQuery(w, REAL)!;
-  const index = island.layout.parcels.findIndex((p) => p.repere?.id === id);
+  const index = island.layout.parcels.findIndex((p) => parcelReperes(p).some((r) => r.id === id));
   const p = island.layout.parcels[index]!;
+  const at = parcelReperes(p).find((r) => r.id === id)!;
   // Autour du coin du bloc : 6 × 6 cases.
-  const corner = { x: island.originX + p.x + p.repere!.x - 2, y: island.originY + p.y + p.repere!.y - 2 };
+  const corner = { x: island.originX + p.x + at.x - 2, y: island.originY + p.y + at.y - 2 };
   const cells = Array.from({ length: 36 }, (_, i) => ({ x: corner.x + (i % 6), y: corner.y + Math.floor(i / 6) }));
   return { island, index, block: () => cells.filter((c) => island.repereAt(c.x, c.y)) };
 };
@@ -21,9 +22,12 @@ const parcelOf = (w: ReturnType<typeof fresh>, id: string) => {
 describe('repères', () => {
   it('place les repères des îles, sur la terre', () => {
     const { island } = parcelOf(fresh(), 'grange');
-    const placed = island.layout.parcels.filter((p) => p.repere);
+    const placed = island.layout.parcels.flatMap((p) => parcelReperes(p).map(() => p));
     expect(placed).toHaveLength(REAL.reperes!.filter((r) => r.ile !== undefined).length);
     expect(placed.some((p) => p.mer)).toBe(false);
+    // Zone de départ : les 5 maisons obligatoires.
+    const start = island.layout.parcels[island.layout.depart]!;
+    expect(parcelReperes(start).map((r) => r.id).sort()).toEqual(['cabane-bucheron', 'cabane-naufrage', 'cabane-outilleur', 'echoppe', 'grange']);
   });
 
   it('le forgeron caché apparaît au défrichage ; la visite révèle le niveau 3', () => {

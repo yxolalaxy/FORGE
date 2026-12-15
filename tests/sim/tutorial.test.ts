@@ -56,7 +56,7 @@ describe('îlot du naufrage', () => {
     w.stats = { made: { planche: 10, cheville: 1 }, used: {}, earned: 5 };
     for (let i = 0; i < 5; i += 1) tick(w);
     expect(at()).toBe(5);
-    w.research.done.push('four');
+    w.machines.push({ id: w.nextEntityId++, machine: 'labo', x: 0, y: 0, dir: 0, progress: 0, buffer: [], input: [], recetteId: null });
     tick(w);
     expect(at()).toBe(6);
     const layout = islandLayout(data)!;

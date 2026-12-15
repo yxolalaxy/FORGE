@@ -37,7 +37,7 @@ const blank = (id: string): MachineState => ({ id: 1, machine: id, x: 0, y: 0, d
 
 describe('sources d’énergie', () => {
   it('cinq sources, chacune à débloquer, plus puissante = plus chère, couleurs distinctes', () => {
-    const w = createWorld(REAL, { size: { width: 8, height: 8 } });
+    const w = createWorld(REAL, { natural: true, island: true });
     let cost = 0;
     let out = 0;
     for (const id of SOURCES) {

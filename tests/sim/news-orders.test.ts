@@ -10,9 +10,11 @@ const REAL: GameData = buildGameData(realFiles());
 const size = { width: 20, height: 20 };
 const news = REAL.balance.news!;
 
+/** `research` étapes d'avancement : recherches, puis maisons visitées. */
 function trading(research = 0): WorldState {
   const w = createWorld(REAL, { size, admin: true });
   w.research.done = REAL.research.slice(0, research).map((r) => r.id);
+  for (const r of REAL.reperes!.filter((h) => h.debloque).slice(0, Math.max(0, research - REAL.research.length))) (w.reperes ??= {})[r.id] = 1;
   w.market.quotes.planche = { trend: 1000, saturation: 0, price: 10, history: [10] };
   return w;
 }
@@ -36,7 +38,7 @@ describe('sim — nouvelles du marché', () => {
   });
 
   it('pèse plus lourd quand le joueur avance, et survit à la sauvegarde', () => {
-    const w = trading(REAL.research.length);
+    const w = trading(REAL.research.length + REAL.reperes!.length);
     run(w, news.firstDelayS * 20 + 1);
     expect(w.news!.current!.bonusPct).toBe(news.tiers.at(-1)!.bonusPct);
     const saved = decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }));

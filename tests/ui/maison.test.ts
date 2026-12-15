@@ -53,7 +53,10 @@ describe('la maison', () => {
   it('change d’aspect avec l’ère atteinte', () => {
     const world = fresh();
     expect(reachedEra(world, REAL)).toBe(0);
-    world.research.done = REAL.research.map((r) => r.id);
+    // Maisons visitées : l'ère de leurs machines (fer : la forge du forgeron).
+    world.reperes = { 'forge-forgeron': 1 };
+    expect(reachedEra(world, REAL)).toBe(1);
+    world.reperes = { 'cabane-ermite': 1 };
     expect(reachedEra(world, REAL)).toBe(2);
   });
 });

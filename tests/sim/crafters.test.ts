@@ -72,7 +72,7 @@ const count = (buf: MachineState['buffer'], item: string): number => buf.find((s
 describe('data — recettes (F1.3)', () => {
   it('les vrais fichiers : scierie, four, établi et usine, ère 1 (+ scierie électrique F2.2) et âge du fer', () => {
     const d = buildGameData(REAL_FILES());
-    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four', 'etabli', 'usine', 'scierie-electrique', 'haut-fourneau', 'atelier', 'forge', 'tailleur', 'broyeur', 'potier', 'malaxeur', 'cuve', 'bas-fourneau', 'trefilerie', 'creuset', 'four-a-coke']);
+    expect(d.machines.filter((m) => m.kind === 'crafter').map((m) => m.id)).toEqual(['scierie', 'four', 'etabli', 'usine', 'scierie-electrique', 'haut-fourneau', 'atelier', 'forge', 'tailleur', 'broyeur', 'potier', 'malaxeur', 'cuve', 'bas-fourneau', 'trefilerie', 'creuset', 'charron', 'four-a-coke']);
     expect(new Set(d.recipes.map((r) => r.id)).size).toBe(d.recipes.length);
     for (const r of d.recipes) for (const s of [...r.inputs, ...r.outputs]) {
       expect(d.items.some((i) => i.id === s.item && i.color !== undefined && i.emoji !== undefined)).toBe(true);

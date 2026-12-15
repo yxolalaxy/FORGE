@@ -18,7 +18,7 @@ const RETRY_TICKS = 5 * TICK_RATE;
 
 function draw(world: Readonly<WorldState>, data: Readonly<GameData>, state: NewsState): MarketNews | null {
   const bal = data.balance.news;
-  const tier = bal && tierFor(world, bal.tiers);
+  const tier = bal && tierFor(world, data, bal.tiers);
   if (!bal || !tier) return null;
   const known = bal.events
     .map((e) => ({ title: e.title, items: e.items.filter((i: ItemId) => world.market.quotes[i] !== undefined) }))

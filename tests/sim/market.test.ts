@@ -225,12 +225,12 @@ describe('market — comptoir de vente (F2.1)', () => {
     expect(clone(w)).toEqual(w);
   });
 
-  it('vraies données : le comptoir est libre dès le début, « commerce » reste dans l’arbre', () => {
+  it('vraies données : sur l’archipel, l’échoppe donne le comptoir à la première visite ; hors de l’île il est libre', () => {
     const d = buildGameData(realFiles());
-    const ids = d.research.map((r) => r.id);
-    expect(ids.slice(0, 4)).toEqual(['scierie', 'four', 'terre-cuite', 'usine']);
-    const w = createWorld(d, { size: { width: 16, height: 16 } });
-    expect(ids).toContain('commerce');
+    expect(isMachineLocked(createWorld(d, { size: { width: 16, height: 16 } }), d, 'comptoir')).toBe(false);
+    const w = createWorld(d, { natural: true, island: true });
+    expect(isMachineLocked(w, d, 'comptoir')).toBe(true);
+    w.reperes = { echoppe: 1 };
     expect(isMachineLocked(w, d, 'comptoir')).toBe(false);
   });
 });

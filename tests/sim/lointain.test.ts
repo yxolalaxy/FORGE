@@ -6,7 +6,7 @@ import { islandLayout } from '../../src/sim/island';
 import { createTerrain } from '../../src/sim/terrain';
 import { createWorld, step } from '../../src/sim/world';
 import { decodeSave, encodeSave } from '../../src/save/codec';
-import { NATURE_OBSTACLE, TILE_BELT } from '../../src/core/types';
+import { NATURE_OBSTACLE, TILE_BELT, parcelReperes } from '../../src/core/types';
 import type { WorldState } from '../../src/core/types';
 import { realFiles } from '../fixtures/realData';
 
@@ -15,7 +15,7 @@ const layout = islandLayout(data)!;
 const make = (admin = true): WorldState => createWorld(data, { seed: 3, size: { width: 256, height: 256 }, natural: true, island: true, admin });
 /** Zone spéciale de ce type, zone d'un repère. */
 const special = (type: string): number => layout.parcels.findIndex((p) => p.speciale === type);
-const ofRepere = (id: string): number => layout.parcels.findIndex((p) => p.repere?.id === id);
+const ofRepere = (id: string): number => layout.parcels.findIndex((p) => parcelReperes(p).some((r) => r.id === id));
 /** Case relative au coin d'une zone spéciale ; case sûre d'une zone. */
 const cell = (w: WorldState, z: number, lx = 0, ly = 0) => ({ x: w.island!.x + layout.parcels[z]!.x + lx, y: w.island!.y + layout.parcels[z]!.y + ly });
 const inside = (w: WorldState, z: number) => ({ x: w.island!.x + layout.parcels[z]!.centre!.x, y: w.island!.y + layout.parcels[z]!.centre!.y });
@@ -25,7 +25,7 @@ const home = (w: WorldState) => ({ x: w.island!.x + data.map!.depart.x + 1, y: w
 
 /** Un entrepôt plein de `count` `item`, sur la parcelle de départ. */
 function stock(w: WorldState, items: Array<[string, number]>): void {
-  w.research.done.push('stockage');
+  (w.reperes ??= {}).grange = 1;
   w.gold = 1_000_000;
   const at = home(w);
   for (let k = 0; k < 9; k += 1) w.cleared = { ...w.cleared, [(at.y + Math.floor(k / 3)) * w.grid.width + at.x + (k % 3)]: 1 };
@@ -36,7 +36,7 @@ function stock(w: WorldState, items: Array<[string, number]>): void {
 describe('convois', () => {
   const start = (): WorldState => {
     const w = make(false);
-    w.research.done.push('convois');
+    (w.reperes ??= {})['mini-port'] = 1;
     applyCommand(w, { type: 'convoyClock', now: 0 }, data);
     return w;
   };
@@ -92,7 +92,7 @@ describe('îlot, phare, cartographe', () => {
     w.island!.parcels[z] = 'defrichee';
     const lighthouse = data.reperes!.find((r) => r.id === 'phare')!;
     const coast = layout.parcels.findIndex((p, i) => p.ile === '1' && p.cotiere && !p.rivage && state(w, i) === 'cachee');
-    const inland = layout.parcels.findIndex((p) => p.ile === '1' && p.repere?.id === 'crieur');
+    const inland = ofRepere('charronnerie');
     const far = layout.parcels.findIndex((p) => p.ile === '2' && p.cotiere);
     expect(state(w, coast)).toBe('cachee');
     const p = layout.parcels[z]!.repere!;
@@ -106,7 +106,7 @@ describe('îlot, phare, cartographe', () => {
 
   it('la cartographie étend le repérage à 2 zones', () => {
     const w = make(false);
-    const z = ofRepere('crieur');
+    const z = ofRepere('charronnerie');
     expect(state(w, z)).toBe('cachee');
     w.research.done.push('cartographie');
     step(w, data);
@@ -136,7 +136,7 @@ describe('mine et grotte', () => {
     const w = make();
     const z = special('grotte');
     w.island!.parcels[z] = 'reperee';
-    w.research.done.push('stockage');
+    (w.reperes ??= {}).grange = 1;
     w.admin!.tools = true;
     const cost = data.island!.iles.find((r) => r.emplacement === '2')!.coutDefrichage;
     w.pieces = { ...cost.pieces };
@@ -188,7 +188,7 @@ describe('marchand, tourbe, source chaude', () => {
 
   it('un rabais sert une fois et revient à l’annulation', () => {
     const w = make(false);
-    w.research.done.push('stockage');
+    (w.reperes ??= {}).grange = 1;
     w.gold = 100_000;
     w.rabais = { entrepot: 50 };
     const at = home(w);
@@ -206,6 +206,7 @@ describe('marchand, tourbe, source chaude', () => {
     const z = special('tourbiere');
     w.island!.parcels[z] = 'defrichee';
     w.research.done.push('tourbe');
+    w.reperes = { 'cabane-naufrage': 1 };
     w.gold = 100_000;
     const at = cell(w, z, 9, 9);
     const i = at.y * w.grid.width + at.x;
@@ -222,7 +223,7 @@ describe('marchand, tourbe, source chaude', () => {
     const w = make(false);
     const z = special('geyser');
     w.island!.parcels[z] = 'defrichee';
-    w.research.done.push('geothermie');
+    w.reperes = { 'source-chaude': 1 };
     w.gold = 100_000;
     const off = cell(w, z, 15, 15);
     w.cleared = { ...w.cleared, [off.y * w.grid.width + off.x]: 1 };

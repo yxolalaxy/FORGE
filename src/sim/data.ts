@@ -924,7 +924,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   const islandRefs = { eras: eraIds, items: itemIds, resources: new Set(resourceIds), research: new Set(research.map((r) => r.id)) };
   const wrecks = validateWrecks(p, files.epaves, islandRefs, pieces ?? []);
   const island = validateIsland(p, files.island, islandRefs, pieces ?? [], wrecks ?? [], files.islandBalance);
-  const reperes = validateReperes(p, files.reperes, islandRefs, island, research);
+  const reperes = validateReperes(p, files.reperes, islandRefs, island, research, { machines: new Set([...machines.map((m) => m.id), SPLITTER_ID, TUNNEL_ID]), recipes: new Set(recipes.map((r) => r.id)) });
   let map: GameData['map'];
   if (files.map !== undefined || (files.carte !== undefined && island !== undefined)) {
     try {

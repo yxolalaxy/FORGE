@@ -10,7 +10,7 @@
  * - Déterministe : tirages à partir de la graine du monde, aucune horloge.
  * - N'importe que `../core/types` et `./x`.
  */
-import { NATURE_NONE } from '../core/types';
+import { NATURE_NONE, parcelReperes } from '../core/types';
 import type { CommandRejectReason, GameData, TresorRegionDef, TresorsState, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { drawTrouvaille, grantTrouvaille } from './trouvailles';
@@ -72,9 +72,11 @@ export function repereCell(world: Readonly<WorldState>, data: Readonly<GameData>
   const layout = islandLayout(data);
   const island = world.island;
   if (layout === undefined || island === undefined) return null;
-  const parcel = layout.parcels.find((q) => q.repere?.id === id);
-  if (parcel?.repere === undefined) return null;
-  return { x: island.x + parcel.x + parcel.repere.x, y: island.y + parcel.y + parcel.repere.y };
+  for (const parcel of layout.parcels) {
+    const at = parcelReperes(parcel).find((r) => r.id === id);
+    if (at !== undefined) return { x: island.x + parcel.x + at.x, y: island.y + parcel.y + at.y };
+  }
+  return null;
 }
 
 /** Rumeur suivante : repère pas encore découvert, présent sur la carte. */
