@@ -40,6 +40,8 @@ describe('sim — âge du fer', () => {
     delete old.balance.worldgen.ores;
     // Une partie d'avant les minerais n'avait pas non plus de tourbe.
     old.island!.speciales = old.island!.speciales.filter((s) => s.type !== 'tourbiere');
+    // … ni l'archipel et ses gisements.
+    delete old.map;
     const before = createWorld(old, { natural: true, size, seed: 7 });
     const after = createWorld(DATA, { natural: true, size, seed: 7 });
     const found = new Set<number>();

@@ -16,7 +16,7 @@ describe('trouvailles', () => {
     const p = island.layout.parcels[index]!;
     expect(island.findAt(index)).toBe(true);
     world.island!.parcels[index] = 'defrichee';
-    const at = { x: island.originX + p.x * 12, y: island.originY + p.y * 12 };
+    const at = { x: island.originX + p.centre!.x, y: island.originY + p.centre!.y };
     expect(applyCommand(world, { type: 'searchRuin', ...at }, REAL)).toEqual({ ok: true });
     const [id, page] = Object.keys(world.trouvailles!);
     expect(page).toBe('page-1');
@@ -43,14 +43,16 @@ describe('trouvailles', () => {
     expect(Object.keys(world.trouvailles!).sort()).toEqual(wrecked.map((t) => t.id).sort());
   });
 
-  it('ne donne les pages du journal que dans l’ordre, à partir de leur anneau', () => {
+  it('ne donne les pages du journal que dans l’ordre, sur une île de leur ère ou plus avancée', () => {
     const world = createWorld(REAL, { seed: 7, size: NEW_GAME_GRID_SIZE, natural: true, island: true, gold: 0 });
-    expect(nextPage(world, REAL, 'epave', 7)).toBe('page-1');
+    expect(nextPage(world, REAL, 'epave', 'artisanat')).toBe('page-1');
+    expect(nextPage(world, REAL, 'epave', 'fer')).toBe('page-1');
     grantTrouvaille(world, 'page-1', 0);
-    expect(nextPage(world, REAL, 'ruine', 7)).toBe('page-2');
+    expect(nextPage(world, REAL, 'ruine', 'artisanat')).toBe('page-2');
     grantTrouvaille(world, 'page-2', 0);
-    expect(nextPage(world, REAL, 'ruine', 7)).toBeNull();
-    expect(nextPage(world, REAL, 'ruine', 6)).toBe('page-3');
-    expect(nextPage(world, REAL, 'obstacle', 6)).toBeNull();
+    expect(nextPage(world, REAL, 'ruine', 'artisanat')).toBeNull();
+    expect(nextPage(world, REAL, 'ruine', 'fer')).toBe('page-3');
+    expect(nextPage(world, REAL, 'obstacle', 'fer')).toBeNull();
+    expect(nextPage(world, REAL, 'ruine', null)).toBeNull();
   });
 });

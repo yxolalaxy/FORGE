@@ -8,6 +8,7 @@
  */
 import { Container, Graphics, Matrix, Sprite, Text, Texture, type Renderer } from 'pixi.js';
 import { TILE_SIZE, type GameData, type IslandQuery, type ParcelState, type WorldState } from '../core/types';
+import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import type { IslandView } from './island';
 import type { SpriteSet } from './sprites';
@@ -69,6 +70,33 @@ export function createZoneIslandView(
   const [tx, ty] = screen(ox, oy);
   veil.setFromMatrix(new Matrix(T / 2, T / 4, -T / 2, T / 4, tx, ty));
   fog.addChild(veil);
+
+  // --- Teinte de chaque île (data/ile.json), fixe : un pixel par case. ---
+  const tintCanvas = document.createElement('canvas');
+  tintCanvas.width = W;
+  tintCanvas.height = H;
+  const tintCtx = tintCanvas.getContext('2d')!;
+  const tintImage = tintCtx.createImageData(W, H);
+  const looks = layout.parcels.map((p) => data.island?.iles.find((i) => i.emplacement === p.ile)?.teinte);
+  let tinted = false;
+  for (let i = 0; i < W * H; i += 1) {
+    const look = of[i]! < 0 ? undefined : looks[of[i]!];
+    if (look === undefined) continue;
+    const c = parseColor(look.couleur, 0);
+    const o = i * 4;
+    tintImage.data[o] = (c >> 16) & 0xff;
+    tintImage.data[o + 1] = (c >> 8) & 0xff;
+    tintImage.data[o + 2] = c & 0xff;
+    tintImage.data[o + 3] = Math.round(look.alpha * 255);
+    tinted = true;
+  }
+  tintCtx.putImageData(tintImage, 0, 0);
+  const tintTexture = Texture.from(tintCanvas);
+  if (tinted) {
+    const tint = new Sprite(tintTexture);
+    tint.setFromMatrix(new Matrix(T, T / 2, -T, T / 2, tx, ty));
+    sea.addChild(tint);
+  }
 
   const states: ParcelState[] = layout.parcels.map((_, z) => island.stateOf(z));
   const zoneAlpha = new Float32Array(count);
@@ -247,6 +275,7 @@ export function createZoneIslandView(
       sea.destroy({ children: true });
       fog.destroy({ children: true });
       texture.destroy(true);
+      tintTexture.destroy(true);
       for (const tex of icons.values()) tex.destroy(true);
       icons.clear();
     },

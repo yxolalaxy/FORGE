@@ -52,21 +52,22 @@ export function drawTrouvaille(
 }
 
 /**
- * Page du journal que la source donne dans cet anneau, ou null : seulement la
- * première qui manque (dans l'ordre des données), dans son anneau ou plus près
- * du centre.
+ * Page du journal que la source donne dans une zone de l'ère `ere`, ou null :
+ * seulement la première qui manque (dans l'ordre des données), sur une île de
+ * son ère ou d'une ère plus avancée.
  */
-export function nextPage(world: Readonly<WorldState>, data: Readonly<GameData>, source: string, anneau: number): string | null {
+export function nextPage(world: Readonly<WorldState>, data: Readonly<GameData>, source: string, ere: EraId | null): string | null {
   const page = data.trouvailles?.find((t) => t.type === 'page' && !owns(world, t.id));
-  if (page === undefined || !page.sources.includes(source) || page.anneau === undefined) return null;
-  return anneau <= page.anneau ? page.id : null;
+  if (page === undefined || !page.sources.includes(source) || ere === null) return null;
+  const at = data.eras.findIndex((e) => e.id === ere);
+  return at >= 0 && at >= data.eras.findIndex((e) => e.id === page.ere) ? page.id : null;
 }
 
 /** Vrai si fouiller la source donnerait un objet ou une page. */
 export function canFind(
-  world: Readonly<WorldState>, data: Readonly<GameData>, source: string, anneau: number, upTo: EraId | null = null,
+  world: Readonly<WorldState>, data: Readonly<GameData>, source: string, ere: EraId | null, upTo: EraId | null = null,
 ): boolean {
-  return candidates(world, data, source, upTo).length > 0 || nextPage(world, data, source, anneau) !== null;
+  return candidates(world, data, source, upTo).length > 0 || nextPage(world, data, source, ere) !== null;
 }
 
 /** Fin d'un cycle d'extraction de `item` : trouvaille très rare. */

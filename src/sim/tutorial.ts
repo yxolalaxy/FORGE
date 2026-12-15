@@ -41,7 +41,7 @@ export function readTutorial(raw: unknown, data: Readonly<GameData>): TutorialDe
 export function withTutorial(data: Readonly<GameData>, raw: unknown): GameData {
   const def = readTutorial(raw, data);
   const free = { objets: {}, pieces: {}, outil: '' };
-  const island = data.island && { ...data.island, anneaux: data.island.anneaux.map((r) => ({ ...r, coutDefrichage: free })) };
+  const island = data.island && { ...data.island, iles: data.island.iles.map((r) => ({ ...r, coutDefrichage: free })) };
   const { passages: _p, convois: _c, marchand: _m, ...rest } = data;
   // Machines et recettes de ces recherches : libres sur l'îlot, l'arbre reste vierge.
   const free_ = new Set(def.recherchesDepart);

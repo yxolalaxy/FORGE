@@ -11,18 +11,18 @@ const fresh = (admin = false) => createWorld(REAL, { seed: 7, size: NEW_GAME_GRI
 const parcelOf = (w: ReturnType<typeof fresh>, id: string) => {
   const island = createIslandQuery(w, REAL)!;
   const index = island.layout.parcels.findIndex((p) => p.repere?.id === id);
-  const t = island.layout.tailleParcelle;
   const p = island.layout.parcels[index]!;
-  const corner = { x: island.originX + p.x * t, y: island.originY + p.y * t };
-  const cells = Array.from({ length: t * t }, (_, i) => ({ x: corner.x + (i % t), y: corner.y + Math.floor(i / t) }));
+  // Autour du coin du bloc : 6 × 6 cases.
+  const corner = { x: island.originX + p.x + p.repere!.x - 2, y: island.originY + p.y + p.repere!.y - 2 };
+  const cells = Array.from({ length: 36 }, (_, i) => ({ x: corner.x + (i % 6), y: corner.y + Math.floor(i / 6) }));
   return { island, index, block: () => cells.filter((c) => island.repereAt(c.x, c.y)) };
 };
 
 describe('repères', () => {
-  it('place les dix repères, sur la terre', () => {
+  it('place les repères des îles, sur la terre', () => {
     const { island } = parcelOf(fresh(), 'grange');
     const placed = island.layout.parcels.filter((p) => p.repere);
-    expect(placed).toHaveLength(REAL.reperes!.length);
+    expect(placed).toHaveLength(REAL.reperes!.filter((r) => r.ile !== undefined).length);
     expect(placed.some((p) => p.mer)).toBe(false);
   });
 
@@ -37,6 +37,7 @@ describe('repères', () => {
 
     w.island!.parcels[index] = 'defrichee';
     const cells = block();
+    expect(cells.length).toBe(4);
     expect(cells).toHaveLength(4);
     expect(createTerrain(w, REAL).natureAt(cells[0]!.x, cells[0]!.y)).toBe(NATURE_OBSTACLE);
     expect(w.reperes).toEqual({});
@@ -46,26 +47,12 @@ describe('repères', () => {
     expect(decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }))?.world.reperes).toEqual({ 'forge-forgeron': 1 });
   });
 
-  it('ancienne sauvegarde : le bloc évite les constructions, la recherche acquise reste visible', () => {
-    const w = fresh();
-    const before = parcelOf(w, 'grange').block();
-    delete w.reperes;
-    const at = before[0]!.y * w.grid.width + before[0]!.x;
-    w.tiles[at] = 1;
-    w.research.done = ['stockage'];
-    const loaded = decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }))!.world;
-    const after = parcelOf(loaded, 'grange').block();
-    expect(after).toHaveLength(4);
-    expect(after).not.toContainEqual(before[0]);
-    expect(isResearchHidden(loaded, REAL, 'stockage')).toBe(false);
-  });
-
   it('nomme l’outil manquant ; le mode admin les donne tous', () => {
     const w = fresh(true);
     const island = createIslandQuery(w, REAL)!;
     const index = w.island!.parcels.indexOf('reperee');
     const p = island.layout.parcels[index]!;
-    const at = { x: island.originX + p.x * 12, y: island.originY + p.y * 12 };
+    const at = { x: island.originX + p.centre!.x, y: island.originY + p.centre!.y };
     expect(applyCommand(w, { type: 'clearParcel', ...at }, REAL)).toEqual({ ok: false, reason: 'missingTool' });
     expect(missingTools(w, REAL, at.x, at.y, true)).toHaveLength(1);
     expect(applyCommand(w, { type: 'adminSetTools', enabled: true }, REAL)).toEqual({ ok: true });

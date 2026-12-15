@@ -20,8 +20,8 @@ import orders from '../data/balance/orders.json';
 import news from '../data/balance/news.json';
 import pieces from '../data/pieces.json';
 import island from '../data/ile.json';
+import islandBalance from '../data/balance/ile.json';
 import carte from '../data/carte.json';
-import regions from '../regions.json';
 import type { PlacedWreck, Vec2 } from './core/types';
 import epaves from '../data/epaves.json';
 import reperes from '../data/reperes.json';
@@ -132,6 +132,9 @@ function readIntParam(params: URLSearchParams, name: string, min: number, fallba
   return Number.isInteger(n) && n >= min ? n : fallback;
 }
 
+/** Sauvegarde d'avant l'archipel : mise de côté, jamais effacée. */
+const OUTDATED_MESSAGE = 'La carte a changé : ton ancienne partie ne peut pas être reprise. Elle est conservée de côté ; lance une nouvelle partie.';
+
 async function main(): Promise<void> {
   const host = document.getElementById('app');
   if (!host) {
@@ -139,11 +142,9 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const response = await fetch(`${import.meta.env.BASE_URL}maps/ile.tmj`);
-  if (!response.ok) throw new Error(`FORGE : carte introuvable (${response.status})`);
-  const map = { tmj: (await response.json()) as unknown, def: carte, silhouettes: regions.carte.silhouettes_hors_brouillard };
-  const files = { eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, epaves, reperes, trouvailles, trouvaillesBalance, quetes };
-  const mainData = buildGameData({ ...files, map, projets, passages, convois, marchand, tresors, evenements });
+  const files = { eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, islandBalance, epaves, reperes, trouvailles, trouvaillesBalance, quetes };
+  // Archipel : généré de data/ile.json (terrains de data/carte.json).
+  const mainData = buildGameData({ ...files, carte, projets, passages, convois, marchand, tresors, evenements });
   // Îlot du naufrage (E6) : sa carte, ni projets, ni passages, ni convois, ni marchand.
   const isletResponse = await fetch(`${import.meta.env.BASE_URL}maps/ilot.tmj`);
   if (!isletResponse.ok) throw new Error(`FORGE : carte de l'îlot introuvable (${isletResponse.status})`);
@@ -173,7 +174,6 @@ async function main(): Promise<void> {
   if (saved) addMissingResources(world, data);
   const terrain = createTerrain(world, data);
   const parcels = createIslandQuery(world, data);
-  const islandSide = parcels ? parcels.layout.taille * parcels.layout.tailleParcelle : 0;
 
   skinEmojis(document.body);
   const power = createPowerQuery(world, data);
@@ -267,7 +267,7 @@ async function main(): Promise<void> {
       projection: ISO_PROJECTION,
       natureAt: terrain.natureAt,
       ...(parcels
-        ? { buildable: parcels.buildable, bounds: { x: parcels.originX, y: parcels.originY, width: islandSide, height: islandSide } }
+        ? { buildable: parcels.buildable, bounds: { x: parcels.originX, y: parcels.originY, width: parcels.layout.zones.largeur, height: parcels.layout.zones.hauteur } }
         : {}),
       keepsDirection: (tile) => isStorage(tile.x, tile.y),
       repereAt: (x, y) => Boolean(parcels?.repereAt(x, y)) || cacheAt(world, x, y) !== null || eventSpotAt(world, data, x, y) !== null,
@@ -372,11 +372,7 @@ async function main(): Promise<void> {
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
   /** La maison : son bloc sur la parcelle de départ (pixels monde), ou null sans île. */
   function homeWorld(): Vec2 | null {
-    if (parcels && data.map) return { x: (data.map.depart.x + 0.5) * TILE_SIZE, y: (data.map.depart.y + 0.5) * TILE_SIZE };
-    const t = parcels?.layout.tailleParcelle ?? 0;
-    const start = parcels?.layout.parcels[parcels.layout.depart];
-    const cell = start?.repere ?? { x: t / 2, y: t / 2 };
-    return parcels && start ? { x: (parcels.originX + start.x * t + cell.x + 1) * TILE_SIZE, y: (parcels.originY + start.y * t + cell.y + 1) * TILE_SIZE } : null;
+    return parcels && data.map ? { x: (data.map.depart.x + 0.5) * TILE_SIZE, y: (data.map.depart.y + 0.5) * TILE_SIZE } : null;
   }
   function homePoint(): Vec2 {
     return worldToScreen(input.getCamera(), { width: window.innerWidth, height: window.innerHeight }, homeWorld() ?? { x: 0, y: 0 }, ISO_PROJECTION);
@@ -414,7 +410,9 @@ async function main(): Promise<void> {
     initDebugOverlay(host, world);
   }
 
-  if (loaded?.status === 'corrupt') {
+  if (loaded?.status === 'outdated') {
+    feedback.showMessage(OUTDATED_MESSAGE);
+  } else if (loaded?.status === 'corrupt') {
     feedback.showMessage('Ancienne sauvegarde non reprise : nouvelle partie. Elle est conservée.');
   } else if (loaded?.status === 'unavailable') {
     feedback.showMessage('Sauvegarde indisponible : cette partie ne sera pas enregistrée.');
@@ -434,9 +432,11 @@ async function main(): Promise<void> {
     ? null
     : initStartMenu(host, {
         hasSave: saved !== null,
-        notice: loaded?.status === 'corrupt'
-          ? 'L’île a changé (ou la sauvegarde est illisible). L’ancienne partie est conservée : lance une nouvelle partie.'
-          : loaded?.status === 'unavailable' ? 'Sauvegarde indisponible : rien ne sera enregistré.' : '',
+        notice: loaded?.status === 'outdated'
+          ? OUTDATED_MESSAGE
+          : loaded?.status === 'corrupt'
+            ? 'La sauvegarde est illisible. L’ancienne partie est conservée : lance une nouvelle partie.'
+            : loaded?.status === 'unavailable' ? 'Sauvegarde indisponible : rien ne sera enregistré.' : '',
         onNewGame: newGame,
         onTutorial: () => {
           // Sauvegarde de l'îlot repartie de zéro ; la vraie partie reste intacte.

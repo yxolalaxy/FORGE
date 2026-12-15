@@ -20,7 +20,7 @@ import type { MapData, MapTerrainDef, GameData, DecorName, MachineDef, ResourceI
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
 import { eventFilonAt } from './evenements';
-import { isBridge, isDepositLocked, isExhausted, isFleuve, isGeyser, isHill, isParcelRiver, isSeaTile, mapDepositAt, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
+import { isBridge, isDepositLocked, isExhausted, isGeyser, isHill, isParcelRiver, isSeaTile, mapDepositAt, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
 
 interface Chunk {
   deposits: number[];
@@ -266,7 +266,7 @@ export function depositAt(world: Readonly<WorldState>, data: Readonly<GameData>,
   }
   if (!world.natural) return world.deposits[y * width + x] ?? DEPOSIT_NONE;
   // Contenu des parcelles spéciales : il recouvre le terrain généré.
-  if (isParcelRiver(world, data, x, y) || isFleuve(world, data, x, y) || isHill(world, data, x, y) || isExhausted(world, data, x, y)) return DEPOSIT_NONE;
+  if (isParcelRiver(world, data, x, y) || isHill(world, data, x, y) || isExhausted(world, data, x, y)) return DEPOSIT_NONE;
   const special = parcelDepositAt(world, data, x, y);
   if (special !== null) return world.depositResources.indexOf(special.ressource) + 1;
   const lx = x - originOf(width);
@@ -313,7 +313,7 @@ export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, 
   // Le bloc d'un repère occupe ses cases comme un obstacle.
   if (repereAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
   if (isHill(world, data, x, y)) return NATURE_OBSTACLE;
-  if (isParcelRiver(world, data, x, y) || isFleuve(world, data, x, y)) return NATURE_WATER;
+  if (isParcelRiver(world, data, x, y)) return NATURE_WATER;
   // Un pont réparé : ses cases sont nues.
   if (isBridge(world, data, x, y)) return NATURE_NONE;
   if (parcelDepositAt(world, data, x, y) !== null || isExhausted(world, data, x, y)) return NATURE_NONE;

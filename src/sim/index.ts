@@ -16,7 +16,7 @@ export { createMarket, computeItemValues, quotePrice, quoteTicks, sellItem, disc
 export { isElectric, fuelEnergy, generatorAvailable, offerToGenerator, stepPower, createPowerQuery } from './energy';
 export { canUndo } from './history';
 export { captureBlueprint } from './blueprint';
-export { buildIsland, createIslandQuery, islandLayout, missingTools } from './island';
+export { createIslandQuery, islandLayout, missingTools } from './island';
 export { currentStep, conditionMet, stepTutorial, carryOver } from './steps';
 export { withTutorial, readTutorial } from './tutorial';
 export { activeEvents, eventBanner, eventSpotAt } from './evenements';

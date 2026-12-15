@@ -1,4 +1,4 @@
-/** Contrat partagé — grande île chargée d'une carte Tiled (public/maps/ile.tmj, data/carte.json). */
+/** Contrat partagé — carte en zones : archipel généré (src/sim/archipelago.ts) ou carte Tiled (îlot du tutoriel). */
 import type { ResearchId, ResourceId } from './base';
 import type { SpecialParcelType } from './island';
 
@@ -23,8 +23,12 @@ export interface MapTerrainDef {
 export interface MapRegion {
   id: string;
   nom: string;
-  /** Numéro d'ère (1 à 7). */
+  /** Numéro d'ère (1 à 7) ; 0 : emplacement réservé. */
   ere: number;
+  /** Archipel : emplacement de l'île. */
+  ile?: string;
+  /** Archipel : emplacement réservé (ère pas encore faite). */
+  reservee?: true;
 }
 
 /** Objet du calque « contenu » ; (x, y) en cases. */
@@ -98,4 +102,8 @@ export interface MapData {
   /** Image des récifs. */
   recif: string;
   silhouettes: MapSilhouette[];
+  /** Archipel : zones de coin des îles (rivages). */
+  rivages?: number[];
+  /** Archipel : vrai (seule la zone de départ est défrichée au début). */
+  archipel?: true;
 }

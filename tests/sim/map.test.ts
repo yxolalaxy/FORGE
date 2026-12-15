@@ -1,12 +1,12 @@
-/** Grande île (carte Tiled) : génération, zones de brouillard, contenu branché (E3, E4). */
+/**
+ * Ancienne grande île (carte Tiled, public/maps/ile.tmj) : le jeu utilise
+ * l'archipel (tests/sim/archipelago.test.ts) ; le chargeur Tiled sert encore à
+ * l'îlot du tutoriel et ses règles restent vérifiées ici.
+ */
 import { describe, expect, it } from 'vitest';
 import tmjText from '../../public/maps/ile.tmj?raw';
 import regions from '../../regions.json';
 import carte from '../../data/carte.json';
-import ile from '../../data/ile.json';
-import reperesJson from '../../data/reperes.json';
-import epavesJson from '../../data/epaves.json';
-import eras from '../../data/eras.json';
 import manifest from '../../public/assets/forge_assets/manifest.json';
 import { DEPOSIT_NONE, NATURE_NONE, NATURE_OBSTACLE, NATURE_WATER, TILE_MACHINE, finiteStockAt } from '../../src/core/types';
 import type { Command, GameData, ItemStack, WorldState } from '../../src/core/types';
@@ -14,7 +14,6 @@ import { decodeSave, encodeSave } from '../../src/save';
 import { applyCommand, buildGameData, createIslandQuery, createTerrain, createWorld, drawTrouvaille, islandLayout, step } from '../../src/sim';
 import { openBank } from '../../src/sim/island';
 import { realFiles } from '../fixtures/realData';
-import { generateIsland, toTmj, type GameSpec, type WorldSpec } from '../../scripts/ileGen';
 
 const tmj = JSON.parse(tmjText) as unknown;
 const files = { tmj, def: carte, silhouettes: regions.carte.silhouettes_hors_brouillard };
@@ -34,26 +33,6 @@ const cellOf = (nom: string): [number, number] => {
 };
 const regionId = (i: number): string | undefined => map.regions[map.region[i]!]?.id;
 const inRegions = (o: { props: Record<string, unknown> }): boolean => o.props.region === 'cote' || o.props.region === 'collines';
-
-const spec: GameSpec = {
-  tailleParcelle: ile.tailleParcelle,
-  speciales: ile.speciales,
-  reperes: reperesJson as unknown as GameSpec['reperes'],
-  epaves: epavesJson as unknown as GameSpec['epaves'],
-  eres: eras.map((e) => e.id),
-};
-
-describe('générateur de la grande île', () => {
-  it('est déterministe, sans problème, et la carte du dépôt est à jour', () => {
-    const a = generateIsland(regions as unknown as WorldSpec, spec);
-    const b = generateIsland(structuredClone(regions) as unknown as WorldSpec, spec);
-    expect(a.problems).toEqual([]);
-    expect(b.zone).toEqual(a.zone);
-    expect(b.items).toEqual(a.items);
-    const text = toTmj(a.width, a.height, a.seed, a.terrain, a.region, regions.regions, a.items, { zone: a.zone, count: a.zoneCount });
-    expect(text).toBe(tmjText);
-  });
-});
 
 describe('zones de brouillard', () => {
   it('couvrent toute la terre, sans déborder d’une région, chacune d’un seul tenant', () => {
@@ -103,13 +82,12 @@ describe('zones de brouillard', () => {
     expect(square).toBeLessThan(sizes.size / 10);
   });
 
-  it('suivent les régions : Côte ouverte, Collines derrière le pont, le reste fermé', () => {
+  it('suivent les régions : Côte ouverte, le reste fermé (les Collines s’ouvrent par le pont)', () => {
     const w = newGame();
     const island = createIslandQuery(w, data)!;
     layout.parcels.forEach((p, i) => {
-      if (p.region === 'collines' && !p.mer) expect(p.rive).toBe(2);
-      else if (p.region !== 'cote' && !p.mer) expect(p.ferme).toBe(true);
-      if (p.ferme || p.rive) expect(island.stateOf(i)).toBe('cachee');
+      if (p.region !== 'cote' && !p.mer) expect(p.ferme).toBe(true);
+      if (p.ferme) expect(island.stateOf(i)).toBe('cachee');
     });
     const states = layout.parcels.map((_, i) => island.stateOf(i));
     expect(states.filter((s) => s === 'defrichee').length).toBeGreaterThanOrEqual(3);
@@ -141,11 +119,10 @@ describe('carte Tiled de la grande île', () => {
     expect(map.silhouettes).toHaveLength(5);
   });
 
-  it('relit une partie neuve et refuse les versions 1 et 2', () => {
+  it('relit une partie neuve et refuse les versions 1 à 3', () => {
     const text = encodeSave(newGame(), { x: 0, y: 0, zoom: 1 });
     expect(decodeSave(text)).not.toBeNull();
-    expect(decodeSave(text.replace('"version":3', '"version":2'))).toBeNull();
-    expect(decodeSave(text.replace('"version":3', '"version":1'))).toBeNull();
+    for (const v of [1, 2, 3]) expect(decodeSave(text.replace('"version":4', `"version":${v}`))).toBeNull();
   });
 });
 
@@ -215,7 +192,7 @@ describe('contenu existant replacé (E4)', () => {
     const peat = map.speciales.filter((s) => s.type === 'tourbiere');
     expect(peat).toHaveLength(2);
     const p0 = peat[0]!;
-    const half = Math.floor(ile.tailleParcelle / 2);
+    const half = Math.floor(data.island!.tailleParcelle / 2);
     expect(finiteStockAt(w, data, p0.x + half, p0.y + half)?.total).toBe(500);
     expect(w.depositResources[terrain.depositAt(p0.x + half, p0.y + half) - 1]).toBe('tourbe');
     const island = createIslandQuery(w, data)!;
@@ -253,8 +230,8 @@ describe('partie jouable au départ', () => {
   });
 
   it('une zone repérée se défriche avec planches, rivets et hache ; ses voisines sont repérées', () => {
-    const w = stocked([{ item: 'planche', count: 25 }, { item: 'hache', count: 1 }]);
-    w.pieces = { rivet: 5 };
+    const w = stocked([{ item: 'planche', count: 45 }, { item: 'hache', count: 1 }]);
+    w.pieces = { rivet: 10 };
     const island = createIslandQuery(w, data)!;
     const index = layout.parcels.findIndex((p, i) => p.region === 'cote' && island.stateOf(i) === 'reperee' && !p.mer);
     const c = layout.parcels[index]!.centre!;
@@ -297,6 +274,6 @@ describe('partie jouable au départ', () => {
     openBank(w, data, 'pont');
     expect(hills.some((i) => island.stateOf(i) === 'reperee')).toBe(true);
     // Les autres régions restent sous le brouillard.
-    layout.parcels.forEach((p, i) => p.ferme && expect(island.stateOf(i)).toBe('cachee'));
+    layout.parcels.forEach((p, i) => p.ferme && p.region !== 'collines' && expect(island.stateOf(i)).toBe('cachee'));
   });
 });

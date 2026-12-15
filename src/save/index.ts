@@ -3,9 +3,9 @@
  * Le stockage est injecté (IndexedDB en jeu, mémoire dans les tests).
  */
 import type { SaveFile } from '../core/types';
-import { decodeSave } from './codec';
+import { decodeSave, isOutdatedSave } from './codec';
 
-export { decodeSave, encodeSave } from './codec';
+export { decodeSave, encodeSave, isOutdatedSave } from './codec';
 export { fromSaveCode, toSaveCode } from './code';
 
 export interface SaveStore {
@@ -26,6 +26,8 @@ export type LoadResult =
   | { status: 'loaded'; save: SaveFile }
   /** Illisible, mais mise de côté : on peut réécrire la clé principale. */
   | { status: 'corrupt' }
+  /** Version d'avant la carte actuelle (« La carte a changé ») : mise de côté comme une illisible. */
+  | { status: 'outdated' }
   /** Stockage en panne : ne rien écrire, pour ne pas écraser une partie existante. */
   | { status: 'unavailable' };
 
@@ -36,7 +38,7 @@ export async function loadGame(store: SaveStore, key: string = SAVE_KEY): Promis
     const save = decodeSave(text);
     if (save !== null) return { status: 'loaded', save };
     await store.write(`${BACKUP_PREFIX}${key === SAVE_KEY ? '' : `${key}-`}${Date.now()}`, text);
-    return { status: 'corrupt' };
+    return { status: isOutdatedSave(text) ? 'outdated' : 'corrupt' };
   } catch {
     return { status: 'unavailable' };
   }

@@ -70,7 +70,8 @@ describe('save — format (F1.5)', () => {
       '',
       '{',
       'null',
-      broken((s) => (s.version = 4)),
+      broken((s) => (s.version = 3)),
+      broken((s) => (s.version = 5)),
       broken((s) => delete s.world.research),
       broken((s) => s.world.tiles.pop()),
       broken((s) => (s.world.machines = [])),
@@ -131,6 +132,15 @@ describe('save — chargement et écriture (F1.5)', () => {
     expect(await loadGame(store)).toEqual({ status: 'corrupt' });
     const backup = [...store.map].find(([k]) => k.startsWith(BACKUP_PREFIX));
     expect(backup?.[1]).toBe('abîmée');
+  });
+
+  it('une partie d’avant l’archipel (version 3) : « la carte a changé », mise de côté, la clé principale intacte', async () => {
+    const old = JSON.stringify({ version: 3, world: { tick: 1 }, camera: null });
+    const store = memoryStore({ [SAVE_KEY]: old });
+    expect(await loadGame(store)).toEqual({ status: 'outdated' });
+    expect(store.map.get(SAVE_KEY)).toBe(old);
+    const backup = [...store.map].find(([k]) => k.startsWith(BACKUP_PREFIX));
+    expect(backup?.[1]).toBe(old);
   });
 
   it('distingue l’absence de partie d’un stockage en panne', async () => {

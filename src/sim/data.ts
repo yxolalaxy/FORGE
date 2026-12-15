@@ -8,6 +8,7 @@
  * renvoyé est fait de copies : aucune référence aux objets d'entrée.
  */
 import { parseMap } from './map';
+import { buildArchipelago } from './archipelago';
 import { BELT_UNITS_PER_TILE, MAX_MACHINE_SIZE, SPLITTER_ID, TICK_RATE, TUNNEL_ID, TICKS_PER_MINUTE, RESEARCH_BRANCHES } from '../core/types';
 import type {
   BalanceDef,
@@ -31,6 +32,7 @@ import type {
   MachineLevel,
   PieceCost,
   MarketBalance,
+  MapTerrainDef,
   RecipeDef,
   RecipeId,
   ResearchBalanceTable,
@@ -505,7 +507,11 @@ function readRiver(p: Problems, raw: unknown): RiverGenDef {
 /** Ressources écrites sur des parcelles de l'île : pas besoin d'amas dans le terrain généré. */
 function parcelResources(island: unknown): Set<string> {
   const list = isRecord(island) && Array.isArray(island.speciales) ? island.speciales : [];
-  return new Set(list.flatMap((s) => (isRecord(s) && isRecord(s.donnees) && typeof s.donnees.ressource === 'string' ? [s.donnees.ressource] : [])));
+  const isles = isRecord(island) && Array.isArray(island.iles) ? island.iles : [];
+  return new Set([
+    ...list.flatMap((s) => (isRecord(s) && isRecord(s.donnees) && typeof s.donnees.ressource === 'string' ? [s.donnees.ressource] : [])),
+    ...isles.flatMap((i) => (isRecord(i) && Array.isArray(i.gisements) ? i.gisements.flatMap((g) => (isRecord(g) && typeof g.ressource === 'string' ? [g.ressource] : [])) : [])),
+  ]);
 }
 
 function validateWorldGen(p: Problems, raw: unknown, resourceIds: ResourceId[], parcelOnly: ReadonlySet<string>): WorldGenDef {
@@ -917,13 +923,18 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (news !== undefined) balance.news = news;
   const islandRefs = { eras: eraIds, items: itemIds, resources: new Set(resourceIds), research: new Set(research.map((r) => r.id)) };
   const wrecks = validateWrecks(p, files.epaves, islandRefs, pieces ?? []);
-  const island = validateIsland(p, files.island, islandRefs, pieces ?? [], wrecks ?? []);
+  const island = validateIsland(p, files.island, islandRefs, pieces ?? [], wrecks ?? [], files.islandBalance);
   const reperes = validateReperes(p, files.reperes, islandRefs, island, research);
   let map: GameData['map'];
-  if (files.map !== undefined) {
+  if (files.map !== undefined || (files.carte !== undefined && island !== undefined)) {
     try {
       if (island === undefined) throw new Error('Carte invalide : data/ile.json requis');
-      map = parseMap(files.map, island);
+      if (files.map !== undefined) map = parseMap(files.map, island);
+      else if (p.list.length === 0) {
+        // Archipel : généré de data/ile.json, terrains de data/carte.json.
+        const carte = (isRecord(files.carte) ? files.carte : {}) as { terrains?: Record<string, Omit<MapTerrainDef, 'nom'>>; recif?: string };
+        map = buildArchipelago(island, carte.terrains ?? {}, eras, reperes ?? [], wrecks ?? [], carte.recif ?? '');
+      }
     } catch (e) {
       p.add(e instanceof Error ? e.message : String(e));
     }

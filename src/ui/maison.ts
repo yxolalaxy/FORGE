@@ -70,11 +70,7 @@ export function discoveryText(world: Readonly<WorldState>, data: Readonly<GameDa
     const region = data.map.regions[data.map.zoneRegion[d.parcelle] ?? -1]?.nom ?? 'au large';
     return `${name ? `${name} · ` : ''}${region}, zone ${d.parcelle + 1}, après ${time} de jeu`;
   }
-  const x = d.parcelle % island.taille;
-  const y = Math.floor(d.parcelle / island.taille);
-  const special = island.speciales.find((s) => s.x === x && s.y === y);
-  const name = special ? island.noms?.[special.type] : undefined;
-  return `${name ? `${name} · ` : ''}parcelle ${x + 1}-${y + 1}, après ${time} de jeu`;
+  return `zone ${d.parcelle + 1}, après ${time} de jeu`;
 }
 
 function el(tag: string, style: Partial<CSSStyleDeclaration> = {}, text = ''): HTMLElement {

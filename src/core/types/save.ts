@@ -14,10 +14,12 @@ import type { WorldState } from './world';
  * `MachineState.charge` (F2.2) est facultatif.
  * 2 : la grande île (carte Tiled) remplace l'ancienne ; une partie 1 n'est pas reprise.
  * 3 : zones de brouillard aux contours libres (E4) ; une partie 2 n'est pas reprise.
+ * 4 : l'archipel (archipel.md) remplace la grande île ; une partie 3 n'est pas
+ *     reprise (« La carte a changé »), elle est mise de côté.
  * F2 (arbre) : l'ancien `research` { done: nombre, delivered } est converti au
  * chargement (voir LEGACY_RESEARCH_ORDER).
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /**
  * Ordre de la recherche linéaire (avant l'arbre) : `done: n` d'une ancienne

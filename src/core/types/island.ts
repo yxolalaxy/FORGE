@@ -15,7 +15,7 @@ export interface PieceDef {
   icone: string;
 }
 
-/** Coût pour défricher une parcelle d'un anneau. */
+/** Coût pour défricher une zone d'une île (data/balance/ile.json). */
 export interface ClearingCost {
   objets: Record<ItemId, number>;
   pieces: Record<PieceId, number>;
@@ -89,7 +89,7 @@ export interface ObstacleDef {
   cout?: { objets: Record<ItemId, number>; pieces: Record<PieceId, number> };
   /** Nom de l'image (data/sprites.json). */
   image: string;
-  /** Pièces données (celle de l'ère de l'anneau), bornes comprises. */
+  /** Pièces données (celle de l'ère de l'île), bornes comprises. */
   pieces: { min: number; max: number };
 }
 
@@ -100,22 +100,15 @@ export interface ParcelObstacle {
   type: string;
 }
 
-/** Table de génération d'un anneau (distance de Chebyshev au centre). */
-export interface RingDef {
-  anneau: number;
-  ere: EraId;
-  /** Nombre d'obstacles par parcelle, bornes comprises. */
-  nombreObstacles: { min: number; max: number };
-  obstacles: Array<{ type: string; poids: number }>;
-  gisements: Array<{ ressource: ResourceId; poids: number }>;
-  coutDefrichage: ClearingCost;
-}
-
 export const SPECIAL_PARCEL_TYPES = ['depart', 'ruine', 'gisement', 'pnj', 'riviere', 'pasDeTir', 'epave', 'ilot', 'mine', 'grotte', 'tourbiere', 'geyser'] as const;
 export type SpecialParcelType = (typeof SPECIAL_PARCEL_TYPES)[number];
 
-/** Parcelle écrite à la main, en coordonnées de parcelle (0 ≤ x, y < taille). */
+/**
+ * Zone écrite à la main : île (emplacement) et zone (colonne, ligne) dans son
+ * bloc. Un îlot au large peut sortir du bloc (il reste dans la grille).
+ */
 export interface SpecialParcelDef {
+  ile: string;
   x: number;
   y: number;
   type: SpecialParcelType;
@@ -125,20 +118,10 @@ export interface SpecialParcelDef {
   indice: string;
 }
 
-/** Côte : parcelles de mer tirées sur l'anneau extérieur. */
-export interface SeaDef {
-  /**
-   * Probabilité (0 ≤ chance < 1) qu'une parcelle de l'anneau extérieur soit de
-   * la mer. Jamais pour une parcelle spéciale ni pour une voisine du départ.
-   */
-  chance: number;
-}
-
 /** data/epaves.json : grosse épave sur plusieurs cases, démontée d'un tap. */
 export interface WreckDef {
   id: string;
   nom: string;
-  /** Ère des anneaux où la graine peut la tirer. */
   ere: EraId;
   icone: string;
   /** Largeur et hauteur, en cases. */
@@ -174,7 +157,9 @@ export interface PlacedWreck {
 export interface RepereDef {
   id: string;
   nom: string;
-  /** Coordonnées de parcelle [x, y]. */
+  /** Île (emplacement) qui le porte ; absent : pas posé sur l'archipel (donnée inactive). */
+  ile?: string;
+  /** Zone [colonne, ligne] dans le bloc de l'île. */
   parcelle: [number, number];
   /** Case préférée du coin haut-gauche du bloc dans la parcelle. */
   case: [number, number];
@@ -335,14 +320,6 @@ export interface ProjectState {
   termine?: 1;
 }
 
-/** data/ile.json : le fleuve coupe l'île d'ouest en est. */
-export interface RiverDef {
-  /** Les parcelles de rang y < `ligne` sont sur la rive 2. */
-  ligne: number;
-  /** Cases d'eau, au nord des parcelles du rang `ligne`. */
-  largeur: number;
-}
-
 /** Repère posé (coin haut-gauche relatif à la parcelle, position préférée). */
 export interface ParcelRepere {
   id: string;
@@ -398,8 +375,6 @@ export interface TrouvailleDef {
   sources: string[];
   icone: string;
   anecdote: string;
-  /** Pages : anneau où elles se trouvent. */
-  anneau?: number;
   /** Carte Tiled : région où on la trouve de préférence (id de région). */
   region?: string;
 }
@@ -484,36 +459,96 @@ export interface Decouverte {
   date: number;
 }
 
-/** data/ile.json : carte fixe de l'île. */
+/** data/ile.json : emplacement d'île (géométrie seule). */
+export interface EmplacementDef {
+  /** « 1 » à « 6 », « centre », « A », « B »… */
+  id: string;
+  /** Zone (x, y) du coin haut-gauche du bloc. */
+  coin: [number, number];
+  /** Côté du bloc, en zones. */
+  zones: number;
+  /** Terre : cases dont le centre est à `rayon` cases ou moins du centre du bloc. */
+  rayon: number;
+}
+
+/** data/ile.json : pont droit entre deux îles (cases, bornes incluses). */
+export interface BridgeDef {
+  de: string;
+  vers: string;
+  x: [number, number];
+  y: [number, number];
+}
+
+/** data/ile.json : contenu d'une île faite (son ère, ses tirages). Sans entrée : emplacement réservé. */
+export interface IleDef {
+  emplacement: string;
+  ere: EraId;
+  /** Région (trouvailles, trésors, événements, quêtes). */
+  region: string;
+  nom: string;
+  /** Île de départ : zone, case de départ et gisements garantis dans la zone. */
+  depart?: { zone: [number, number]; case: [number, number]; gisements: ResourceId[] };
+  /** Terrain principal (data/carte.json). */
+  sol: string;
+  teinte?: { couleur: string; alpha: number };
+  /** Obstacles par zone, bornes comprises. */
+  nombreObstacles: { min: number; max: number };
+  obstacles: Array<{ type: string; poids: number }>;
+  /** Un gisement tiré par zone ordinaire : ressource, poids, cases de l'amas. */
+  gisements: Array<{ ressource: ResourceId; poids: number; cases: number; recherche?: ResearchId }>;
+  /** Coût de défrichage (data/balance/ile.json). */
+  coutDefrichage: ClearingCost;
+  /** Îlot rattaché à l'ère, ouvert par une quête (pas encore exploité). */
+  ilot?: { emplacement: string; quete: string };
+}
+
+/** data/ile.json : l'archipel. */
 export interface IslandDef {
   graine: number;
-  /** Côté de la grille, en parcelles (impair). */
-  taille: number;
-  /** Côté d'une parcelle, en tuiles. */
+  /** Côté d'une zone, en cases. */
   tailleParcelle: number;
-  mer: SeaDef;
+  /** Grille de zones (rectangulaire). */
+  grille: { largeur: number; hauteur: number };
+  /** Côte irrégulière : cases retirées au bord (0 à `retraitMax`), sauf près des ponts. */
+  cote: { retraitMax: number; protectionPont: number };
+  /** Rayon sans décor autour de la case de départ. */
+  degagement: number;
   /** Débit d'un extracteur sur un gisement riche, en % (150 = +50 %). */
   debitRichePct: number;
+  /** Terrains (data/carte.json) : large, hautFond, plage, riviere, inconnu (îles réservées). */
+  terrains: Record<'large' | 'hautFond' | 'plage' | 'riviere' | 'inconnu', string>;
+  /** Terrain posé sous l'amas d'un gisement, par ressource. */
+  terrainGisements: Record<ResourceId, string>;
   /**
    * Icône d'indice (emoji) d'une parcelle repérée : clé = type de parcelle
    * spéciale ou ressource de gisement ; `defaut` pour les autres (obligatoire).
    */
   icones: Record<string, string>;
-  /** Noms affichés : obstacles et types de parcelle spéciale. */
+  /** Noms affichés : obstacles, types de parcelle spéciale, `rivage`, `inconnue`. */
   noms: Record<string, string>;
-  /**
-   * Chance qu'une parcelle ordinaire reçoive une épave de l'ère de son anneau :
-   * sur une plage, à côté d'une parcelle « riviere », ou ailleurs.
-   */
-  tiragesEpaves?: { plage: number; riviere: number; ailleurs: number };
   obstacles: Record<string, ObstacleDef>;
-  fleuve?: RiverDef;
   /** Distance de repérage autour du territoire, augmentée par une recherche. */
-  /** Teinte du sol par anneau (clé = numéro). */
-  teintes?: Record<string, { couleur: string; alpha: number }>;
   porteeReperage?: { base: number; recherche: ResearchId; portee: number };
-  anneaux: RingDef[];
+  emplacements: EmplacementDef[];
+  ponts: BridgeDef[];
+  iles: IleDef[];
   speciales: SpecialParcelDef[];
+}
+
+/** Contenu de l'île d'une zone : par emplacement (archipel), sinon par ère (carte Tiled). */
+export function islandContentOf(island: Readonly<IslandDef>, p: Readonly<Parcel>): IleDef | undefined {
+  if (p.reservee) return undefined;
+  if (p.ile !== undefined) return island.iles.find((i) => i.emplacement === p.ile);
+  return p.ere === null ? undefined : island.iles.find((i) => i.ere === p.ere);
+}
+
+/** Défrichage gratuit (rivage, sans outil). */
+const FREE_CLEARING: ClearingCost = { objets: {}, pieces: {}, outil: '' };
+
+/** Coût de défrichage d'une zone : gratuit pour un rivage, undefined si impossible (réservée). */
+export function clearingCostOf(data: Readonly<GameData>, p: Readonly<Parcel>): ClearingCost | undefined {
+  if (p.reservee || data.island === undefined) return undefined;
+  return p.rivage ? FREE_CLEARING : islandContentOf(data.island, p)?.coutDefrichage;
 }
 
 // ---------------------------------------------------------------------------
@@ -522,31 +557,30 @@ export interface IslandDef {
 
 /** Une parcelle de la grille générée (`buildIsland`, src/sim/island.ts). */
 export interface Parcel {
-  /**
-   * Coordonnées de parcelle (0 ≤ x, y < taille). Carte Tiled (zones) : case
-   * d'origine des coordonnées relatives (obstacles, épave, repère, contenu).
-   */
+  /** Case d'origine des coordonnées relatives (obstacles, épave, repère, contenu). */
   x: number;
   y: number;
-  /** Distance de Chebyshev au centre de la grille. */
-  anneau: number;
+  /** Archipel : île (emplacement) de la zone. */
+  ile?: string;
+  /** Emplacement réservé (ère pas encore faite) : ni repérable, ni défrichable. */
+  reservee?: true;
+  /** Zone de coin d'une île : sans contenu, défrichée gratuitement avec sa voisine. */
+  rivage?: true;
   /** Parcelle de mer : jamais constructible, dessinée comme de l'eau, sans brouillard. */
   mer: boolean;
   /** Type écrit à la main dans `speciales`, sinon null. */
   speciale: SpecialParcelType | null;
-  /** Ère de l'anneau (null : anneau pas encore décrit dans ile.json). */
+  /** Ère de l'île ou de la région (null : emplacement réservé). */
   ere: EraId | null;
-  /** Gisement tiré dans la table de l'anneau (null : aucun). */
+  /** Gisement de la zone (null : aucun). */
   gisement: ResourceId | null;
-  /** Obstacles tirés dans la table de l'anneau (ceux retirés sont dans `WorldState.cleared`). */
+  /** Obstacles tirés dans la table de l'île (ceux retirés sont dans `WorldState.cleared`). */
   obstacles: ParcelObstacle[];
   /** Épave de la parcelle (démontée ou non). */
   epave?: ParcelWreck;
   repere?: ParcelRepere;
   /** Carte Tiled : région pas encore ouverte, jamais repérée. */
   ferme?: true;
-  /** 2 : au-delà du fleuve, pas repérable avant le pont (absent : rive 1). */
-  rive?: 2;
   /** Multiplie les taux de trouvailles (absent : 1). */
   multTrouvailles?: number;
   /** Contenu de la parcelle spéciale (carte Tiled ; sinon lu dans `speciales`). */
@@ -563,7 +597,7 @@ export interface Parcel {
   icone: string;
 }
 
-/** Carte Tiled : zones de brouillard aux contours libres, à la place de la grille. */
+/** Zones de brouillard : zone de chaque case et voisines. */
 export interface ZoneGrid {
   largeur: number;
   hauteur: number;
@@ -573,18 +607,14 @@ export interface ZoneGrid {
   voisines: number[][];
 }
 
-/**
- * Grille complète, indexée par y · taille + x. Avec `zones` (carte Tiled),
- * chaque parcelle est une zone : `taille` = côté de la carte, `tailleParcelle` = 1.
- */
+/** Zones de la carte (archipel ou carte Tiled) : une parcelle par zone. */
 export interface IslandLayout {
-  taille: number;
-  tailleParcelle: number;
   parcels: Parcel[];
-  /** Index de la parcelle de départ et du pas de tir. */
+  /** Index de la zone de départ. */
   depart: number;
-  pasDeTir: number;
-  zones?: ZoneGrid;
+  zones: ZoneGrid;
+  /** Archipel (data/ile.json) : seule la zone de départ est défrichée au début. */
+  archipel?: true;
 }
 
 /** État d'une parcelle, sauvegardé. Seules les parcelles défrichées sont constructibles. */

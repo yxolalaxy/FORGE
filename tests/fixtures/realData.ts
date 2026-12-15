@@ -20,6 +20,8 @@ import orders from '../../data/balance/orders.json';
 import news from '../../data/balance/news.json';
 import pieces from '../../data/pieces.json';
 import island from '../../data/ile.json';
+import islandBalance from '../../data/balance/ile.json';
+import carte from '../../data/carte.json';
 import epaves from '../../data/epaves.json';
 import reperes from '../../data/reperes.json';
 import quetes from '../../data/quetes.json';
@@ -70,6 +72,8 @@ export function realFiles(keepSizes = false): GameDataFiles {
     tresors,
     evenements,
     island,
+    islandBalance,
+    carte,
   }) as GameDataFiles;
   if (!keepSizes) for (const m of files.machines as Array<{ size?: number }>) delete m.size;
   return files;

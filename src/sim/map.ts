@@ -3,7 +3,7 @@
  * brouillard, objets (gisements, repères, épaves, parcelles spéciales), puis
  * la liste des zones (une « parcelle » par zone). Fonctions pures, sans DOM.
  */
-import { SPECIAL_PARCEL_TYPES } from '../core/types';
+import { SPECIAL_PARCEL_TYPES, islandContentOf as contentOf } from '../core/types';
 import type {
   EraId,
   IslandDef,
@@ -217,6 +217,7 @@ export function buildMapLayout(map: Readonly<MapData>, island: Readonly<IslandDe
     if (z >= 0) members[z]!.push(i);
   });
   const sea = (i: number): boolean => map.zone[i] === -1 && map.terrains[map.terrain[i]!]!.eau === true;
+  const rivages = new Set(map.rivages ?? []);
 
   // Voisines et bord de mer.
   const neighbours = Array.from({ length: count }, () => new Set<number>());
@@ -259,23 +260,26 @@ export function buildMapLayout(map: Readonly<MapData>, island: Readonly<IslandDe
     }
     const k = regionOf(z);
     const mer = map.zoneRegion[z]! < 0;
-    const era = eras[(map.regions[k]?.ere ?? 0) - 1]?.id;
-    const ring = island.anneaux.find((r) => r.ere === era);
+    const r = map.regions[k];
+    const era = eras[(r?.ere ?? 0) - 1]?.id ?? null;
+    const bare = r?.reservee === true || rivages.has(z);
     return {
       x: 0,
       y: 0,
-      anneau: ring?.anneau ?? 0,
       mer,
       speciale: null,
-      ere: ring?.ere ?? null,
+      ere: era,
       gisement: null,
       obstacles: [],
       indice: '',
-      icone: island.icones.defaut ?? '',
-      ...(k >= 0 ? { region: map.regions[k]!.id } : {}),
+      icone: bare ? '' : (island.icones.defaut ?? ''),
+      ...(r?.ile !== undefined ? { ile: r.ile } : {}),
+      ...(r?.reservee ? { reservee: true as const } : {}),
+      ...(rivages.has(z) ? { rivage: true as const } : {}),
+      ...(k >= 0 ? { region: r!.id } : {}),
       centre: { x: centre % largeur, y: Math.floor(centre / largeur) },
       ...(coastal[z] ? { cotiere: true as const } : {}),
-      ...(mer || k === map.regionDepart ? {} : k === map.regionRive2 ? { rive: 2 as const } : { ferme: true as const }),
+      ...(mer || k === map.regionDepart ? {} : { ferme: true as const }),
     };
   });
 
@@ -321,8 +325,8 @@ export function buildMapLayout(map: Readonly<MapData>, island: Readonly<IslandDe
 
   // Obstacles des zones ordinaires, sur la terre ferme libre.
   parcels.forEach((p, z) => {
-    const ring = island.anneaux.find((r) => r.anneau === p.anneau && r.ere === p.ere);
-    if (ring === undefined || p.mer || (p.speciale !== null && p.speciale !== 'depart')) return;
+    const ring = contentOf(island, p);
+    if (ring === undefined || p.mer || p.rivage || p.reservee || (p.speciale !== null && p.speciale !== 'depart')) return;
     const free = members[z]!.filter((i) => {
       const x = i % largeur;
       const y = Math.floor(i / largeur);
@@ -349,11 +353,10 @@ export function buildMapLayout(map: Readonly<MapData>, island: Readonly<IslandDe
   });
 
   return {
-    taille: largeur,
-    tailleParcelle: 1,
     parcels,
     depart: departZone,
-    pasDeTir: -1,
     zones: { largeur, hauteur, of: map.zone, voisines: neighbours.map((set) => [...set].sort((a, b) => a - b)) },
+    ...(map.archipel ? { archipel: true as const } : {}),
   };
 }
+

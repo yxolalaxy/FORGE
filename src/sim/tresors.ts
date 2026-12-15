@@ -74,8 +74,7 @@ export function repereCell(world: Readonly<WorldState>, data: Readonly<GameData>
   if (layout === undefined || island === undefined) return null;
   const parcel = layout.parcels.find((q) => q.repere?.id === id);
   if (parcel?.repere === undefined) return null;
-  const t = layout.tailleParcelle;
-  return { x: island.x + parcel.x * t + parcel.repere.x, y: island.y + parcel.y * t + parcel.repere.y };
+  return { x: island.x + parcel.x + parcel.repere.x, y: island.y + parcel.y + parcel.repere.y };
 }
 
 /** Rumeur suivante : repère pas encore découvert, présent sur la carte. */
@@ -110,9 +109,9 @@ export function cacheCells(world: Readonly<WorldState>, data: Readonly<GameData>
   if (layout === undefined || island === undefined) return [];
   const { width } = world.grid;
   const out: number[] = [];
-  const side = layout.zones !== undefined ? Math.max(layout.zones.largeur, layout.zones.hauteur) : layout.taille * layout.tailleParcelle;
-  for (let y = island.y; y < island.y + side; y += 1) {
-    for (let x = island.x; x < island.x + side; x += 1) {
+  const { largeur, hauteur } = layout.zones;
+  for (let y = island.y; y < island.y + hauteur; y += 1) {
+    for (let x = island.x; x < island.x + largeur; x += 1) {
       const p = parcelIndexAt(layout, island, x, y);
       const parcel = p < 0 ? undefined : layout.parcels[p]!;
       if (parcel === undefined || parcel.mer || parcel.region !== region || parcel.speciale !== null || parcel.epave !== undefined) continue;
@@ -196,7 +195,6 @@ export function hintable(world: Readonly<WorldState>, data: Readonly<GameData>):
   const island = world.island;
   const out: Array<{ key: string; x: number; y: number }> = [];
   if (layout === undefined || island === undefined || data.tresors === undefined) return out;
-  const t = layout.tailleParcelle;
   for (const def of data.tresors.regions) {
     const found = world.tresors?.fragments[def.region] ?? [];
     if (found.length >= def.fragments) continue;
@@ -209,8 +207,8 @@ export function hintable(world: Readonly<WorldState>, data: Readonly<GameData>):
       layout.parcels.forEach((parcel, p) => {
         const key = `${source}:${p}`;
         if (parcel.region !== def.region || found.includes(key)) return;
-        const x = island.x + parcel.x * t + (parcel.epave?.x ?? 0);
-        const y = island.y + parcel.y * t + (parcel.epave?.y ?? 0);
+        const x = island.x + parcel.x + (parcel.epave?.x ?? 0);
+        const y = island.y + parcel.y + (parcel.epave?.y ?? 0);
         const here = source === 'epave' ? parcel.epave !== undefined && wreckAt(world, data, x, y) !== null : source === 'ruine' && parcel.speciale === 'ruine' && !world.ruines?.[p];
         if (here) out.push({ key, x, y });
       });

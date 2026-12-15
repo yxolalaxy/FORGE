@@ -38,7 +38,6 @@ function shape(sprites: SpriteSet, key: string, scale: number): Container {
 function dockOf(island: IslandQuery, rx: number, ry: number): { x: number; y: number; dx: number; dy: number } {
   const x = island.originX + rx;
   const y = island.originY + ry;
-  if (island.layout.zones === undefined) return { x: x - rx % island.layout.tailleParcelle - DOCK_OFFSET, y: y + 1, dx: -1, dy: 0 };
   for (let d = 1; d <= 3 * SAIL_TILES; d += 1) {
     for (const [dx, dy] of [[-1, 0], [0, 1], [1, 0], [0, -1]] as const) {
       const sx = x + (dx > 0 ? 1 : 0) + dx * d;
@@ -51,7 +50,6 @@ function dockOf(island: IslandQuery, rx: number, ry: number): { x: number; y: nu
 
 export function createOffshoreView(world: Readonly<WorldState>, island: IslandQuery, sprites: SpriteSet): OffshoreView {
   const { layout, originX: ox, originY: oy } = island;
-  const t = layout.tailleParcelle;
   const layer = new Container();
   const place = (c: Container, x: number, y: number): void => {
     c.position.set(isoX(x * TILE_SIZE, y * TILE_SIZE), isoY(x * TILE_SIZE, y * TILE_SIZE));
@@ -67,13 +65,13 @@ export function createOffshoreView(world: Readonly<WorldState>, island: IslandQu
   const found = layout.parcels[at];
   // Carte Tiled : au centre de sa zone en mer.
   if (found?.centre) place(islet, ox + found.centre.x + 0.5, oy + found.centre.y + 0.5);
-  else if (found) place(islet, ox + found.x * t + t / 2, oy + found.y * t + t / 2);
+
   layer.addChild(islet);
 
   const port = layout.parcels.find((p) => p.repere?.id === PORT_ID);
   const boat = shape(sprites, 'landmarks/boat', 1);
   layer.addChild(boat);
-  const dock = port?.repere ? dockOf(island, port.x * t + port.repere.x, port.y * t + port.repere.y) : null;
+  const dock = port?.repere ? dockOf(island, port.x + port.repere.x, port.y + port.repere.y) : null;
   boat.visible = false;
 
   /** Départ en cours : instant du début. */

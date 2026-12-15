@@ -489,7 +489,7 @@ export interface GameData {
   passages?: PassageDef[];
   convois?: ConvoyDef[];
   marchand?: MerchantDef;
-  /** Grande île (carte Tiled) ; absente : île générée de data/ile.json. */
+  /** Carte : archipel généré de data/ile.json, ou carte Tiled (îlot du tutoriel). */
   map?: MapData;
 }
 
@@ -500,6 +500,10 @@ export interface GameData {
 export interface GameDataFiles {
   /** Carte Tiled, data/carte.json et silhouettes (facultatif, voir src/sim/map.ts). */
   map?: { tmj: unknown; def: unknown; silhouettes: unknown };
+  /** data/carte.json : terrains de l'archipel généré (sans `map`, voir src/sim/archipelago.ts). */
+  carte?: unknown;
+  /** data/balance/ile.json : coût de défrichage par île. */
+  islandBalance?: unknown;
   eras: unknown;
   items: unknown;
   /** data/discovery.json : fiches découverte par id d'objet (facultatif). */

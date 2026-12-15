@@ -1,9 +1,16 @@
 {
+  "_lisez_moi": "Archipel (archipel.md). Grille de zones de tailleParcelle cases ; une île = bloc de zones, terre = disque de rayon. Emplacement sans entrée dans iles = réservé (silhouette, « Terre inconnue »). Repères et spéciales : ile + zone (colonne, ligne) dans l'île. Coût de défrichage : data/balance/ile.json.",
   "graine": 1969,
-  "taille": 15,
-  "tailleParcelle": 12,
-  "mer": { "chance": 0.35 },
+  "tailleParcelle": 20,
+  "grille": { "largeur": 17, "hauteur": 15 },
+  "cote": { "retraitMax": 3, "protectionPont": 4 },
+  "degagement": 4,
   "debitRichePct": 150,
+  "terrains": { "large": "eau_profonde", "hautFond": "eau", "plage": "sable", "riviere": "eau", "inconnu": "herbe" },
+  "terrainGisements": {
+    "foret": "foret", "roche": "roche", "glaisiere": "terre_rouge", "plage": "sable",
+    "mine-fer": "roche", "mine-cuivre": "roche", "filon-etain": "roche", "houillere": "cendre", "tourbe": "tourbiere"
+  },
   "icones": {
     "tourbiere": "🟤", "geyser": "♨️",
     "ilot": "🏝️", "mine": "⛏️", "grotte": "🕳️",
@@ -32,59 +39,108 @@
     "gisement": "Gisement",
     "pnj": "Un habitant",
     "epave": "Épave",
-    "riviere": "Rivière"
+    "riviere": "Rivière",
+    "rivage": "Rivage",
+    "inconnue": "Terre inconnue"
   },
-  "tiragesEpaves": { "plage": 0.3, "riviere": 0.3, "ailleurs": 0.02 },
   "obstacles": {
     "souche": { "outil": "hache", "image": "stump", "pieces": { "min": 2, "max": 5 } },
     "rocher": { "outil": "hache", "image": "boulder", "pieces": { "min": 2, "max": 5 } }
   },
-  "teintes": {"7": {"couleur": "#f2d98a", "alpha": 0.07}, "6": {"couleur": "#c96b3c", "alpha": 0.1}, "5": {"couleur": "#8a4fb0", "alpha": 0.12}},
   "porteeReperage": {"base": 1, "recherche": "cartographie", "portee": 2},
-  "fleuve": { "ligne": 2, "largeur": 2 },
-  "anneaux": [
+  "emplacements": [
+    { "id": "1", "coin": [0, 5], "zones": 5, "rayon": 50 },
+    { "id": "2", "coin": [3, 0], "zones": 5, "rayon": 50 },
+    { "id": "3", "coin": [9, 0], "zones": 5, "rayon": 50 },
+    { "id": "4", "coin": [12, 5], "zones": 5, "rayon": 50 },
+    { "id": "5", "coin": [9, 10], "zones": 5, "rayon": 50 },
+    { "id": "6", "coin": [3, 10], "zones": 5, "rayon": 50 },
+    { "id": "centre", "coin": [6, 5], "zones": 5, "rayon": 50 },
+    { "id": "A", "coin": [0, 0], "zones": 2, "rayon": 16 },
+    { "id": "B", "coin": [0, 13], "zones": 2, "rayon": 16 }
+  ],
+  "ponts": [
+    { "de": "1", "vers": "2", "x": [79, 80], "y": [90, 109] },
+    { "de": "2", "vers": "3", "x": [160, 179], "y": [49, 50] },
+    { "de": "3", "vers": "4", "x": [259, 260], "y": [90, 109] },
+    { "de": "4", "vers": "5", "x": [259, 260], "y": [190, 209] },
+    { "de": "5", "vers": "6", "x": [160, 179], "y": [249, 250] },
+    { "de": "1", "vers": "centre", "x": [100, 119], "y": [149, 150] },
+    { "de": "2", "vers": "centre", "x": [139, 140], "y": [90, 109] },
+    { "de": "3", "vers": "centre", "x": [199, 200], "y": [90, 109] },
+    { "de": "4", "vers": "centre", "x": [220, 239], "y": [149, 150] },
+    { "de": "5", "vers": "centre", "x": [199, 200], "y": [190, 209] },
+    { "de": "6", "vers": "centre", "x": [139, 140], "y": [190, 209] }
+  ],
+  "iles": [
     {
-      "anneau": 7,
+      "emplacement": "1",
       "ere": "artisanat",
-      "nombreObstacles": { "min": 0, "max": 4 },
+      "region": "cote",
+      "nom": "La Côte",
+      "depart": { "zone": [0, 2], "case": [10, 10], "gisements": ["foret", "roche", "glaisiere"] },
+      "sol": "herbe",
+      "teinte": { "couleur": "#f2d98a", "alpha": 0.07 },
+      "nombreObstacles": { "min": 2, "max": 10 },
       "obstacles": [
         { "type": "souche", "poids": 3 },
         { "type": "rocher", "poids": 2 }
       ],
       "gisements": [
-        { "ressource": "foret", "poids": 4 },
-        { "ressource": "roche", "poids": 3 },
-        { "ressource": "glaisiere", "poids": 2 }
-      ],
-      "coutDefrichage": { "objets": { "planche": 20 }, "pieces": { "rivet": 5 }, "outil": "hache" }
+        { "ressource": "foret", "poids": 4, "cases": 12 },
+        { "ressource": "roche", "poids": 3, "cases": 10 },
+        { "ressource": "glaisiere", "poids": 2, "cases": 9 },
+        { "ressource": "plage", "poids": 1, "cases": 9 }
+      ]
     },
     {
-      "anneau": 6,
+      "emplacement": "2",
       "ere": "fer",
-      "nombreObstacles": { "min": 0, "max": 4 },
+      "region": "collines",
+      "nom": "Les Collines",
+      "sol": "colline",
+      "teinte": { "couleur": "#c96b3c", "alpha": 0.1 },
+      "nombreObstacles": { "min": 2, "max": 10 },
       "obstacles": [
         { "type": "souche", "poids": 1 },
         { "type": "rocher", "poids": 3 }
       ],
       "gisements": [
-        { "ressource": "mine-fer", "poids": 3 },
-        { "ressource": "mine-cuivre", "poids": 2 }
+        { "ressource": "mine-fer", "poids": 3, "cases": 10 },
+        { "ressource": "mine-cuivre", "poids": 2, "cases": 9 },
+        { "ressource": "filon-etain", "poids": 1, "cases": 6, "recherche": "creuset" },
+        { "ressource": "roche", "poids": 1, "cases": 10 }
+      ]
+    },
+    {
+      "emplacement": "3",
+      "ere": "industrielle",
+      "region": "marais",
+      "nom": "Le Marais noir",
+      "sol": "marais",
+      "teinte": { "couleur": "#8a4fb0", "alpha": 0.12 },
+      "nombreObstacles": { "min": 2, "max": 10 },
+      "obstacles": [
+        { "type": "souche", "poids": 3 },
+        { "type": "rocher", "poids": 1 }
       ],
-      "coutDefrichage": { "objets": { "brique": 30, "planche": 30 }, "pieces": { "rivet": 10, "engrenage": 3 }, "outil": "pioche-fer" }
+      "gisements": [
+        { "ressource": "houillere", "poids": 3, "cases": 10 },
+        { "ressource": "glaisiere", "poids": 1, "cases": 9 }
+      ]
     }
   ],
   "speciales": [
-    { "x": 0, "y": 7, "type": "depart", "donnees": {}, "indice": "L'épave sur la côte" },
-    { "x": 0, "y": 5, "type": "gisement", "donnees": { "ressource": "mine-fer", "riche": true, "recherche": "siderurgie", "cote": 4 }, "indice": "Des traces de rouille dans le sol" },
-    { "x": 0, "y": 9, "type": "ruine", "donnees": { "pieces": { "rivet": 25, "engrenage": 8 }, "fragmentPlan": { "recherche": "siderurgie", "reduction": 50 } }, "indice": "Un vieil atelier effondré" },
-    { "x": 1, "y": 9, "type": "riviere", "donnees": {}, "indice": "On entend de l'eau couler" },
-    { "x": 0, "y": 8, "type": "epave", "donnees": { "epave": "barque" }, "indice": "" },
-    { "x": 1, "y": 4, "type": "epave", "donnees": { "epave": "navire-marchand" }, "indice": "" },
-    { "x": 7, "y": 7, "type": "pasDeTir", "donnees": {}, "indice": "Une grande structure au cœur de l'île" },
-    {"x": 0, "y": 12, "type": "ilot", "donnees": {"nom": "Épave légendaire", "recherche": "navigation", "reveleePar": ["mini-port", "phare"], "pieces": {"rivet": 40, "engrenage": 15}, "trouvaille": "lingot_boeuf"}, "indice": "Une silhouette au large"},
-    {"x": 1, "y": 13, "type": "mine", "donnees": {"colline": {"x": 4, "y": 0, "largeur": 3, "hauteur": 12}, "entree": {"x": 7, "y": 5}, "sortie": {"x": 3, "y": 5}, "ressource": "mine-fer", "riche": true, "cote": 4, "x": 8, "y": 4}, "indice": "Des étais en bois au pied de la colline"},
-    {"x": 2, "y": 13, "type": "grotte", "donnees": {"multTrouvailles": 5, "trouvaillesGaranties": 2, "ressource": "roche", "cote": 4}, "indice": "Un courant d'air sort de la roche"},
-    {"x": 3, "y": 13, "type": "tourbiere", "donnees": {"ressource": "tourbe", "cote": 6, "recherche": "tourbe", "stock": 500}, "indice": "Le sol est spongieux et sombre"},
-    {"x": 2, "y": 7, "type": "geyser", "donnees": {"geysers": [{"x": 4, "y": 5}, {"x": 7, "y": 5}, {"x": 5, "y": 7}]}, "indice": "De la vapeur monte du sol"}
+    { "ile": "1", "x": 0, "y": 2, "type": "depart", "donnees": {}, "indice": "L'épave sur la côte" },
+    { "ile": "1", "x": 1, "y": 3, "type": "ruine", "donnees": { "pieces": { "rivet": 25, "engrenage": 8 }, "fragmentPlan": { "recherche": "siderurgie", "reduction": 50 } }, "indice": "Un vieil atelier effondré" },
+    { "ile": "1", "x": 3, "y": 1, "type": "riviere", "donnees": {}, "indice": "On entend de l'eau couler" },
+    { "ile": "1", "x": 1, "y": 0, "type": "epave", "donnees": { "epave": "barque" }, "indice": "" },
+    { "ile": "1", "x": 1, "y": 5, "type": "ilot", "donnees": {"nom": "Épave légendaire", "recherche": "navigation", "reveleePar": ["mini-port", "phare"], "pieces": {"rivet": 40, "engrenage": 15}, "trouvaille": "lingot_boeuf"}, "indice": "Une silhouette au large" },
+    { "ile": "2", "x": 3, "y": 3, "type": "gisement", "donnees": { "ressource": "mine-fer", "riche": true, "recherche": "siderurgie", "cote": 4 }, "indice": "Des traces de rouille dans le sol" },
+    { "ile": "2", "x": 1, "y": 3, "type": "epave", "donnees": { "epave": "navire-marchand" }, "indice": "" },
+    { "ile": "2", "x": 2, "y": 2, "type": "mine", "donnees": {"colline": {"x": 9, "y": 0, "largeur": 3, "hauteur": 20}, "entree": {"x": 12, "y": 9}, "sortie": {"x": 8, "y": 9}, "ressource": "mine-fer", "riche": true, "cote": 4, "x": 14, "y": 8}, "indice": "Des étais en bois au pied de la colline" },
+    { "ile": "2", "x": 3, "y": 2, "type": "grotte", "donnees": {"multTrouvailles": 5, "trouvaillesGaranties": 2, "ressource": "roche", "cote": 4}, "indice": "Un courant d'air sort de la roche" },
+    { "ile": "2", "x": 2, "y": 1, "type": "tourbiere", "donnees": {"ressource": "tourbe", "cote": 6, "recherche": "tourbe", "stock": 500}, "indice": "Le sol est spongieux et sombre" },
+    { "ile": "2", "x": 1, "y": 2, "type": "geyser", "donnees": {"geysers": [{"x": 6, "y": 8}, {"x": 12, "y": 8}, {"x": 9, "y": 12}]}, "indice": "De la vapeur monte du sol" }
   ]
 }

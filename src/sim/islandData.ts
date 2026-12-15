@@ -1,6 +1,6 @@
 /** Validation de data/pieces.json et data/ile.json, appelée par buildGameData. */
 import { RARETES, SPECIAL_PARCEL_TYPES } from '../core/types';
-import type { IslandDef, ObstacleDef, PieceDef, RingDef, SpecialParcelDef, SpecialParcelType, WreckDef, RepereDef, ResearchDef, TrouvailleBalance, TrouvailleDef, ProjectDef, ShowcaseBonus, ConvoyDef, MapData, MerchantDef, MerchantOffer, PassageDef } from '../core/types';
+import type { BridgeDef, ClearingCost, EmplacementDef, IleDef, IslandDef, ObstacleDef, PieceDef, SpecialParcelDef, SpecialParcelType, WreckDef, RepereDef, ResearchDef, TrouvailleBalance, TrouvailleDef, ProjectDef, ShowcaseBonus, ConvoyDef, MapData, MerchantDef, MerchantOffer, PassageDef } from '../core/types';
 
 interface Sink {
   add(msg: string): void;
@@ -133,7 +133,6 @@ export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island:
   const file = 'reperes.json';
   if (!Array.isArray(raw)) p.add(`${file} : liste de repères attendue`);
   const side = island?.tailleParcelle ?? 0;
-  const count = island?.taille ?? 0;
   const ids = new Set<string>();
   const places = new Set<string>();
   const out = list(raw).map((entry, i) => {
@@ -146,8 +145,8 @@ export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island:
     const def: RepereDef = {
       id: text(e.id),
       nom: text(e.nom),
-      parcelle: [int(at[0]), int(at[1])],
-      case: [int(cell[0]), int(cell[1])],
+      parcelle: at.length === 0 ? [0, 0] : [int(at[0]), int(at[1])],
+      case: cell.length === 0 ? [0, 0] : [int(cell[0]), int(cell[1])],
       bloc: { sprite: text(bloc.sprite), taille: [int(size[0]), int(size[1])], icone: text(bloc.icone), couleur: text(bloc.couleur) },
       mecanique: text(e.mecanique),
       texte: list(e.texte).map(text),
@@ -162,9 +161,13 @@ export function validateReperes(p: Sink, raw: unknown, refs: IslandRefs, island:
     if (!ID_RE.test(def.id) || ids.has(def.id)) p.add(`${where} : id absent, mal formé ou en double`);
     ids.add(def.id);
     if (def.nom === '' || def.bloc.icone === '') p.add(`${where} : nom et bloc.icone attendus`);
-    const [x, y] = def.parcelle;
-    if (!(x >= 0 && y >= 0 && x < count && y < count) || places.has(`${x},${y}`)) p.add(`${where} : parcelle hors de l’île ou déjà prise`);
-    places.add(`${x},${y}`);
+    if (e.ile !== undefined) {
+      def.ile = text(e.ile);
+      const em = island?.emplacements.find((m) => m.id === def.ile);
+      const [x, y] = def.parcelle;
+      if (em === undefined || !(x >= 0 && y >= 0 && x < em.zones && y < em.zones) || places.has(`${def.ile}:${x},${y}`)) p.add(`${where} : île inconnue, zone hors de l’île ou déjà prise`);
+      places.add(`${def.ile}:${x},${y}`);
+    }
     const [w, h] = def.bloc.taille;
     if (!(w >= 1 && h >= 1 && w <= side && h <= side)) p.add(`${where} : bloc.taille invalide`);
     if (!(def.case[0] >= 0 && def.case[1] >= 0 && def.case[0] < side && def.case[1] < side)) p.add(`${where} : case hors de la parcelle`);
@@ -225,7 +228,6 @@ export function validateTrouvailles(p: Sink, raw: unknown, refs: IslandRefs): Tr
       icone: text(e.icone),
       anecdote: text(e.anecdote),
     };
-    if (e.anneau !== undefined) def.anneau = int(e.anneau);
     if (e.region !== undefined) def.region = text(e.region);
     if (!/^[a-z0-9]+([-_][a-z0-9]+)*$/.test(def.id) || ids.has(def.id)) p.add(`${where} : id absent, mal formé ou en double`);
     ids.add(def.id);
@@ -300,6 +302,8 @@ export function validatePassages(
   const file = 'passages.json';
   if (!Array.isArray(raw)) p.add(`${file} : liste de passages attendue`);
   const ids = new Set<string>();
+  // Archipel : les passages restent des données inactives (base des ponts, étape 3).
+  if (map?.archipel) map = undefined;
   const regions = new Set(map?.regions.map((r) => r.id));
   const out = list(raw).map((entry, i) => {
     const e = rec(entry);
@@ -493,54 +497,105 @@ function specialData(p: Sink, where: string, s: SpecialParcelDef, side: number, 
   }
 }
 
-function ring(p: Sink, where: string, raw: unknown, refs: IslandRefs, pieces: ReadonlySet<string>): RingDef {
-  const e = rec(raw);
-  const cost = rec(e.coutDefrichage);
-  const out: RingDef = {
-    anneau: int(e.anneau),
-    ere: text(e.ere),
-    nombreObstacles: range(p, `${where} : nombreObstacles`, e.nombreObstacles, 0),
-    obstacles: weighted(p, `${where} : obstacles`, e.obstacles, 'type', (id) => ID_RE.test(id)).map(({ id, poids }) => ({ type: id, poids })),
-    gisements: weighted(p, `${where} : gisements`, e.gisements, 'ressource', (id) => refs.resources.has(id)).map(({ id, poids }) => ({ ressource: id, poids })),
-    coutDefrichage: {
-      objets: amounts(p, `${where} : objets`, cost.objets, refs.items),
-      pieces: amounts(p, `${where} : pieces`, cost.pieces, pieces),
-      outil: text(cost.outil),
-    },
+/** Coût de défrichage d'une île (data/balance/ile.json). */
+function clearingCost(p: Sink, where: string, raw: unknown, refs: IslandRefs, pieces: ReadonlySet<string>): ClearingCost {
+  const cost = rec(raw);
+  const out: ClearingCost = {
+    objets: amounts(p, `${where} : objets`, cost.objets, refs.items),
+    pieces: amounts(p, `${where} : pieces`, cost.pieces, pieces),
+    outil: text(cost.outil),
   };
-  if (!refs.eras.has(out.ere)) p.add(`${where} : ère inconnue « ${out.ere} »`);
-  if (!refs.items.has(out.coutDefrichage.outil)) p.add(`${where} : outil absent ou inconnu`);
+  if (!refs.items.has(out.outil)) p.add(`${where} : outil absent ou inconnu`);
   if (cost.consomme !== undefined) {
     if (typeof cost.consomme !== 'boolean') p.add(`${where} : consomme : booléen attendu`);
-    else out.coutDefrichage.consomme = cost.consomme;
+    else out.consomme = cost.consomme;
   }
   return out;
 }
 
-export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: readonly PieceDef[], wrecks: readonly WreckDef[] = []): IslandDef | undefined {
+const EMPLACEMENT_RE = /^[A-Za-z0-9]+$/;
+const pair = (v: unknown): [number, number] => [int(list(v)[0]), int(list(v)[1])];
+
+function ile(p: Sink, where: string, raw: unknown, refs: IslandRefs, costs: Rec, pieces: ReadonlySet<string>): IleDef {
+  const e = rec(raw);
+  const out: IleDef = {
+    emplacement: text(e.emplacement),
+    ere: text(e.ere),
+    region: text(e.region),
+    nom: text(e.nom),
+    sol: text(e.sol),
+    nombreObstacles: range(p, `${where} : nombreObstacles`, e.nombreObstacles, 0),
+    obstacles: weighted(p, `${where} : obstacles`, e.obstacles, 'type', (id) => ID_RE.test(id)).map(({ id, poids }) => ({ type: id, poids })),
+    gisements: list(e.gisements).map((g, k) => {
+      const d = rec(g);
+      const entry: IleDef['gisements'][number] = { ressource: text(d.ressource), poids: int(d.poids), cases: int(d.cases) };
+      if (!refs.resources.has(entry.ressource)) p.add(`${where} : gisements[${k}] : ressource inconnue « ${entry.ressource} »`);
+      if (!(entry.poids >= 1) || !(entry.cases >= 1)) p.add(`${where} : gisements[${k}] : poids et cases entiers ≥ 1 attendus`);
+      if (d.recherche !== undefined) {
+        entry.recherche = text(d.recherche);
+        if (!refs.research.has(entry.recherche)) p.add(`${where} : gisements[${k}] : recherche inconnue`);
+      }
+      return entry;
+    }),
+    coutDefrichage: clearingCost(p, `balance/ile.json : coutDefrichage.${text(e.emplacement)}`, costs[text(e.emplacement)], refs, pieces),
+  };
+  if (!refs.eras.has(out.ere)) p.add(`${where} : ère inconnue « ${out.ere} »`);
+  if (out.region === '' || out.nom === '' || out.sol === '') p.add(`${where} : region, nom et sol attendus`);
+  if (e.depart !== undefined) {
+    const d = rec(e.depart);
+    out.depart = { zone: pair(d.zone), case: pair(d.case), gisements: list(d.gisements).map(text) };
+    for (const id of out.depart.gisements) if (!refs.resources.has(id)) p.add(`${where} : depart : ressource inconnue « ${id} »`);
+  }
+  if (e.teinte !== undefined) {
+    const t = rec(e.teinte);
+    const alpha = typeof t.alpha === 'number' && t.alpha >= 0 && t.alpha <= 1 ? t.alpha : NaN;
+    if (!/^#[0-9a-f]{6}$/i.test(text(t.couleur)) || Number.isNaN(alpha)) p.add(`${where} : teinte : couleur et alpha attendus`);
+    else out.teinte = { couleur: text(t.couleur), alpha };
+  }
+  if (e.ilot !== undefined) {
+    const i = rec(e.ilot);
+    out.ilot = { emplacement: text(i.emplacement), quete: text(i.quete) };
+    if (out.ilot.emplacement === '' || out.ilot.quete === '') p.add(`${where} : ilot : emplacement et quete attendus`);
+  }
+  return out;
+}
+
+export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: readonly PieceDef[], wrecks: readonly WreckDef[] = [], balance: unknown = undefined): IslandDef | undefined {
   if (raw === undefined) return undefined;
   const file = 'ile.json';
   const e = rec(raw);
-  const taille = int(e.taille);
-  const sea = rec(e.mer);
+  const grid = rec(e.grille);
+  const coast = rec(e.cote);
+  const names = rec(e.terrains);
   const out: IslandDef = {
     graine: int(e.graine),
-    taille,
     tailleParcelle: int(e.tailleParcelle),
-    mer: { chance: typeof sea.chance === 'number' ? sea.chance : NaN },
+    grille: { largeur: int(grid.largeur), hauteur: int(grid.hauteur) },
+    cote: { retraitMax: int(coast.retraitMax), protectionPont: int(coast.protectionPont) },
+    degagement: int(e.degagement),
     debitRichePct: int(e.debitRichePct),
+    terrains: { large: text(names.large), hautFond: text(names.hautFond), plage: text(names.plage), riviere: text(names.riviere), inconnu: text(names.inconnu) },
+    terrainGisements: {},
     icones: {},
     noms: {},
     obstacles: {},
-    anneaux: [],
+    emplacements: [],
+    ponts: [],
+    iles: [],
     speciales: [],
   };
   if (Number.isNaN(out.graine)) p.add(`${file} : graine entière attendue`);
-  if (!(taille >= 3 && taille % 2 === 1)) p.add(`${file} : taille : entier impair ≥ 3 attendu`);
   if (!(out.debitRichePct >= 100)) p.add(`${file} : debitRichePct : entier ≥ 100 attendu`);
   if (!(out.tailleParcelle >= 1)) p.add(`${file} : tailleParcelle : entier ≥ 1 attendu`);
-  if (!Array.isArray(e.anneaux) || !Array.isArray(e.speciales)) p.add(`${file} : listes anneaux et speciales attendues`);
-  if (!(out.mer.chance >= 0 && out.mer.chance < 1)) p.add(`${file} : mer.chance : nombre entre 0 (inclus) et 1 (exclu) attendu`);
+  if (!(out.grille.largeur >= 1 && out.grille.hauteur >= 1)) p.add(`${file} : grille : largeur et hauteur entières ≥ 1 attendues`);
+  if (!(out.cote.retraitMax >= 0 && out.cote.protectionPont >= 0)) p.add(`${file} : cote : retraitMax et protectionPont entiers ≥ 0 attendus`);
+  if (!(out.degagement >= 0)) p.add(`${file} : degagement : entier ≥ 0 attendu`);
+  if (Object.values(out.terrains).includes('')) p.add(`${file} : terrains : large, hautFond, plage, riviere et inconnu attendus`);
+  for (const [key, name] of Object.entries(rec(e.terrainGisements))) {
+    if (!refs.resources.has(key) || typeof name !== 'string' || name === '') p.add(`${file} : terrainGisements : « ${key} » invalide`);
+    else out.terrainGisements[key] = name;
+  }
+  if (!Array.isArray(e.emplacements) || !Array.isArray(e.iles) || !Array.isArray(e.speciales)) p.add(`${file} : listes emplacements, iles et speciales attendues`);
   for (const [key, icon] of Object.entries(rec(e.icones))) {
     const known = key === 'defaut' || (SPECIAL_PARCEL_TYPES as readonly string[]).includes(key) || refs.resources.has(key);
     if (!known) p.add(`${file} : icones : clé inconnue « ${key} »`);
@@ -556,32 +611,12 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
   }
 
   for (const w of wrecks) {
-    if (w.taille[0] > out.tailleParcelle || w.taille[1] > out.tailleParcelle) p.add(`${file} : épave « ${w.id} » plus grande qu'une parcelle`);
-  }
-  if (e.fleuve !== undefined) {
-    const f = rec(e.fleuve);
-    out.fleuve = { ligne: int(f.ligne), largeur: int(f.largeur) };
-    if (!(out.fleuve.ligne >= 1 && out.fleuve.ligne < taille && out.fleuve.largeur >= 1 && out.fleuve.largeur < out.tailleParcelle)) p.add(`${file} : fleuve : ligne et largeur dans la grille attendues`);
-  }
-  if (e.teintes !== undefined) {
-    out.teintes = {};
-    for (const [key, raw] of Object.entries(rec(e.teintes))) {
-      const t = rec(raw);
-      const alpha = typeof t.alpha === 'number' && t.alpha >= 0 && t.alpha <= 1 ? t.alpha : NaN;
-      if (!/^#[0-9a-f]{6}$/i.test(text(t.couleur)) || Number.isNaN(alpha)) p.add(`${file} : teintes.${key} : couleur et alpha attendus`);
-      else out.teintes[key] = { couleur: text(t.couleur), alpha };
-    }
+    if (w.taille[0] > out.tailleParcelle || w.taille[1] > out.tailleParcelle) p.add(`${file} : épave « ${w.id} » plus grande qu'une zone`);
   }
   if (e.porteeReperage !== undefined) {
     const r = rec(e.porteeReperage);
     out.porteeReperage = { base: int(r.base), recherche: text(r.recherche), portee: int(r.portee) };
     if (!refs.research.has(out.porteeReperage.recherche) || !(out.porteeReperage.base >= 1) || !(out.porteeReperage.portee >= out.porteeReperage.base)) p.add(`${file} : porteeReperage : base, recherche et portee attendues`);
-  }
-  if (e.tiragesEpaves !== undefined) {
-    const d = rec(e.tiragesEpaves);
-    const chance = (v: unknown): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : NaN);
-    out.tiragesEpaves = { plage: chance(d.plage), riviere: chance(d.riviere), ailleurs: chance(d.ailleurs) };
-    if (Object.values(out.tiragesEpaves).some(Number.isNaN)) p.add(`${file} : tiragesEpaves : plage, riviere et ailleurs entre 0 et 1 attendus`);
   }
 
   const pieceIds = new Set(pieces.map((x) => x.id));
@@ -589,16 +624,36 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     if (!ID_RE.test(key)) p.add(`${file} : obstacles : clé mal formée « ${key} »`);
     else out.obstacles[key] = obstacle(p, `${file} : obstacles.${key}`, def, refs, pieceIds);
   }
-  const rings = new Set<number>();
-  out.anneaux = list(e.anneaux).map((entry, i) => {
-    const r = ring(p, `${file} : anneaux[${i}]`, entry, refs, pieceIds);
-    if (!(r.anneau >= 0 && r.anneau <= (taille - 1) / 2) || rings.has(r.anneau)) p.add(`${file} : anneaux[${i}] : anneau hors grille ou en double`);
-    rings.add(r.anneau);
-    for (const o of r.obstacles) if (out.obstacles[o.type] === undefined) p.add(`${file} : anneaux[${i}] : obstacle non décrit « ${o.type} »`);
-    if (r.nombreObstacles.max > out.tailleParcelle ** 2) p.add(`${file} : anneaux[${i}] : trop d'obstacles pour une parcelle`);
-    if (!pieces.some((x) => x.ere === r.ere)) p.add(`${file} : anneaux[${i}] : aucune pièce pour l'ère « ${r.ere} »`);
+
+  const ids = new Set<string>();
+  out.emplacements = list(e.emplacements).map((entry, i) => {
+    const d = rec(entry);
+    const where = `${file} : emplacements[${i}]`;
+    const em: EmplacementDef = { id: text(d.id), coin: pair(d.coin), zones: int(d.zones), rayon: int(d.rayon) };
+    if (!EMPLACEMENT_RE.test(em.id) || ids.has(em.id)) p.add(`${where} : id absent, mal formé ou en double`);
+    ids.add(em.id);
+    if (!(em.zones >= 1 && em.rayon >= 1)) p.add(`${where} : zones et rayon entiers ≥ 1 attendus`);
+    if (!(em.coin[0] >= 0 && em.coin[1] >= 0 && em.coin[0] + em.zones <= out.grille.largeur && em.coin[1] + em.zones <= out.grille.hauteur)) p.add(`${where} : bloc hors de la grille`);
+    return em;
+  });
+  out.ponts = list(e.ponts).map((entry, i) => {
+    const d = rec(entry);
+    const b: BridgeDef = { de: text(d.de), vers: text(d.vers), x: pair(d.x), y: pair(d.y) };
+    if (!ids.has(b.de) || !ids.has(b.vers)) p.add(`${file} : ponts[${i}] : emplacements inconnus`);
+    if (!(b.x[0] <= b.x[1] && b.y[0] <= b.y[1])) p.add(`${file} : ponts[${i}] : bornes x et y attendues`);
+    return b;
+  });
+  const costs = rec(rec(balance).coutDefrichage);
+  const done = new Set<string>();
+  out.iles = list(e.iles).map((entry, i) => {
+    const where = `${file} : iles[${i}]`;
+    const r = ile(p, where, entry, refs, costs, pieceIds);
+    if (!ids.has(r.emplacement) || done.has(r.emplacement)) p.add(`${where} : emplacement inconnu ou en double « ${r.emplacement} »`);
+    done.add(r.emplacement);
+    for (const o of r.obstacles) if (out.obstacles[o.type] === undefined) p.add(`${where} : obstacle non décrit « ${o.type} »`);
     return r;
   });
+  if (out.iles.filter((x) => x.depart !== undefined).length !== 1) p.add(`${file} : il faut exactement une île avec « depart »`);
 
   const cells = new Set<string>();
   out.speciales = list(e.speciales).map((entry, i) => {
@@ -607,17 +662,19 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
     const x = int(s.x);
     const y = int(s.y);
     const type = text(s.type) as SpecialParcelType;
-    if (!(x >= 0 && x < taille && y >= 0 && y < taille) || cells.has(`${x},${y}`)) p.add(`${where} : case hors grille ou en double`);
-    cells.add(`${x},${y}`);
+    const em = out.emplacements.find((m) => m.id === text(s.ile));
+    const inside = em !== undefined && (type === 'ilot'
+      ? em.coin[0] + x >= 0 && em.coin[1] + y >= 0 && em.coin[0] + x < out.grille.largeur && em.coin[1] + y < out.grille.hauteur
+      : x >= 0 && y >= 0 && x < em.zones && y < em.zones);
+    if (!inside || cells.has(`${text(s.ile)}:${x},${y}`)) p.add(`${where} : île inconnue, zone hors de l'île ou en double`);
+    cells.add(`${text(s.ile)}:${x},${y}`);
     if (!SPECIAL_PARCEL_TYPES.includes(type)) p.add(`${where} : type inconnu « ${type} »`);
     if (typeof s.indice !== 'string') p.add(`${where} : indice attendu`);
-    const special: SpecialParcelDef = { x, y, type, donnees: structuredClone(rec(s.donnees)), indice: text(s.indice) };
+    const special: SpecialParcelDef = { ile: text(s.ile), x, y, type, donnees: structuredClone(rec(s.donnees)), indice: text(s.indice) };
     specialData(p, where, special, out.tailleParcelle, refs, pieceIds);
     if (type === 'epave' && !wrecks.some((w) => w.id === special.donnees.epave)) p.add(`${where} : épave inconnue`);
     return special;
   });
-  for (const type of ['depart', 'pasDeTir'] as const) {
-    if (out.speciales.filter((s) => s.type === type).length !== 1) p.add(`${file} : il faut exactement une parcelle « ${type} »`);
-  }
+  if (out.speciales.filter((s) => s.type === 'depart').length !== 1) p.add(`${file} : il faut exactement une parcelle « depart »`);
   return out;
 }

@@ -263,8 +263,8 @@ function readCamera(c: unknown): Camera | null {
 
 /**
  * Conversion d'une version vers la suivante (clé : version de départ).
- * Aucune pour la 1 ni la 2 : la grande île (E3) puis ses zones (E4) ont
- * remplacé l'ancienne découpe.
+ * Aucune pour la 1, la 2 ni la 3 : la grande île (E3), ses zones (E4) puis
+ * l'archipel ont remplacé l'ancienne carte.
  */
 const MIGRATIONS: Readonly<Record<number, (save: Obj) => Obj>> = {};
 
@@ -278,6 +278,17 @@ function migrate(raw: Obj): Obj | null {
     save = { ...step(save), version: (version as number) + 1 };
   }
   return save;
+}
+
+/** Vrai si le texte est une sauvegarde d'une version plus ancienne qu'on ne sait pas reprendre (la carte a changé). */
+export function isOutdatedSave(text: string): boolean {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return false;
+  }
+  return isObj(raw) && isInt(raw.version) && (raw.version as number) < SAVE_VERSION && migrate(raw) === null;
 }
 
 export function decodeSave(text: string): SaveFile | null {

@@ -4,7 +4,7 @@
  * Le bouton « Défricher » émet `clearParcel`.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import { hasTool, storedCount } from '../core/types';
+import { clearingCostOf, hasTool, storedCount } from '../core/types';
 import type { Command, DepositParcelData, IsletParcelData, GameData, IslandQuery, WorldState } from '../core/types';
 import { createSheet } from './sheet';
 
@@ -31,7 +31,7 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   const def = data.island;
   const name = (id: string): string => def?.noms[id] ?? data.items.find((i) => i.id === id)?.name ?? id;
   if (p.speciale === 'ilot') {
-    const islet = (p.donnees ?? def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees) as unknown as IsletParcelData;
+    const islet = p.donnees as unknown as IsletParcelData;
     const ready = world.research.done.includes(islet.recherche);
     const research = data.research.find((r) => r.id === islet.recherche)?.name ?? islet.recherche;
     return {
@@ -40,12 +40,12 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
       ready,
     };
   }
-  const deposit = p.speciale === 'gisement' ? ((p.donnees ?? def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees) as unknown as DepositParcelData | undefined) : undefined;
+  const deposit = p.speciale === 'gisement' ? (p.donnees as unknown as DepositParcelData | undefined) : undefined;
   // Carte Tiled : gisement de la zone qui attend une recherche (étain…).
   const locked = deposit?.recherche ?? data.map?.gisements.find((g) => g.ressource === p.gisement)?.recherche;
   const resource = data.resources.find((r) => r.id === (deposit?.ressource ?? p.gisement));
   const content = deposit ? `${resource?.name}${deposit.riche ? ' (riche)' : ''}` : p.speciale !== null ? name(p.speciale) : (resource?.name ?? 'rien de particulier');
-  const lines = [`${p.icone} ${island.layout.zones ? `Zone repérée${p.region ? ` · ${data.map?.regions.find((r) => r.id === p.region)?.nom ?? ''}` : ''}` : 'Parcelle repérée'}`];
+  const lines = [`${p.icone} ${p.rivage ? (def?.noms.rivage ?? 'Rivage') : 'Zone repérée'}${p.region ? ` · ${data.map?.regions.find((r) => r.id === p.region)?.nom ?? ''}` : ''}`];
   if (p.indice !== '') lines.push(p.indice);
   lines.push(`Contenu probable : ${content}`);
   const wreck = island.wreckOf(index);
@@ -57,7 +57,7 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   const obstacles = [...new Set(p.obstacles.map((o) => name(o.type)))].join(', ');
   lines.push(`Obstacles : ${obstacles || 'aucun'}`);
 
-  const cost = def?.anneaux.find((r) => r.anneau === p.anneau)?.coutDefrichage;
+  const cost = clearingCostOf(data, p);
   if (cost === undefined) return { text: lines.join('\n'), clear: 'Défricher — pas encore possible', ready: false };
   const price: string[] = [];
   const missing: string[] = [];
@@ -88,6 +88,11 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   };
 }
 
+/** Fiche d'un emplacement réservé (ère pas encore faite). */
+export function unknownLandText(data: Readonly<GameData>): string {
+  return data.island?.noms.inconnue ?? 'Terre inconnue';
+}
+
 export function initParcelPanel(
   host: HTMLElement,
   world: Readonly<WorldState>,
@@ -113,13 +118,17 @@ export function initParcelPanel(
 
   let parcel = -1;
   let shown = '';
+  /** Emplacement réservé : « Terre inconnue », sans bouton. */
+  let unknown = false;
   function close(): void {
     parcel = -1;
     shown = '';
+    unknown = false;
+    clear.style.display = '';
     panel.style.display = 'none';
   }
   const update = (): void => {
-    if (parcel < 0 || island === null) return;
+    if (parcel < 0 || island === null || unknown) return;
     if (island.stateOf(parcel) !== 'reperee') {
       close();
       return;
@@ -138,6 +147,13 @@ export function initParcelPanel(
     open: (x, y) => {
       close();
       const index = island?.parcelAt(x, y) ?? -1;
+      if (island !== null && index >= 0 && island.layout.parcels[index]!.reservee) {
+        unknown = true;
+        info.textContent = unknownLandText(data);
+        clear.style.display = 'none';
+        panel.style.display = 'block';
+        return;
+      }
       if (island === null || index < 0 || island.stateOf(index) !== 'reperee') return;
       parcel = index;
       cell = { x, y };
