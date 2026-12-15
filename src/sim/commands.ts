@@ -29,6 +29,8 @@ import { extractableResource, natureAt } from './terrain';
 import { applyReveals, clearParcel, clearWholeIsland, exploreAllIslets, isFixedTunnel, isGeyser, islandRefusal, syncIsland, removeObstacle, repereAt, searchRuin } from './island';
 import { convoyClock, fillConvoy } from './convoys';
 import { buyOffer, merchantClock, nextPassage, sellDuplicate } from './merchant';
+import { ackPrologue } from './steps';
+import { ackDialogue, talkAt } from './quests';
 import { completeAllProjects, deliverProject } from './projects';
 import { addAllFinds, canExpose, collectVisitors, giveDuplicate } from './trouvailles';
 
@@ -600,8 +602,16 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
         applyReveals(world, data);
         world.revision += 1;
       }
+      if (talkAt(world, data, found.def.id)) world.revision += 1;
       return OK;
     }
+    case 'ackDialogue':
+      ackDialogue(world);
+      world.revision += 1;
+      return OK;
+    case 'ackPrologue':
+      ackPrologue(world);
+      return OK;
     case 'collectVisitors': {
       const reason = collectVisitors(world);
       return reason === null ? OK : reject(reason);

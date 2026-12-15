@@ -22,9 +22,11 @@ import pieces from '../../data/pieces.json';
 import island from '../../data/ile.json';
 import epaves from '../../data/epaves.json';
 import reperes from '../../data/reperes.json';
+import quetes from '../../data/quetes.json';
 import trouvailles from '../../data/trouvailles.json';
 import trouvaillesBalance from '../../data/balance/trouvailles.json';
 import projets from '../../data/projets.json';
+import passages from '../../data/passages.json';
 import convois from '../../data/convois.json';
 import marchand from '../../data/marchand.json';
 import type { GameDataFiles } from '../../src/core/types';
@@ -57,8 +59,10 @@ export function realFiles(keepSizes = false): GameDataFiles {
     epaves,
     reperes,
     trouvailles,
+    quetes,
     trouvaillesBalance,
     projets,
+    passages,
     convois,
     marchand,
     island,

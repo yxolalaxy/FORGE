@@ -28,16 +28,18 @@ function candidates(world: Readonly<WorldState>, data: Readonly<GameData>, sourc
 
 /**
  * Objet tiré (selon le poids de sa rareté) parmi ceux de la source pas encore
- * trouvés, ou null. `roll` : entier 32 bits. `ere` : préfère cette ère.
+ * trouvés, ou null. `roll` : entier 32 bits. Préférence : la région (carte
+ * Tiled, `TrouvailleDef.region`), sinon l'ère `ere`, sinon tous.
  */
 export function drawTrouvaille(
   world: Readonly<WorldState>, data: Readonly<GameData>, source: string, roll: number,
-  ere: EraId | null = null, upTo: EraId | null = null,
+  ere: EraId | null = null, upTo: EraId | null = null, region: string | null = null,
 ): string | null {
   const bal = data.trouvaillesBalance;
   if (bal === undefined) return null;
   const all = candidates(world, data, source, upTo);
-  const same = all.filter((t) => t.ere === ere);
+  const here = region === null ? [] : all.filter((t) => t.region === region);
+  const same = here.length > 0 ? here : all.filter((t) => t.ere === ere);
   const list = same.length > 0 ? same : all;
   const total = list.reduce((n, t) => n + bal.raretes[t.rarete].poids, 0);
   if (total <= 0) return null;

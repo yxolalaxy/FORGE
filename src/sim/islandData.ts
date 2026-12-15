@@ -1,6 +1,6 @@
 /** Validation de data/pieces.json et data/ile.json, appelée par buildGameData. */
 import { RARETES, SPECIAL_PARCEL_TYPES } from '../core/types';
-import type { IslandDef, ObstacleDef, PieceDef, RingDef, SpecialParcelDef, SpecialParcelType, WreckDef, RepereDef, ResearchDef, TrouvailleBalance, TrouvailleDef, ProjectDef, ShowcaseBonus, ConvoyDef, MerchantDef, MerchantOffer } from '../core/types';
+import type { IslandDef, ObstacleDef, PieceDef, RingDef, SpecialParcelDef, SpecialParcelType, WreckDef, RepereDef, ResearchDef, TrouvailleBalance, TrouvailleDef, ProjectDef, ShowcaseBonus, ConvoyDef, MapData, MerchantDef, MerchantOffer, PassageDef } from '../core/types';
 
 interface Sink {
   add(msg: string): void;
@@ -226,6 +226,7 @@ export function validateTrouvailles(p: Sink, raw: unknown, refs: IslandRefs): Tr
       anecdote: text(e.anecdote),
     };
     if (e.anneau !== undefined) def.anneau = int(e.anneau);
+    if (e.region !== undefined) def.region = text(e.region);
     if (!/^[a-z0-9]+([-_][a-z0-9]+)*$/.test(def.id) || ids.has(def.id)) p.add(`${where} : id absent, mal formé ou en double`);
     ids.add(def.id);
     if (def.nom === '' || def.icone === '' || def.anecdote === '') p.add(`${where} : nom, icone et anecdote attendus`);
@@ -274,6 +275,69 @@ export function validateProjects(p: Sink, raw: unknown, refs: IslandRefs, pieces
   });
   for (const r of reperes) {
     if (r.action?.type === 'ouvrirProjet' && !ids.has(r.action.projet ?? '')) p.add(`reperes.json : « ${r.id} » : projet inconnu`);
+  }
+  return out;
+}
+
+/**
+ * data/passages.json : un passage ouvert par un projet, ou verrouillé
+ * (`bientot`) ; le pont garde son repère, les autres ont un bloc et une bulle.
+ * `map` : régions et objets « passage » de la carte, vérifiés s'ils sont là.
+ */
+export function validatePassages(
+  p: Sink,
+  raw: unknown,
+  projets: readonly ProjectDef[],
+  reperes: readonly RepereDef[],
+  map: Readonly<MapData> | undefined,
+): PassageDef[] | undefined {
+  if (raw === undefined) return undefined;
+  const file = 'passages.json';
+  if (!Array.isArray(raw)) p.add(`${file} : liste de passages attendue`);
+  const ids = new Set<string>();
+  const regions = new Set(map?.regions.map((r) => r.id));
+  const out = list(raw).map((entry, i) => {
+    const e = rec(entry);
+    const where = `${file} : [${i}]`;
+    const def: PassageDef = { id: text(e.id), nom: text(e.nom), de: text(e.de), vers: text(e.vers) };
+    if (!/^[a-z0-9]+([-_][a-z0-9]+)*$/.test(def.id) || ids.has(def.id)) p.add(`${where} : id absent, mal formé ou en double`);
+    ids.add(def.id);
+    if (def.nom === '') p.add(`${where} : nom attendu`);
+    if (map !== undefined && (!regions.has(def.de) || !regions.has(def.vers))) p.add(`${where} : régions de et vers inconnues de la carte`);
+    if (e.projet !== undefined) def.projet = text(e.projet);
+    if (e.bientot !== undefined) def.bientot = text(e.bientot);
+    if ((def.projet === undefined) === (def.bientot === undefined) || def.bientot === '') p.add(`${where} : projet ou bientot attendu (l'un des deux)`);
+    if (def.projet !== undefined && !projets.some((x) => x.id === def.projet)) p.add(`${where} : projet inconnu « ${def.projet} »`);
+    if (e.repere !== undefined) {
+      def.repere = text(e.repere);
+      const r = reperes.find((x) => x.id === def.repere);
+      if (r === undefined || r.action?.projet !== def.projet) p.add(`${where} : repère inconnu ou sans ce projet « ${def.repere} »`);
+      return def;
+    }
+    const bloc = rec(e.bloc);
+    const size = list(bloc.taille);
+    const texte = [...list(e.texte).map(text), ...(def.bientot !== undefined ? [def.bientot] : [])];
+    const bulle: RepereDef = {
+      id: `passage-${def.id}`,
+      nom: def.nom,
+      parcelle: [0, 0],
+      case: [0, 0],
+      bloc: { sprite: text(bloc.sprite), taille: [int(size[0]), int(size[1])], icone: text(bloc.icone), couleur: text(bloc.couleur) },
+      mecanique: 'passage',
+      texte,
+    };
+    if (def.projet !== undefined) bulle.action = { libelle: text(e.action), type: 'ouvrirProjet', projet: def.projet };
+    if (bulle.bloc.icone === '' || bulle.bloc.couleur === '' || !(bulle.bloc.taille[0] >= 1 && bulle.bloc.taille[1] >= 1)) p.add(`${where} : bloc : icone, couleur et taille attendus`);
+    if (texte.length < 1 || texte.length > 3 || texte.includes('')) p.add(`${where} : texte : 1 à 3 lignes attendues (avec « bientot »)`);
+    if (bulle.action?.libelle === '') p.add(`${where} : action : libellé du bouton attendu`);
+    def.bulle = bulle;
+    return def;
+  });
+  for (const o of map?.objets ?? []) {
+    if (o.type === 'passage' && !ids.has(String(o.props.id))) p.add(`carte : « ${o.nom} » : passage inconnu « ${String(o.props.id)} »`);
+  }
+  if (map !== undefined) {
+    for (const id of ids) if (!map.objets.some((o) => o.type === 'passage' && o.props.id === id)) p.add(`${file} : « ${id} » absent de la carte`);
   }
   return out;
 }

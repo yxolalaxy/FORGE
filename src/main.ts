@@ -20,12 +20,17 @@ import orders from '../data/balance/orders.json';
 import news from '../data/balance/news.json';
 import pieces from '../data/pieces.json';
 import island from '../data/ile.json';
+import carte from '../data/carte.json';
+import regions from '../regions.json';
 import type { PlacedWreck, Vec2 } from './core/types';
 import epaves from '../data/epaves.json';
 import reperes from '../data/reperes.json';
+import quetes from '../data/quetes.json';
 import trouvailles from '../data/trouvailles.json';
 import trouvaillesBalance from '../data/balance/trouvailles.json';
 import projets from '../data/projets.json';
+import tutoriel from '../data/tutoriel.json';
+import passages from '../data/passages.json';
 import convois from '../data/convois.json';
 import marchand from '../data/marchand.json';
 import spriteLooks from '../data/sprites.json';
@@ -54,6 +59,10 @@ import {
   createTerrain,
   createWorld,
   createIslandQuery, missingTools,
+  carryOver,
+  withTutorial,
+  canTalk,
+  trackerText,
 } from './sim/index';
 import { ADMIN_SAVE_KEY, createAutosave, encodeSave, fromSaveCode, loadGame, SAVE_KEY, toSaveCode, type Autosave } from './save/index';
 import { openIndexedDbStore } from './save/storage';
@@ -74,13 +83,18 @@ import { initOrders } from './ui/orders';
 import { initTrouvailles } from './ui/trouvaille';
 import { initRepereBubble } from './ui/repere';
 import { initMaison } from './ui/maison';
+import { initQuests } from './ui/quetes';
 import { CONVOY_SHEET, initProjectPanel } from './ui/projet';
 import { initStandPanel } from './ui/stand';
 import { initParcelPanel } from './ui/parcelPanel';
 import { initPieces } from './ui/pieces';
 import { initUndoButton } from './ui/undo';
+import { initTutorial } from './ui/tutorial';
 import { initResearchPanel, lockedMachines } from './ui/research';
 import { initToolbar } from './ui/toolbar';
+
+/** Sauvegarde de l'îlot du naufrage (`?ilot`), séparée de la vraie partie. */
+const TUTORIAL_SAVE_KEY = 'partie-ilot';
 
 /** Période de la sauvegarde automatique (ms). */
 const AUTOSAVE_INTERVAL_MS = 10_000;
@@ -116,7 +130,16 @@ async function main(): Promise<void> {
   }
   const params = new URLSearchParams(location.search);
 
-  const data = buildGameData({ eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, epaves, reperes, trouvailles, trouvaillesBalance, projets, convois, marchand });
+  const response = await fetch(`${import.meta.env.BASE_URL}maps/ile.tmj`);
+  if (!response.ok) throw new Error(`FORGE : carte introuvable (${response.status})`);
+  const map = { tmj: (await response.json()) as unknown, def: carte, silhouettes: regions.carte.silhouettes_hors_brouillard };
+  const files = { eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, epaves, reperes, trouvailles, trouvaillesBalance, quetes };
+  const mainData = buildGameData({ ...files, map, projets, passages, convois, marchand });
+  // Îlot du naufrage (E6) : sa carte, ni projets, ni passages, ni convois, ni marchand.
+  const isletResponse = await fetch(`${import.meta.env.BASE_URL}maps/ilot.tmj`);
+  if (!isletResponse.ok) throw new Error(`FORGE : carte de l'îlot introuvable (${isletResponse.status})`);
+  const isletMap = { tmj: (await isletResponse.json()) as unknown, def: { ...carte, depart: tutoriel.carte.depart, rive2: '' }, silhouettes: tutoriel.carte.silhouettes };
+  const tutorialData = withTutorial(buildGameData({ ...files, map: isletMap }), tutoriel);
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const bench = readIntParam(params, 'bench', 1, 0);
   const benchx = readIntParam(params, 'benchx', 1, 0);
@@ -125,12 +148,16 @@ async function main(): Promise<void> {
 
   // `?admin` : partie à part, la vraie sauvegarde n'est ni lue ni écrite.
   const admin = params.has('admin');
-  const saveKey = admin ? ADMIN_SAVE_KEY : SAVE_KEY;
+  // `?ilot` : essai du tutoriel dans une sauvegarde à part, la vraie partie n'est pas touchée.
+  const saveKey = admin ? ADMIN_SAVE_KEY : params.has('ilot') ? TUTORIAL_SAVE_KEY : SAVE_KEY;
 
   // Les bancs d'essai ne lisent ni n'écrivent la sauvegarde. `?seed=` ne vaut que pour une partie neuve.
   const store = benching ? null : openIndexedDbStore();
   const loaded = store ? await loadGame(store, saveKey) : null;
   const saved = loaded?.status === 'loaded' ? loaded.save : null;
+  // Partie neuve : l'îlot du naufrage (sauf admin, bancs d'essai et `?sansTuto`) ; une sauvegarde garde son monde.
+  const inTutorial = saved ? saved.world.tutoriel !== undefined : !benching && !admin && !params.has('sansTuto');
+  const data = inTutorial ? tutorialData : mainData;
   // Les bancs d'essai gardent toute la carte constructible : pas d'île.
   const world = saved ? saved.world : createWorld(data, { seed, size: NEW_GAME_GRID_SIZE, natural: true, admin, island: !benching, ...(benching ? { gold: Number.MAX_SAFE_INTEGER } : {}) });
   if (saved) addMissingResources(world, data);
@@ -206,7 +233,7 @@ async function main(): Promise<void> {
     runner.enqueue({ type: 'collectVisitors' });
     feedback.showMessage(`Visiteurs : +${gold} or`);
     const from = homePoint();
-    for (let i = 0; i < 5; i += 1) pieceCounter.flyIcon('🪙', from, i * 100, market.hud);
+    for (let i = 0; i < 5; i += 1) pieceCounter.flyIcon('🪙', from, i * 100, market.box);
   };
   const repereActions: Record<string, (def: { action?: { projet?: string } }) => void> = {
     ouvrirMaison: openHouse,
@@ -224,7 +251,8 @@ async function main(): Promise<void> {
     (camera) => renderer.setCamera(camera),
     (cmd) => runner.enqueue(cmd),
     (preview) => renderer.setBeltPreview(preview),
-    saved?.camera,
+    // Grande île, partie neuve : la vue s'ouvre sur le point de départ.
+    saved?.camera ?? (parcels && data.map ? { x: (data.map.depart.x + 0.5) * TILE_SIZE, y: (data.map.depart.y + 0.5) * TILE_SIZE, zoom: 1 } : undefined),
     {
       projection: ISO_PROJECTION,
       natureAt: terrain.natureAt,
@@ -269,8 +297,10 @@ async function main(): Promise<void> {
         else parcelPanel.close();
         const repere = parcels?.repereAt(tile.x, tile.y);
         // Déjà visité : un tap lance son action sans repasser par la bulle.
-        const action = repere && world.reperes?.[repere.def.id] ? repereActions[repere.def.action?.type ?? ''] : undefined;
-        if (repere && !action) repereBubble.open(repere.def);
+        // Un PNJ de quête qui a quelque chose à dire : son dialogue prime (file de la simulation).
+        const talks = repere !== undefined && repere !== null && canTalk(world, data, repere.def.id);
+        const action = repere && !talks && world.reperes?.[repere.def.id] ? repereActions[repere.def.action?.type ?? ''] : undefined;
+        if (repere && !action && !talks) repereBubble.open(repere.def);
         else repereBubble.close();
         action?.(repere!.def);
         const wreck = parcels?.wreckAt(tile.x, tile.y);
@@ -322,12 +352,14 @@ async function main(): Promise<void> {
   const market = initMarket(host, world, data, (text) => feedback.showMessage(text));
   const energy = initEnergyIndicator(market.hud, world, data);
   const pieceCounter = initPieces(market.hud, world, data);
-  const customers = initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
+  // Sur l'îlot, les commandes clients se découvrent sur la Côte.
+  const customers = inTutorial ? null : initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
   const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
   const discoveryCards = initDiscovery(host, world, data);
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
   /** La maison : son bloc sur la parcelle de départ (pixels monde), ou null sans île. */
   function homeWorld(): Vec2 | null {
+    if (parcels && data.map) return { x: (data.map.depart.x + 0.5) * TILE_SIZE, y: (data.map.depart.y + 0.5) * TILE_SIZE };
     const t = parcels?.layout.tailleParcelle ?? 0;
     const start = parcels?.layout.parcels[parcels.layout.depart];
     const cell = start?.repere ?? { x: t / 2, y: t / 2 };
@@ -370,7 +402,7 @@ async function main(): Promise<void> {
   }
 
   if (loaded?.status === 'corrupt') {
-    feedback.showMessage('Sauvegarde illisible : nouvelle partie. L’ancienne est conservée.');
+    feedback.showMessage('Ancienne sauvegarde non reprise : nouvelle partie. Elle est conservée.');
   } else if (loaded?.status === 'unavailable') {
     feedback.showMessage('Sauvegarde indisponible : cette partie ne sera pas enregistrée.');
   }
@@ -390,9 +422,16 @@ async function main(): Promise<void> {
     : initStartMenu(host, {
         hasSave: saved !== null,
         notice: loaded?.status === 'corrupt'
-          ? 'Sauvegarde illisible ou de version inconnue. L’ancienne est conservée : lance une nouvelle partie.'
+          ? 'L’île a changé (ou la sauvegarde est illisible). L’ancienne partie est conservée : lance une nouvelle partie.'
           : loaded?.status === 'unavailable' ? 'Sauvegarde indisponible : rien ne sera enregistré.' : '',
         onNewGame: newGame,
+        onTutorial: () => {
+          // Sauvegarde de l'îlot repartie de zéro ; la vraie partie reste intacte.
+          void (store?.remove(TUTORIAL_SAVE_KEY) ?? Promise.resolve()).then(() => {
+            sessionStorage.setItem(SKIP_MENU_KEY, '1');
+            location.href = `${location.pathname}?ilot`;
+          });
+        },
         backdrop: createTitleBackdrop,
         exportCode: () => toSaveCode(encodeSave(world, input.getCamera())),
         importCode: async (code) => {
@@ -410,6 +449,36 @@ async function main(): Promise<void> {
       });
   const paused = (): boolean => menu?.isOpen() ?? false;
 
+  // Fin de l'îlot : on bâtit la grande île, on y garde l'or et les recherches, puis on recharge.
+  let leaving = false;
+  const leaveIslet = (skipped: boolean): void => {
+    const def = data.tutoriel;
+    if (leaving || def === undefined) return;
+    if (!autosave) {
+      feedback.showMessage('Sauvegarde indisponible : impossible de quitter l’îlot.');
+      return;
+    }
+    leaving = true;
+    const next = createWorld(mainData, { seed, size: NEW_GAME_GRID_SIZE, natural: true, island: true });
+    carryOver(world, next, def, skipped);
+    const at = mainData.map!.depart;
+    const text = encodeSave(next, { x: (at.x + 0.5) * TILE_SIZE, y: (at.y + 0.5) * TILE_SIZE, zoom: 1 });
+    const veil = document.createElement('div');
+    veil.textContent = skipped ? '' : 'Cap sur la tour…';
+    Object.assign(veil.style, { position: 'fixed', inset: '0', zIndex: '40', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#10202e', color: '#f3e7d0', font: '600 20px system-ui, sans-serif', opacity: '0', transition: 'opacity 1.2s' } satisfies Partial<CSSStyleDeclaration>);
+    host.appendChild(veil);
+    requestAnimationFrame(() => { veil.style.opacity = '1'; });
+    setTimeout(() => {
+      autosave!.replace(text).then(restart, () => {
+        leaving = false;
+        veil.remove();
+        feedback.showMessage('Échec de la sauvegarde.');
+      });
+    }, skipped ? 0 : 1800);
+  };
+  const quests = data.quetes ? initQuests(host, world, data, (cmd) => runner.enqueue(cmd), (w) => trackerText(w, data)) : null;
+  const tutorial = inTutorial ? initTutorial(host, world, data, (cmd) => runner.enqueue(cmd), () => projectPanel.open(data.tutoriel!.radeau.id), () => leaveIslet(true), () => leaveIslet(false)) : null;
+
   if (store && loaded && loaded.status !== 'unavailable') {
     const saver = createAutosave(
       store,
@@ -419,7 +488,7 @@ async function main(): Promise<void> {
     );
     autosave = saver;
     const save = (): void => {
-      if (!paused()) void saver.save();
+      if (!paused() && !leaving) void saver.save();
     };
     // Onglet caché : on ne réécrit pas périodiquement (un autre onglet peut être plus récent).
     setInterval(() => {
@@ -474,7 +543,9 @@ async function main(): Promise<void> {
     projectPanel.update();
     merchantPanel.update();
     flow.update();
-    customers.update();
+    customers?.update();
+    tutorial?.update();
+    quests?.update();
     undoButton.update();
     updatePrices();
     adminPanel?.update();

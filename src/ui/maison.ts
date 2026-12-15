@@ -56,18 +56,24 @@ export function bonusText(world: Readonly<WorldState>, data: Readonly<GameData>,
   return showcaseComplete(world, data, era) ? `✅ Vitrine complète : ${bonus.libelle}` : `🔒 Vitrine complète → ${bonus.libelle}`;
 }
 
-/** « Ruine · parcelle 1-10, après 12 min de jeu ». */
+/** « Ruine · parcelle 1-10, après 12 min de jeu » (carte Tiled : « … · La Côte, zone 12, … »). */
 export function discoveryText(world: Readonly<WorldState>, data: Readonly<GameData>, id: string): string {
   const d = world.decouvertes?.[id];
   const island = data.island;
   // Parcelle −1 : donnée par le mode admin.
   if (d === undefined || island === undefined || d.parcelle < 0) return '';
+  const minutes = Math.floor(d.date / TICK_RATE / 60);
+  const time = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+  if (data.map !== undefined) {
+    const type = data.map.speciales.find((s) => s.zone === d.parcelle)?.type;
+    const name = type ? island.noms?.[type] : undefined;
+    const region = data.map.regions[data.map.zoneRegion[d.parcelle] ?? -1]?.nom ?? 'au large';
+    return `${name ? `${name} · ` : ''}${region}, zone ${d.parcelle + 1}, après ${time} de jeu`;
+  }
   const x = d.parcelle % island.taille;
   const y = Math.floor(d.parcelle / island.taille);
   const special = island.speciales.find((s) => s.x === x && s.y === y);
   const name = special ? island.noms?.[special.type] : undefined;
-  const minutes = Math.floor(d.date / TICK_RATE / 60);
-  const time = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
   return `${name ? `${name} · ` : ''}parcelle ${x + 1}-${y + 1}, après ${time} de jeu`;
 }
 
@@ -92,7 +98,7 @@ export function initMaison(
 ): MaisonHandle {
   const colorOf = (t: TrouvailleDef): string => data.trouvaillesBalance?.raretes[t.rarete].couleur ?? '#b8bcc2';
   // Onglet 0 : le journal ; puis les ères. On ouvre sur la première ère.
-  let tab = 1;
+  let tab = 2;
   let visible = false;
   let signature = 0;
   let swipeFrom: number | null = null;
@@ -223,8 +229,23 @@ export function initMaison(
     return node;
   };
 
-  const tabIds = ['journal', ...data.eras.map((e) => e.id)];
-  const tabButtons = ['Journal', ...data.eras.map((e) => e.name)].map((name, i) => {
+  /** Fragment du journal des Bâtisseurs : grisé tant qu'il n'est pas trouvé. */
+  const fragment = (n: number, texte: string): HTMLElement => {
+    const found = world.journal?.includes(n) === true;
+    const node = el('div', {
+      padding: '14px 16px',
+      borderRadius: '4px',
+      font: '400 16px/1.6 Georgia, "Times New Roman", serif',
+      textAlign: found ? 'left' : 'center',
+      color: found ? '#3b2f1e' : '#6b6f7a',
+      background: found ? '#efe3c4' : '#2c303a',
+    }, found ? texte : '…');
+    node.dataset.forgeFragment = String(n);
+    return node;
+  };
+
+  const tabIds = ['journal', 'batisseurs', ...data.eras.map((e) => e.id)];
+  const tabButtons = ['Journal', 'Bâtisseurs', ...data.eras.map((e) => e.name)].map((name, i) => {
     const b = button(name, { flex: '1' }, () => show(i));
     b.dataset.forgeHouseTab = tabIds[i]!;
     tabs.appendChild(b);
@@ -232,7 +253,7 @@ export function initMaison(
   });
 
   function show(next: number): void {
-    tab = Math.min(data.eras.length, Math.max(0, next));
+    tab = Math.min(data.eras.length + 1, Math.max(0, next));
     const { found, total } = collectionCount(world, data);
     header.textContent = `${found} / ${total} trouvailles`;
     tabButtons.forEach((b, i) => {
@@ -240,10 +261,14 @@ export function initMaison(
       b.style.color = i === tab ? '#14161b' : '#e8e8e8';
     });
     clear(grid);
-    const era = data.eras[tab - 1];
+    const era = data.eras[tab - 2];
     bonus.textContent = era ? bonusText(world, data, era.id) : '';
     grid.style.gridTemplateColumns = era ? 'repeat(4, 1fr)' : '1fr';
-    if (!era) for (const t of journalPages(data)) grid.appendChild(page(t));
+    if (tab === 1) {
+      const all = data.quetes?.journal ?? [];
+      header.textContent = `${all.filter((f) => world.journal?.includes(f.n)).length} / ${all.length} fragments des Bâtisseurs`;
+      for (const f of all) grid.appendChild(fragment(f.n, f.texte));
+    } else if (!era) for (const t of journalPages(data)) grid.appendChild(page(t));
     else for (const t of showcases(data, era.id)) grid.appendChild(cell(t));
   }
 

@@ -16,10 +16,10 @@ import {
   NATURE_WATER,
   TERRAIN_CHUNK,
 } from '../core/types';
-import type { GameData, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
+import type { MapData, MapTerrainDef, GameData, DecorName, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
-import { isBridge, isDepositLocked, isExhausted, isFleuve, isHill, isParcelRiver, isSeaTile, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
+import { isBridge, isDepositLocked, isExhausted, isFleuve, isGeyser, isHill, isParcelRiver, isSeaTile, mapDepositAt, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
 
 interface Chunk {
   deposits: number[];
@@ -152,6 +152,7 @@ export function depositPalette(data: Readonly<GameData>): ResourceId[] {
     const id = s.donnees.ressource;
     if (typeof id === 'string' && !all.includes(id)) all.push(id);
   }
+  for (const g of data.map?.gisements ?? []) if (!all.includes(g.ressource)) all.push(g.ressource);
   return all;
 }
 
@@ -196,9 +197,69 @@ function originOf(side: number): number {
   return Math.floor(side / 2) - TERRAIN_CHUNK / 2;
 }
 
+const DECOR: Readonly<Record<DecorName, number>> = {
+  buisson: NATURE_BUSH,
+  fleurs: NATURE_FLOWERS,
+  cailloux: NATURE_ROCKS,
+  souche: NATURE_STUMP,
+  arbre: NATURE_TREE,
+  rocher: NATURE_BOULDER,
+};
+
+/** Carte Tiled du monde, ou undefined (bancs d'essai, petits mondes). */
+function mapOf(world: Readonly<WorldState>, data: Readonly<GameData>): MapData | undefined {
+  return world.island === undefined ? undefined : data.map;
+}
+
+const terrainOf = (map: Readonly<MapData>, x: number, y: number): MapTerrainDef => map.terrains[map.terrain[y * map.largeur + x]!]!;
+
+const reefCaches = new WeakMap<object, Set<number>>();
+
+function isReef(map: Readonly<MapData>, x: number, y: number): boolean {
+  let reefs = reefCaches.get(map);
+  if (reefs === undefined) {
+    reefs = new Set(map.objets.filter((o) => o.type === 'recif').map((o) => o.y * map.largeur + o.x));
+    reefCaches.set(map, reefs);
+  }
+  return reefs.has(y * map.largeur + x);
+}
+
+/** Décor de la carte Tiled : même ordre que l'île en parcelles (contenu d'abord). */
+function mapNature(world: Readonly<WorldState>, data: Readonly<GameData>, map: Readonly<MapData>, x: number, y: number): number {
+  if (x >= map.largeur || y >= map.hauteur) return NATURE_WATER;
+  if (isReef(map, x, y)) return NATURE_OBSTACLE;
+  const terrain = terrainOf(map, x, y);
+  if (!terrain.eau && !terrain.bloque && world.cleared?.[y * map.largeur + x]) return NATURE_NONE;
+  if (wreckAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
+  if (repereAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
+  if (isHill(world, data, x, y)) return NATURE_OBSTACLE;
+  // Un pont réparé : ses cases sont nues.
+  if (terrain.eau) return isBridge(world, data, x, y) ? NATURE_NONE : NATURE_WATER;
+  if (terrain.bloque) return NATURE_OBSTACLE;
+  if (map.gisement[y * map.largeur + x]! >= 0 || parcelDepositAt(world, data, x, y) !== null || isExhausted(world, data, x, y) || isGeyser(world, data, x, y)) return NATURE_NONE;
+  if (Math.max(Math.abs(x - map.depart.x), Math.abs(y - map.depart.y)) <= map.degagement) return NATURE_NONE;
+  if (obstacleAt(world, data, x, y) !== null) return NATURE_OBSTACLE;
+  if (!terrain.decor) return NATURE_NONE;
+  // Tirage fixe par case, propre à la carte (pas à la partie).
+  let roll = chunkSeed(map.graine, x, y) % 100;
+  for (const d of terrain.decor) {
+    if (roll < d.pct) return DECOR[d.nature];
+    roll -= d.pct;
+  }
+  return NATURE_NONE;
+}
+
 export function depositAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number {
   const { width, height } = world.grid;
   if (x < 0 || y < 0 || x >= width || y >= height) return DEPOSIT_NONE;
+  // Carte Tiled : amas des objets « gisement » et des parcelles spéciales.
+  const map = mapOf(world, data);
+  if (map) {
+    if (isHill(world, data, x, y) || isExhausted(world, data, x, y)) return DEPOSIT_NONE;
+    const special = parcelDepositAt(world, data, x, y);
+    const res = special?.ressource ?? mapDepositAt(world, data, x, y)?.ressource;
+    return res === undefined ? DEPOSIT_NONE : world.depositResources.indexOf(res) + 1;
+  }
   if (!world.natural) return world.deposits[y * width + x] ?? DEPOSIT_NONE;
   // Contenu des parcelles spéciales : il recouvre le terrain généré.
   if (isParcelRiver(world, data, x, y) || isFleuve(world, data, x, y) || isHill(world, data, x, y) || isExhausted(world, data, x, y)) return DEPOSIT_NONE;
@@ -238,6 +299,8 @@ export function extractableResource(
 export function natureAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number {
   const { width, height } = world.grid;
   if (!world.natural || x < 0 || y < 0 || x >= width || y >= height) return NATURE_NONE;
+  const map = mapOf(world, data);
+  if (map) return mapNature(world, data, map, x, y);
   // Autour de l'île et dans ses parcelles de mer : de l'eau, permanente.
   if (isSeaTile(world, data, x, y)) return NATURE_WATER;
   if (world.cleared?.[y * width + x]) return NATURE_NONE;
@@ -268,5 +331,14 @@ export function createTerrain(world: Readonly<WorldState>, data: Readonly<GameDa
   return {
     depositAt: (x, y) => depositAt(world, data, x, y),
     natureAt: (x, y) => natureAt(world, data, x, y),
+    groundAt: (x, y) => {
+      const map = mapOf(world, data);
+      return map && x >= 0 && y >= 0 && x < map.largeur && y < map.hauteur ? terrainOf(map, x, y).tuile : null;
+    },
+    objectAt: (x, y) => {
+      const map = mapOf(world, data);
+      if (!map || x < 0 || y < 0 || x >= map.largeur || y >= map.hauteur) return null;
+      return isReef(map, x, y) ? map.recif : (terrainOf(map, x, y).objet ?? null);
+    },
   };
 }

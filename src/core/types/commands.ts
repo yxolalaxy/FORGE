@@ -289,6 +289,16 @@ export interface CollectVisitorsCommand {
   type: 'collectVisitors';
 }
 
+/** Le joueur a lu le prologue de l'îlot. */
+export interface AckPrologueCommand {
+  type: 'ackPrologue';
+}
+
+/** Le joueur a lu le premier dialogue de la file. */
+export interface AckDialogueCommand {
+  type: 'ackDialogue';
+}
+
 /** Échange un exemplaire en trop contre des pièces. Refus : 'noDuplicate'. */
 export interface GiveDuplicateCommand {
   type: 'giveDuplicate';
@@ -460,6 +470,8 @@ export type Command =
   | AdminClearIslandCommand
   | AdminSetToolsCommand
   | VisitRepereCommand
+  | AckPrologueCommand
+  | AckDialogueCommand
   | CollectVisitorsCommand
   | GiveDuplicateCommand
   | PlaceStandCommand

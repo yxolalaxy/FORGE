@@ -1,0 +1,42 @@
+{
+  "_lisez_moi": "Carte Tiled de la grande île (public/maps/ile.tmj, générée par npm run gen:ile). terrains : image et règle de chaque terrain. gisements : nom d'objet de la carte → ressource du jeu, cases de l'amas, recherche requise. rive2 : région ouverte par le projet du pont ; les autres régions restent fermées (brouillard).",
+  "depart": "Cabane du naufragé",
+  "degagement": 4,
+  "recif": "nature/boulder",
+  "rive2": "collines",
+  "gisements": {
+    "Bois": {"ressource": "foret", "cases": 12},
+    "Pierre": {"ressource": "roche", "cases": 10},
+    "Argile": {"ressource": "glaisiere", "cases": 9},
+    "Sable": {"ressource": "plage", "cases": 9},
+    "Minerai de fer": {"ressource": "mine-fer", "cases": 10},
+    "Minerai de cuivre": {"ressource": "mine-cuivre", "cases": 9},
+    "Étain": {"ressource": "filon-etain", "cases": 6, "recherche": "creuset"}
+  },
+  "terrains": {
+    "eau_profonde": {"tuile": "tiles/water_deep", "eau": true},
+    "eau": {"tuile": "tiles/water_shallow", "eau": true},
+    "sable": {"tuile": "tiles/sand"},
+    "herbe": {"tuile": "tiles/grass", "herbe": true, "decor": [{"nature": "buisson", "pct": 3}, {"nature": "fleurs", "pct": 3}, {"nature": "arbre", "pct": 2}]},
+    "foret": {"tuile": "tiles/forest_floor", "decor": [{"nature": "arbre", "pct": 30}, {"nature": "souche", "pct": 3}]},
+    "foret_dense": {"tuile": "tiles/forest_floor", "decor": [{"nature": "arbre", "pct": 60}]},
+    "roche": {"tuile": "tiles/rock_ground", "decor": [{"nature": "cailloux", "pct": 8}, {"nature": "rocher", "pct": 4}]},
+    "colline": {"tuile": "tiles/grass_2", "herbe": true, "decor": [{"nature": "cailloux", "pct": 5}]},
+    "tourbiere": {"tuile": "tiles/peat"},
+    "marais": {"tuile": "tiles/dirt", "decor": [{"nature": "buisson", "pct": 6}]},
+    "falaise": {"tuile": "tiles/rock_ground", "bloque": true, "objet": "nature/boulder"},
+    "sable_blanc": {"tuile": "tiles/sand_2"},
+    "terre_rouge": {"tuile": "tiles/clay"},
+    "lave_refroidie": {"tuile": "tiles/rock_ground"},
+    "cendre": {"tuile": "tiles/gravel"},
+    "sable_noir": {"tuile": "tiles/sand_wet"},
+    "dalle_batisseurs": {"tuile": "tiles/path"}
+  },
+  "silhouettes": {
+    "Tour de lancement des Bâtisseurs": {"image": "landmarks/launch_pad", "echelle": 2},
+    "Phare": {"image": "landmarks/lighthouse", "echelle": 2},
+    "Panache du volcan": {"image": "landmarks/cave", "echelle": 3},
+    "Observatoire des Bâtisseurs": {"image": "landmarks/cartographer_tower", "echelle": 2},
+    "Épave du cargo": {"image": "wrecks/wreck_ship", "echelle": 1.5}
+  }
+}

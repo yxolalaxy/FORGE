@@ -5,7 +5,9 @@
     "glaisiere": { "ground": "tiles/clay" },
     "mine-fer": { "ground": "tiles/dirt", "object": "deposits/deposit_iron" },
     "mine-cuivre": { "ground": "tiles/dirt", "object": "deposits/deposit_copper" },
-    "tourbe": { "ground": "tiles/peat", "object": "deposits/deposit_peat" }
+    "tourbe": { "ground": "tiles/peat", "object": "deposits/deposit_peat" },
+    "plage": { "ground": "tiles/sand_2" },
+    "filon-etain": { "ground": "tiles/gravel", "object": "deposits/deposit_stone" }
   },
   "machines": {
     "extracteur": ["machines/extractor", "machines/extractor"],

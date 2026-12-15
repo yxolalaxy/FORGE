@@ -1,0 +1,167 @@
+{
+ "_lisez_moi": "Quêtes (E7). Étapes : parler (pnj), decouvrir (repere), produire (objet, quantite cumulée), resoudre (projet), livrer (projet), construire (machine). Une quête avec `apres` attend la fin de l'autre. Récompense : journal (numéros), dialogue, plan (id de recherche rendue visible).",
+ "pnj": [
+  {
+   "id": "ysa",
+   "nom": "Ysa",
+   "role": "Cartographe nomade",
+   "repere": "camp-nomade"
+  },
+  {
+   "id": "maelle",
+   "nom": "Maëlle",
+   "role": "Aubergiste",
+   "repere": "auberge"
+  },
+  {
+   "id": "bran",
+   "nom": "Bran",
+   "role": "Forgeron",
+   "repere": "forge-forgeron"
+  }
+ ],
+ "quetes": [
+  {
+   "id": "q_cote",
+   "region": "cote",
+   "titre": "Terre en vue",
+   "etapes": [
+    {
+     "type": "parler",
+     "pnj": "maelle",
+     "dialogue": [
+      "Un naufragé ! Assieds-toi. Ici, tout le monde vient de la mer.",
+      "Tu vois la tour, là-bas ? Les nomades disent qu'elle a brûlé le ciel."
+     ]
+    },
+    {
+     "type": "decouvrir",
+     "repere": "camp-nomade"
+    },
+    {
+     "type": "parler",
+     "pnj": "ysa",
+     "dialogue": [
+      "Une plaque des Bâtisseurs ? Montre… Le même sceau que sur la tour.",
+      "Je cartographie l'île. Rapporte-moi ce que tu trouves, je t'apprendrai à lire les cartes."
+     ]
+    },
+    {
+     "type": "resoudre",
+     "projet": "pont",
+     "dialogueFin": [
+      "Le pont tient ! Les Collines sont à toi. Méfie-toi du forgeron, il mord."
+     ]
+    }
+   ],
+   "recompense": {
+    "journal": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "q_collines",
+   "region": "collines",
+   "titre": "Le fer a une mémoire",
+   "etapes": [
+    {
+     "type": "decouvrir",
+     "repere": "forge-forgeron"
+    },
+    {
+     "type": "parler",
+     "pnj": "bran",
+     "dialogue": [
+      "Un étranger. Tu sais tenir un marteau ? Non. Évidemment.",
+      "La vieille mine est pleine de fer. La galerie du fond s'est effondrée."
+     ]
+    },
+    {
+     "type": "decouvrir",
+     "repere": "mine-abandonnee"
+    },
+    {
+     "type": "produire",
+     "objet": "acier",
+     "quantite": 50,
+     "dialogueFin": [
+      "Pas mal. Pour le fond de la mine, il me faut de l'outillage en acier."
+     ]
+    },
+    {
+     "type": "resoudre",
+     "projet": "galerie"
+    }
+   ],
+   "recompense": {
+    "journal": [
+     3,
+     4
+    ],
+    "dialogue": [
+     "Ysa est partie vers le nord-est. Elle a laissé un mot : « Suis le sable blanc. »"
+    ]
+   },
+   "apres": "q_cote"
+  }
+ ],
+ "journal": [
+  {
+   "n": 1,
+   "texte": "An 1. Nous avons choisi cette île pour l'équateur : ici, la Terre elle-même pousse vers le ciel."
+  },
+  {
+   "n": 2,
+   "texte": "An 2. Règle de la colonie : rien ne viendra du continent. Nous fabriquerons tout."
+  },
+  {
+   "n": 3,
+   "texte": "An 9. Premier acier. Le vieux forgeron dit que le fer a une mémoire. Moi, j'y vois du carbone."
+  },
+  {
+   "n": 4,
+   "texte": "An 14. La galerie profonde a cédé. Personne n'est mort. Nous l'avons scellée en attendant mieux."
+  },
+  {
+   "n": 5,
+   "texte": "An 23. Le marais cache un trésor noir. Mais l'eau monte plus vite que nos bras ne la vident."
+  },
+  {
+   "n": 6,
+   "texte": "An 27. Une machine boit le feu et crache l'eau hors du puits. Les mineurs l'appellent la Bête."
+  },
+  {
+   "n": 7,
+   "texte": "An 38. Le phare brille. Les navires du continent nous voient. Nous ne leur répondons pas."
+  },
+  {
+   "n": 8,
+   "texte": "An 44. Le premier gardien refuse de quitter sa lampe. Ses enfants veilleront après lui."
+  },
+  {
+   "n": 9,
+   "texte": "An 61. Le sable de la lagune devient pensée : nous gravons des machines qui calculent."
+  },
+  {
+   "n": 10,
+   "texte": "An 70. L'ARCHIVE garde tout. Si nous échouons, qu'elle raconte. Si nous réussissons aussi."
+  },
+  {
+   "n": 11,
+   "texte": "An 82. Sur l'îlot noir, nous bâtissons la station qui écoutera Aube une fois là-haut."
+  },
+  {
+   "n": 12,
+   "texte": "An 96. Aube est prête. Le volcan gronde depuis trois jours. Nous lançons demain."
+  },
+  {
+   "n": 13,
+   "texte": "An 97. Aube est partie. Puis la montagne a parlé, et la station s'est tue. Nous ne saurons jamais."
+  },
+  {
+   "n": 14,
+   "texte": "Dernière page. Toi qui as rallumé nos machines : lève les yeux. Et réponds-lui."
+  }
+ ]
+}

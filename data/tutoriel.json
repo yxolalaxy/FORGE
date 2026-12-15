@@ -1,0 +1,39 @@
+{
+  "_lisez_moi": "recherchesDepart : leurs machines et recettes sont libres sur l'îlot (la recherche reste à faire dans l'arbre) et acquises en quittant l'îlot. Îlot du naufrage (E6). Une étape à la fois ; condition évaluée par src/sim/steps.ts. L'or et les recherches sont gardés à la traversée. Source : ilot-tutoriel.json + histoire.json (prologue, journal 1).",
+  "orDepart": 400,
+  "orFin": 1000,
+  "recherchesDepart": ["scierie", "stockage"],
+  "cagettesEpave": 4,
+  "carte": {
+    "depart": "Plage du naufrage",
+    "silhouettes": []
+  },
+  "radeau": {
+    "id": "radeau",
+    "titre": "Construire le radeau",
+    "lots": [
+      { "objet": "planche", "qte": 20 },
+      { "objet": "cheville", "qte": 30 },
+      { "objet": "cagette", "qte": 4 }
+    ]
+  },
+  "prologue": [
+    "La tempête a brisé ton cargo. Tu as dérivé toute la nuit.",
+    "Au matin, un îlot. Du sable, des arbres, et une bouteille scellée.",
+    "Dedans, une plaque de cuivre : un compas, une étoile, et une phrase.",
+    "« Tout fabriquer de nos mains, du caillou à l'étoile. »",
+    "Au loin, sur une grande île, une tour de métal dépasse de la brume."
+  ],
+  "journal1": "An 1. Nous avons choisi cette île pour l'équateur : ici, la Terre elle-même pousse vers le ciel.",
+  "etapes": [
+    { "texte": "Du bois partout. Pose un extracteur sur la forêt.", "cible": "extracteur", "condition": { "type": "machine", "machine": "extracteur" } },
+    { "texte": "Pose une scierie, puis relie-la à l'extracteur avec un tapis.", "cible": "scierie", "condition": { "type": "made", "item": "planche", "count": 1 } },
+    { "texte": "Des planches ! Attends d'en avoir 10.", "condition": { "type": "made", "item": "planche", "count": 10 } },
+    { "texte": "Une scierie réglée sur Chevilles les tire des planches. Branche-la.", "cible": "scierie", "condition": { "type": "made", "item": "cheville", "count": 1 } },
+    { "texte": "Il te faut de l'or. Pose un comptoir de vente et vends des planches.", "cible": "comptoir", "condition": { "type": "earned" } },
+    { "texte": "Construis un labo et lance ta première recherche.", "cible": "labo", "condition": { "type": "research" } },
+    { "texte": "Quelque chose brille sous les arbres. Défriche cette parcelle.", "cible": "parcelle", "condition": { "type": "parcel" }, "evenement": "epave" },
+    { "texte": "Pose un stockage, remplis-le, puis livre le radeau : 20 planches, 30 chevilles, 4 cagettes.", "cible": "entrepot", "condition": { "type": "project", "id": "radeau" } },
+    { "texte": "Cap sur la tour.", "condition": { "type": "fin" }, "evenement": "traversee" }
+  ]
+}

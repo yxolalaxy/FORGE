@@ -70,7 +70,7 @@ describe('save — format (F1.5)', () => {
       '',
       '{',
       'null',
-      broken((s) => (s.version = 2)),
+      broken((s) => (s.version = 4)),
       broken((s) => delete s.world.research),
       broken((s) => s.world.tiles.pop()),
       broken((s) => (s.world.machines = [])),

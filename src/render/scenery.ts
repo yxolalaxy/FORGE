@@ -35,7 +35,7 @@ import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import { TILE_BLEED } from './isoPattern';
 import { type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
-import { shoreKey } from './terrainLook';
+import { grassKey, shoreKey } from './terrainLook';
 
 const CHUNK = 16;
 /** Débord des objets hauts autour de leur case (px monde). */
@@ -224,7 +224,13 @@ export function createSceneryView(
   const skipped = (x: number, y: number): boolean => {
     if (!island) return false;
     const p = island.parcelAt(x, y);
-    return p < 0 || island.layout.parcels[p]!.mer || parcelStates[p] === 'cachee';
+    if (p >= 0 && island.layout.parcels[p]!.mer) return !terrain.objectAt?.(x, y);
+    // Carte Tiled : hors zone, la mer ; le large est le fond, le reste se dessine.
+    if (p < 0 && island.layout.zones !== undefined) {
+      const ground = terrain.groundAt?.(x, y) ?? null;
+      return (ground === null || ground === 'tiles/water_deep') && !terrain.objectAt?.(x, y);
+    }
+    return p < 0 || parcelStates[p] === 'cachee';
   };
   const ground = new Container();
   const chunks = new Map<number, Chunk>();
@@ -282,7 +288,11 @@ export function createSceneryView(
         const deposit = terrain.depositAt(x, y);
         const nature = terrain.natureAt(x, y);
         let name: SpriteName | undefined;
-        if (deposit === DEPOSIT_NONE && nature !== NATURE_WATER && !island?.bridgeAt(x, y)) {
+        // Carte Tiled : le sol de la case vient de la carte.
+        const soil = terrain.groundAt?.(x, y) ?? null;
+        const grassy = soil === null || soil === 'tiles/grass' || soil === 'tiles/grass_2';
+        if (soil !== null && nature !== NATURE_WATER) groundSprite(chunk.ground, soil === 'tiles/grass' ? grassKey(x, y) : soil, x, y);
+        if (grassy && deposit === DEPOSIT_NONE && nature !== NATURE_WATER && !island?.bridgeAt(x, y)) {
           const shore = shoreKey((dx, dy) => wet(x + dx, y + dy));
           if (shore !== null) groundSprite(chunk.ground, shore, x, y);
         }
@@ -299,10 +309,13 @@ export function createSceneryView(
           chunk.ground.addChild(deck(x, y));
         }
         if (nature === NATURE_WATER) {
-          water.push({ sprite: groundSprite(chunk.ground, 'tiles/water_shallow', x, y), x, y });
+          water.push({ sprite: groundSprite(chunk.ground, soil ?? 'tiles/water_shallow', x, y), x, y });
           continue;
         }
-        if (nature === NATURE_OBSTACLE) {
+        const prop = nature === NATURE_OBSTACLE ? (terrain.objectAt?.(x, y) ?? undefined) : undefined;
+        // Récif : en pleine eau, sans la marque d'obstacle.
+        if (prop !== undefined && sprites.has(prop)) name = prop;
+        else if (nature === NATURE_OBSTACLE) {
           const wreck = island?.wreckAt(x, y) ?? null;
           const repere = island?.repereAt(x, y) ?? null;
           if (wreck !== null || repere !== null) name = undefined;

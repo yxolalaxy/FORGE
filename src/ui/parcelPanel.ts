@@ -31,7 +31,7 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
   const def = data.island;
   const name = (id: string): string => def?.noms[id] ?? data.items.find((i) => i.id === id)?.name ?? id;
   if (p.speciale === 'ilot') {
-    const islet = def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees as unknown as IsletParcelData;
+    const islet = (p.donnees ?? def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees) as unknown as IsletParcelData;
     const ready = world.research.done.includes(islet.recherche);
     const research = data.research.find((r) => r.id === islet.recherche)?.name ?? islet.recherche;
     return {
@@ -40,17 +40,19 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
       ready,
     };
   }
-  const deposit = p.speciale === 'gisement' ? (def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees as unknown as DepositParcelData | undefined) : undefined;
+  const deposit = p.speciale === 'gisement' ? ((p.donnees ?? def?.speciales.find((s) => s.x === p.x && s.y === p.y)?.donnees) as unknown as DepositParcelData | undefined) : undefined;
+  // Carte Tiled : gisement de la zone qui attend une recherche (étain…).
+  const locked = deposit?.recherche ?? data.map?.gisements.find((g) => g.ressource === p.gisement)?.recherche;
   const resource = data.resources.find((r) => r.id === (deposit?.ressource ?? p.gisement));
   const content = deposit ? `${resource?.name}${deposit.riche ? ' (riche)' : ''}` : p.speciale !== null ? name(p.speciale) : (resource?.name ?? 'rien de particulier');
-  const lines = [`${p.icone} Parcelle repérée`];
+  const lines = [`${p.icone} ${island.layout.zones ? `Zone repérée${p.region ? ` · ${data.map?.regions.find((r) => r.id === p.region)?.nom ?? ''}` : ''}` : 'Parcelle repérée'}`];
   if (p.indice !== '') lines.push(p.indice);
   lines.push(`Contenu probable : ${content}`);
   const wreck = island.wreckOf(index);
   if (wreck !== null) lines.push(`${wreck.def.icone} ${wreck.def.indice}`);
   if (island.findAt(index)) lines.push('? Trouvaille possible');
-  if (deposit?.recherche !== undefined && !world.research.done.includes(deposit.recherche)) {
-    lines.push(`🔒 Recherche requise : ${data.research.find((r) => r.id === deposit.recherche)?.name ?? deposit.recherche}`);
+  if (locked !== undefined && !world.research.done.includes(locked)) {
+    lines.push(`🔒 Recherche requise : ${data.research.find((r) => r.id === locked)?.name ?? locked}`);
   }
   const obstacles = [...new Set(p.obstacles.map((o) => name(o.type)))].join(', ');
   lines.push(`Obstacles : ${obstacles || 'aucun'}`);
@@ -69,6 +71,10 @@ export function parcelSheet(world: Readonly<WorldState>, data: Readonly<GameData
     price.push(`${n} ${icon}`);
     const lack = n - (world.pieces?.[id] ?? 0);
     if (lack > 0) missing.push(`${lack} ${icon}`);
+  }
+  if (cost.outil === '') {
+    lines.push(price.length > 0 ? `Coût : ${price.join(' · ')}` : 'Défrichage gratuit');
+    return { text: lines.join('\n'), clear: missing.length === 0 ? 'Défricher' : `Défricher\nManque : ${missing.join(' · ')}`, ready: missing.length === 0 };
   }
   const tool = name(cost.outil);
   // Un outil consommé s'ajoute au même objet s'il figure aussi dans le coût.

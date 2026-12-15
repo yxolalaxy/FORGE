@@ -1,5 +1,5 @@
 /**
- * Domaine rendu : île en parcelles (ile.md, étape 4).
+ * Domaine rendu : île en parcelles (ile.md, étape 4) ; carte Tiled : ./zones.ts.
  * - `sea` : la mer, dessinée une fois en aplats (autour de l'île et parcelles
  *   de mer), au-dessus du sol et sous les constructions ;
  * - `fog` : un sprite de brouillard par parcelle de terre non défrichée
@@ -15,6 +15,7 @@ import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import { isoPattern } from './isoPattern';
 import type { SpriteSet } from './sprites';
+import { createZoneIslandView } from './zones';
 
 const SEA_COLOR = 0x2d6f9c;
 const SHALLOW_COLOR = 0x3f9db0;
@@ -97,6 +98,8 @@ export function createIslandView(
   data: Readonly<GameData>,
   sprites: SpriteSet,
 ): IslandView {
+  // Carte Tiled : brouillard par zones aux contours libres.
+  if (island.layout.zones !== undefined) return createZoneIslandView(world, island, renderer, data, sprites);
   const { layout, originX: ox, originY: oy } = island;
   const n = layout.taille;
   const t = layout.tailleParcelle;
@@ -147,7 +150,7 @@ export function createIslandView(
   // Teinte du sol par anneau : on voit qu'on approche du centre.
   const tint = new Graphics();
   for (const p of layout.parcels) {
-    const look = p.mer ? undefined : data.island?.teintes?.[String(p.anneau)];
+    const look = p.mer || data.map ? undefined : data.island?.teintes?.[String(p.anneau)];
     if (look === undefined) continue;
     tint.poly(diamond(ox + p.x * t, oy + p.y * t, ox + (p.x + 1) * t, oy + (p.y + 1) * t)).fill({ color: parseColor(look.couleur, FOG_COLOR), alpha: look.alpha });
   }
@@ -220,6 +223,20 @@ export function createIslandView(
     fog.addChild(silhouette);
   } else silhouette.visible = false;
 
+  // --- Carte Tiled : ombres chinoises visibles par-dessus le brouillard. ---
+  const shadows = (data.map?.silhouettes ?? []).map((s) => {
+    const image = sprites.make(s.image);
+    image.scale.set(image.scale.x * s.echelle, image.scale.y * s.echelle);
+    image.tint = SILHOUETTE_COLOR;
+    image.position.set(isoX((s.x + 1) * TILE_SIZE, (s.y + 1) * TILE_SIZE), isoY((s.x + 1) * TILE_SIZE, (s.y + 1) * TILE_SIZE));
+    fog.addChild(image);
+    return { image, parcel: island.parcelAt(s.x, s.y) };
+  });
+  const readShadows = (): void => {
+    for (const s of shadows) s.image.visible = island.stateOf(s.parcel) !== 'defrichee';
+  };
+  readShadows();
+
   // --- Repères des parcelles spéciales (cadenas, ruine) : peu nombreux. ---
   const markers = layout.parcels.flatMap((p, index) => {
     if (p.speciale !== 'gisement' && p.speciale !== 'ruine' && p.epave === undefined) return [];
@@ -253,7 +270,7 @@ export function createIslandView(
   readMarkers();
 
   // --- Fumée : signale un repère pas encore visité, même sous le brouillard. ---
-  const smokes = (data.reperes ?? []).filter((r) => r.fumee).map((r) => {
+  const smokes = (data.map ? [] : (data.reperes ?? [])).filter((r) => r.fumee).map((r) => {
     const x = (ox + r.parcelle[0] * t + t / 2) * TILE_SIZE;
     const y = (oy + r.parcelle[1] * t + t / 2) * TILE_SIZE;
     const column = new Container();
@@ -335,6 +352,7 @@ export function createIslandView(
       lastRevision = world.revision;
       readStates();
       readMarkers();
+      readShadows();
     },
     destroy(): void {
       sea.destroy({ children: true });

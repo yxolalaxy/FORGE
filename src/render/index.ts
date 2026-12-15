@@ -83,11 +83,14 @@ export async function initRenderer(
   app.stage.eventMode = 'none';
   app.stage.interactiveChildren = false;
 
-  const sprites = await loadSprites(looks);
+  const map = island ? data.map : undefined;
+  const mapKeys = map ? [...map.terrains.flatMap((t) => [t.tuile, t.objet]), ...map.silhouettes.map((s) => s.image), map.recif] : [];
+  const sprites = await loadSprites(looks, mapKeys.filter((k): k is string => k !== undefined));
 
   // Herbe : un motif de variantes répété.
   const grass = new TilingSprite({
-    texture: isoPattern(app.renderer, GRASS_PERIOD, GRASS_COLOR, (u, v) => sprites.texture(grassKey(u, v))),
+    // Carte Tiled : chaque case de terre a son sol, le fond est le large.
+    texture: isoPattern(app.renderer, GRASS_PERIOD, map ? BACKGROUND : GRASS_COLOR, (u, v) => sprites.texture(map ? 'tiles/water_deep' : grassKey(u, v))),
   });
 
   const worldLayer = new Container({ isRenderGroup: true });

@@ -8,7 +8,7 @@ import { beltCellsFromPath, type NatureAt } from './beltPath';
 
 /**
  * Matrice outil × case (règle de `BuildTool`, src/core/types/view.ts) :
- * - none     : rien (hors mode construction) ;
+ * - none     : tapis → rotate ; sinon rien (hors mode construction) ;
  * - block    : vide → placeTile ; TILE_BLOCK → removeTile ; machine / tapis → rotate ;
  * - machine  : vide → placeMachine(machine, dir) ; machine / tapis → rotate ;
  * - belt     : vide → placeBelts([{x, y, tool.dir}]) ; TILE_BELT →
@@ -31,7 +31,7 @@ export function commandForTap(
   const rotate: Command | null = kind === TILE_MACHINE || kind === TILE_BELT ? { type: 'rotate', x, y } : null;
   switch (tool.kind) {
     case 'none':
-      return null;
+      return kind === TILE_BELT ? rotate : null;
     case 'block':
       if (kind === TILE_EMPTY) return { type: 'placeTile', x, y };
       if (kind === TILE_BLOCK) return { type: 'removeTile', x, y };

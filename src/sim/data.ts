@@ -7,6 +7,7 @@
  * une seule Error lisible. Aucune valeur par défaut silencieuse. Le GameData
  * renvoyé est fait de copies : aucune référence aux objets d'entrée.
  */
+import { parseMap } from './map';
 import { BELT_UNITS_PER_TILE, MAX_MACHINE_SIZE, SPLITTER_ID, TICK_RATE, TUNNEL_ID, TICKS_PER_MINUTE, RESEARCH_BRANCHES } from '../core/types';
 import type {
   BalanceDef,
@@ -39,7 +40,8 @@ import type {
   RiverGenDef,
   WorldGenDef,
 } from '../core/types';
-import { validateConvoys, validateMerchant, validateIsland, validatePieces, validateProjects, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
+import { validateQuests } from './questsData';
+import { validateConvoys, validateMerchant, validateIsland, validatePassages, validatePieces, validateProjects, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
 import { computeItemValues } from './market';
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -198,6 +200,7 @@ function validateResources(
       era: readRef(p, where, 'era', rec.era, eraIds, 'ère'),
       item: readRef(p, where, 'item', rec.item, itemIds, 'objet'),
       color: readColor(p, where, rec.color),
+      ...(rec.carte === true ? { carte: true } : {}),
     };
   });
 }
@@ -899,7 +902,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   const pieceIds = new Set((pieces ?? []).map((x) => x.id));
   const balance: BalanceDef = {
     machines: validateMachineBalance(p, files.machineBalance, machines, pieceIds),
-    worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== ''), parcelResources(files.island)),
+    worldgen: validateWorldGen(p, files.worldgen, resourceIds.filter((id) => id !== ''), new Set([...parcelResources(files.island), ...resources.filter((r) => r.carte).map((r) => r.id)])),
     belts: validateBeltBalance(p, files.beltBalance),
     research: validateResearchBalance(p, files.researchBalance, research, itemIds),
     market: validateMarketBalance(p, files.marketBalance, itemIds),
@@ -914,11 +917,31 @@ export function buildGameData(files: GameDataFiles): GameData {
   const wrecks = validateWrecks(p, files.epaves, islandRefs, pieces ?? []);
   const island = validateIsland(p, files.island, islandRefs, pieces ?? [], wrecks ?? []);
   const reperes = validateReperes(p, files.reperes, islandRefs, island, research);
+  let map: GameData['map'];
+  if (files.map !== undefined) {
+    try {
+      if (island === undefined) throw new Error('Carte invalide : data/ile.json requis');
+      map = parseMap(files.map, island);
+    } catch (e) {
+      p.add(e instanceof Error ? e.message : String(e));
+    }
+  }
+  for (const o of map?.objets ?? []) {
+    const { repere, epave } = o.props;
+    if (typeof repere === 'string' && !reperes?.some((r) => r.id === repere)) p.add(`carte : « ${o.nom} » : repère inconnu « ${repere} »`);
+    if (typeof epave === 'string' && !wrecks?.some((w) => w.id === epave)) p.add(`carte : « ${o.nom} » : épave inconnue « ${epave} »`);
+  }
+  for (const g of map?.gisements ?? []) {
+    if (!islandRefs.resources.has(g.ressource)) p.add(`carte.json : gisement : ressource inconnue « ${g.ressource} »`);
+    if (g.recherche !== undefined && !islandRefs.research.has(g.recherche)) p.add(`carte.json : gisement : recherche inconnue « ${g.recherche} »`);
+  }
   const trouvailles = validateTrouvailles(p, files.trouvailles, islandRefs);
   const trouvaillesBalance = validateTrouvailleBalance(p, files.trouvaillesBalance, eraIds, pieceIds);
   const marchand = validateMerchant(p, files.marchand, islandRefs, pieceIds, new Set(machines.map((m) => m.id)));
   const convois = validateConvoys(p, files.convois, islandRefs, pieceIds);
   const projets = validateProjects(p, files.projets, islandRefs, pieceIds, reperes ?? []);
+  const passages = validatePassages(p, files.passages, projets ?? [], reperes ?? [], map);
+  const quetes = validateQuests(p, files.quetes, { reperes: reperes ?? [], projets: projets ?? [], items: itemIds, machines: new Set(machines.map((m) => m.id)), research });
   checkCrafterCapacities(p, recipes, balance.machines);
   for (const r of recipes) {
     if (r.research !== undefined && !research.some((x) => x.id === r.research)) p.add(`recipes.json « ${r.id} » : recherche inconnue « ${r.research} »`);
@@ -936,8 +959,11 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (trouvailles !== undefined) data.trouvailles = trouvailles;
   if (trouvaillesBalance !== undefined) data.trouvaillesBalance = trouvaillesBalance;
   if (projets !== undefined) data.projets = projets;
+  if (passages !== undefined) data.passages = passages;
+  if (quetes !== undefined) data.quetes = quetes;
   if (convois !== undefined) data.convois = convois;
   if (marchand !== undefined) data.marchand = marchand;
+  if (map !== undefined) data.map = map;
   return data;
 }
 

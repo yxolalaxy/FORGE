@@ -20,7 +20,8 @@ function finish(world: WorldState, data: Readonly<GameData>, def: Readonly<Proje
     const inventory = (world.pieces ??= {});
     inventory[id] = (inventory[id] ?? 0) + n;
   }
-  if (rive !== undefined) openBank(world, data, def.id);
+  // Le pont ouvre sa rive, un passage sa région de destination.
+  if (rive !== undefined || data.passages?.some((p) => p.projet === def.id)) openBank(world, data, def.id);
 }
 
 /** Livre ce que les entrepôts contiennent (mutation) ; raison du refus, ou null. */

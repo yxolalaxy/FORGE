@@ -93,6 +93,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/ui/orders.ts — initOrders ; src/ui/undo.ts — initUndoButton
 - src/sim/bench.ts — commandes des bancs ?bench, ?benchx, ?benchb
 - src/sim/island.ts — parcelles de l'île : buildIsland, zone constructible (défrichée), épaves (data/epaves.json)
+- src/sim/map.ts — carte Tiled (public/maps/ile.tmj, data/carte.json) : parseMap, buildMapLayout (zones de brouillard = parcelles), type src/core/types/map.ts ; générée par scripts/gen-ile.ts + scripts/ileGen.ts (pur, testé) depuis regions.json ; brouillard par zones : src/render/zones.ts
 - src/sim/convoys.ts — convois du port (data/convois.json, heure réelle par commande `convoyClock`) ; fiche dans src/ui/projet.ts ; bateau et îlot : src/render/offshore.ts
 - src/sim/merchant.ts, src/ui/marchand.ts — marchand itinérant (data/marchand.json) ; tourbe à stock fini et sources chaudes : src/sim/island.ts
 - src/sim/rng.ts — createRng, rngInt

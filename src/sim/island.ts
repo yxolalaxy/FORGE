@@ -19,22 +19,24 @@ import type {
   IslandLayout,
   IslandQuery,
   IslandState,
+  MapDepositDef,
   ItemId,
   DepositParcelData,
   Parcel,
   ParcelObstacle,
   ParcelState,
+  PassageDef,
   PlacedRepere,
   PlacedWreck,
   RepereDef,
   RingDef,
   RuinParcelData,
-  SpecialParcelDef,
   WreckDef,
   WorldState,
 } from '../core/types';
 import { rebuildBelts } from './belts';
 import { removeFromStacks } from './crafters';
+import { buildMapLayout } from './map';
 import { createRng, rngInt } from './rng';
 import { canFind, drawTrouvaille, grantTrouvaille, nextPage } from './trouvailles';
 
@@ -155,6 +157,7 @@ function freeSpot(t: number, [w, h]: readonly [number, number], x: number, y: nu
 /** Données de la mine de la parcelle, ou undefined. */
 function mineOf(def: Readonly<IslandDef>, parcel: Readonly<Parcel>): MineParcelData | undefined {
   if (parcel.speciale !== 'mine') return undefined;
+  if (parcel.donnees !== undefined) return parcel.donnees as unknown as MineParcelData;
   return def.speciales.find((s) => s.x === parcel.x && s.y === parcel.y)?.donnees as unknown as MineParcelData | undefined;
 }
 
@@ -236,10 +239,11 @@ const layouts = new WeakMap<object, IslandLayout>();
 export function islandLayout(data: Readonly<GameData>): IslandLayout | undefined {
   const def = data.island;
   if (def === undefined) return undefined;
-  let layout = layouts.get(def);
+  const key = data.map ?? def;
+  let layout = layouts.get(key);
   if (layout === undefined) {
-    layout = buildIsland(def, data.epaves, data.reperes);
-    layouts.set(def, layout);
+    layout = data.map ? buildMapLayout(data.map, def, data.eras, data.epaves) : buildIsland(def, data.epaves, data.reperes);
+    layouts.set(key, layout);
   }
   return layout;
 }
@@ -253,26 +257,69 @@ export function islandLayout(data: Readonly<GameData>): IslandLayout | undefined
  */
 export function createIslandState(layout: Readonly<IslandLayout>, grid: Readonly<GridSize>): IslandState | undefined {
   const { taille, tailleParcelle: t } = layout;
+  // Zones : la zone de départ et ses voisines défrichées, l'anneau suivant repéré.
+  if (layout.zones !== undefined) {
+    if (layout.zones.largeur > grid.width || layout.zones.hauteur > grid.height) return undefined;
+    const open = (p: Readonly<Parcel>): boolean => !p.mer && !p.ferme && p.rive === undefined;
+    const d = zoneDistances(layout, layout.depart, 2, open);
+    return { x: 0, y: 0, parcels: layout.parcels.map((p, i) => (!open(p) || d[i]! < 0 ? 'cachee' : d[i]! <= 1 ? 'defrichee' : 'reperee')) };
+  }
   const side = taille * t;
   if (side > grid.width || side > grid.height) return undefined;
   const start = layout.parcels[layout.depart];
   const place = (gridSide: number, at: number): number =>
     Math.min(gridSide - side, Math.max(0, Math.floor(gridSide / 2) - (at * t + Math.floor(t / 2))));
   const parcels = layout.parcels.map((p): ParcelState => {
-    if (start === undefined || p.mer) return 'cachee';
+    if (start === undefined || p.mer || p.ferme) return 'cachee';
     const d = Math.max(Math.abs(p.x - start.x), Math.abs(p.y - start.y));
     return d <= 1 ? 'defrichee' : d === 2 ? 'reperee' : 'cachee';
   });
   return { x: place(grid.width, start?.x ?? 0), y: place(grid.height, start?.y ?? 0), parcels };
 }
 
+/**
+ * Distance (en zones voisines) de chaque zone à `from`, jusqu'à `depth` ; −1
+ * au-delà. `through` : zones qu'on peut traverser (toutes par défaut).
+ */
+function zoneDistances(layout: Readonly<IslandLayout>, from: number, depth: number, through: (p: Readonly<Parcel>) => boolean = () => true): number[] {
+  const d = new Array<number>(layout.parcels.length).fill(-1);
+  if (from < 0 || layout.zones === undefined) return d;
+  d[from] = 0;
+  const queue = [from];
+  for (let k = 0; k < queue.length; k += 1) {
+    const z = queue[k]!;
+    if (d[z]! >= depth) continue;
+    for (const o of layout.zones.voisines[z]!) {
+      if (d[o] !== -1 || !through(layout.parcels[o]!)) continue;
+      d[o] = d[z]! + 1;
+      queue.push(o);
+    }
+  }
+  return d;
+}
+
 /** Index de la parcelle sous la case (x, y), ou −1 hors de l'île. */
 export function parcelIndexAt(layout: Readonly<IslandLayout>, island: Readonly<IslandState>, x: number, y: number): number {
+  const zones = layout.zones;
+  if (zones !== undefined) {
+    const lx = x - island.x;
+    const ly = y - island.y;
+    if (lx < 0 || ly < 0 || lx >= zones.largeur || ly >= zones.hauteur) return -1;
+    return zones.of[ly * zones.largeur + lx] ?? -1;
+  }
   const t = layout.tailleParcelle;
   const px = Math.floor((x - island.x) / t);
   const py = Math.floor((y - island.y) / t);
   if (px < 0 || py < 0 || px >= layout.taille || py >= layout.taille) return -1;
   return py * layout.taille + px;
+}
+
+/** Coordonnées de la case relatives à l'origine de la parcelle `p` (grille ou zone). */
+function localX(layout: Readonly<IslandLayout>, island: Readonly<IslandState>, p: Readonly<Parcel>, x: number): number {
+  return x - island.x - p.x * layout.tailleParcelle;
+}
+function localY(layout: Readonly<IslandLayout>, island: Readonly<IslandState>, p: Readonly<Parcel>, y: number): number {
+  return y - island.y - p.y * layout.tailleParcelle;
 }
 
 /** Obstacle tiré sur la case (x, y), retiré ou non ; null sans île ou hors obstacle. */
@@ -283,9 +330,10 @@ export function obstacleAt(world: Readonly<WorldState>, data: Readonly<GameData>
   if (layout === undefined) return null;
   const p = parcelIndexAt(layout, island, x, y);
   if (p < 0) return null;
-  const lx = (x - island.x) % layout.tailleParcelle;
-  const ly = (y - island.y) % layout.tailleParcelle;
-  const list = layout.parcels[p]!.obstacles;
+  const parcel = layout.parcels[p]!;
+  const lx = localX(layout, island, parcel, x);
+  const ly = localY(layout, island, parcel, y);
+  const list = parcel.obstacles;
   for (let i = 0; i < list.length; i += 1) {
     const o = list[i]!;
     if (o.x === lx && o.y === ly) return o;
@@ -323,9 +371,8 @@ export function wreckAt(world: Readonly<WorldState>, data: Readonly<GameData>, x
   const p = parcelIndexAt(layout, island, x, y);
   const e = p < 0 ? undefined : layout.parcels[p]!.epave;
   if (e === undefined) return null;
-  const t = layout.tailleParcelle;
-  const lx = ((x - island.x) % t) - e.x;
-  const ly = ((y - island.y) % t) - e.y;
+  const lx = localX(layout, island, layout.parcels[p]!, x) - e.x;
+  const ly = localY(layout, island, layout.parcels[p]!, y) - e.y;
   if (lx < 0 || ly < 0) return null;
   const found = wreckOf(world, data, layout, p);
   return found !== null && lx < found.def.taille[0] && ly < found.def.taille[1] ? found : null;
@@ -354,7 +401,7 @@ function repereOf(world: Readonly<WorldState>, data: Readonly<GameData>, layout:
   for (let dy = 0; !covered && dy < h; dy += 1) {
     for (let dx = 0; !covered && dx < w; dx += 1) covered = built(at.x + dx, at.y + dy);
   }
-  if (covered && def.repare === undefined) {
+  if (covered && def.repare === undefined && layout.zones === undefined) {
     at = freeSpot(t, def.bloc.taille, at.x, at.y, (lx, ly) =>
       built(lx, ly) || reserved(parcel, data.epaves ?? [], t, lx, ly, mineOf(data.island!, parcel)) || parcel.obstacles.some((o) => o.x === lx && o.y === ly));
   }
@@ -367,11 +414,70 @@ export function repereAt(world: Readonly<WorldState>, data: Readonly<GameData>, 
   const layout = island && islandLayout(data);
   if (island === undefined || layout === undefined) return null;
   const p = parcelIndexAt(layout, island, x, y);
-  if (p < 0 || layout.parcels[p]!.repere === undefined) return null;
-  const found = repereOf(world, data, layout, p);
-  if (found === null) return null;
-  const [w, h] = found.def.bloc.taille;
-  return x >= found.x && y >= found.y && x < found.x + w && y < found.y + h ? found : null;
+  const found = p >= 0 && layout.parcels[p]!.repere !== undefined ? repereOf(world, data, layout, p) : null;
+  if (found !== null) {
+    const [w, h] = found.def.bloc.taille;
+    if (x >= found.x && y >= found.y && x < found.x + w && y < found.y + h) return found;
+  }
+  return passageAt(world, data, x, y);
+}
+
+/** Passage de la carte posé : son bloc (coin haut-gauche), sa zone, sa zone d'arrivée. */
+interface PlacedPassage {
+  def: PassageDef;
+  bulle: RepereDef;
+  x: number;
+  y: number;
+  zone: number;
+  /** Zone d'arrivée (passage vers une région qui ne touche pas la sienne), −1 : aucune. */
+  arrivee: number;
+}
+
+const passageLists = new WeakMap<object, PlacedPassage[]>();
+
+/** Passages à bloc propre (pas le pont, porté par son repère), calculés une fois par carte. */
+function placedPassages(data: Readonly<GameData>): readonly PlacedPassage[] {
+  const map = data.map;
+  if (map === undefined || data.passages === undefined) return [];
+  let out = passageLists.get(map);
+  if (out === undefined) {
+    out = [];
+    for (const def of data.passages) {
+      const o = map.objets.find((obj) => obj.type === 'passage' && obj.props.id === def.id);
+      if (o === undefined || def.bulle === undefined) continue;
+      const { arrivee_x: ax, arrivee_y: ay } = o.props;
+      const arrivee = typeof ax === 'number' && typeof ay === 'number' ? (map.zone[ay * map.largeur + ax] ?? -1) : -1;
+      out.push({ def, bulle: def.bulle, x: o.x, y: o.y, zone: map.zone[o.y * map.largeur + o.x] ?? -1, arrivee });
+    }
+    passageLists.set(map, out);
+  }
+  return out;
+}
+
+/** Vrai quand le projet du passage est terminé (un passage verrouillé ne s'ouvre jamais). */
+export function isPassageOpen(world: Readonly<WorldState>, def: Readonly<PassageDef>): boolean {
+  return def.projet !== undefined && Boolean(world.projets?.[def.projet]?.termine);
+}
+
+/** Bloc d'un passage fermé, sur une zone défrichée, qui couvre la case ; sinon null. */
+function passageAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): PlacedRepere | null {
+  const list = placedPassages(data);
+  for (let i = 0; i < list.length; i += 1) {
+    const placed = list[i]!;
+    const [w, h] = placed.bulle.bloc.taille;
+    if (x < placed.x || y < placed.y || x >= placed.x + w || y >= placed.y + h) continue;
+    if (world.island?.parcels[placed.zone] !== 'defrichee' || isPassageOpen(world, placed.def)) return null;
+    return { def: placed.bulle, x: placed.x, y: placed.y };
+  }
+  return null;
+}
+
+/** Vrai si un passage terminé mène à la région. */
+function regionOpened(world: Readonly<WorldState>, data: Readonly<GameData>, region: string | undefined): boolean {
+  const list = data.passages;
+  if (region === undefined || list === undefined) return false;
+  for (let i = 0; i < list.length; i += 1) if (list[i]!.vers === region && isPassageOpen(world, list[i]!)) return true;
+  return false;
 }
 
 /** Outils qui manquent pour la commande (pour le message de refus) ; [] sinon. */
@@ -383,7 +489,7 @@ export function missingTools(world: Readonly<WorldState>, data: Readonly<GameDat
   if (clearing) {
     const p = parcelIndexAt(layout, island, x, y);
     const cost = data.island?.anneaux.find((r) => r.anneau === layout.parcels[p]?.anneau)?.coutDefrichage;
-    if (cost !== undefined) wanted = [cost.outil];
+    if (cost !== undefined && cost.outil !== '') wanted = [cost.outil];
   } else {
     const obstacle = data.island?.obstacles[obstacleAt(world, data, x, y)?.type ?? ''];
     wanted = wreckAt(world, data, x, y)?.def.outil ?? (obstacle ? [obstacle.outil] : []);
@@ -423,8 +529,10 @@ function dismantle(world: WorldState, data: Readonly<GameData>, wreck: Readonly<
   const inventory = (world.pieces ??= {});
   for (const [id, n] of Object.entries(butin.pieces)) inventory[id] = (inventory[id] ?? 0) + n;
   const roll = createRng((world.seed ^ FIND_SALT ^ Math.imul(wreck.y * world.grid.width + wreck.x + 1, 0x85ebca6b)) >>> 0)();
-  const object = butin.trouvaille === true ? drawTrouvaille(world, data, 'epave', roll, null, wreck.def.ere) : null;
-  grantSearch(world, data, 'epave', parcelOfCell(world, data, wreck.x, wreck.y), object);
+  const at = parcelOfCell(world, data, wreck.x, wreck.y);
+  const region = islandLayout(data)?.parcels[at]?.region ?? null;
+  const object = butin.trouvaille === true ? drawTrouvaille(world, data, 'epave', roll, null, wreck.def.ere, region) : null;
+  grantSearch(world, data, 'epave', at, object);
   if (butin.fragmentPlan !== undefined) {
     const { recherche, reduction } = butin.fragmentPlan;
     const fragments = (world.fragments ??= {});
@@ -440,6 +548,7 @@ function dismantle(world: WorldState, data: Readonly<GameData>, wreck: Readonly<
 /** Données d'une parcelle spéciale de type `type`, ou undefined. */
 function specialData(data: Readonly<GameData>, parcel: Readonly<Parcel>, type: string): Record<string, unknown> | undefined {
   if (parcel.speciale !== type) return undefined;
+  if (parcel.donnees !== undefined) return parcel.donnees;
   const list = data.island!.speciales;
   for (let i = 0; i < list.length; i += 1) {
     const s = list[i]!;
@@ -458,11 +567,11 @@ export function parcelDepositAt(world: Readonly<WorldState>, data: Readonly<Game
   const parcel = layout.parcels[p]!;
   const d = (specialData(data, parcel, 'gisement') ?? specialData(data, parcel, 'mine') ?? specialData(data, parcel, 'grotte') ?? specialData(data, parcel, 'tourbiere')) as DepositParcelData | undefined;
   if (d === undefined) return null;
-  const t = layout.tailleParcelle;
-  const centered = Math.floor((t - d.cote) / 2);
+  // Amas centré dans la parcelle (virtuelle sur la carte Tiled).
+  const centered = Math.floor((data.island!.tailleParcelle - d.cote) / 2);
   const fixed = parcel.speciale === 'mine';
-  const lx = ((x - island.x) % t) - (fixed ? (d.x ?? centered) : centered);
-  const ly = ((y - island.y) % t) - (fixed ? (d.y ?? centered) : centered);
+  const lx = localX(layout, island, parcel, x) - (fixed ? (d.x ?? centered) : centered);
+  const ly = localY(layout, island, parcel, y) - (fixed ? (d.y ?? centered) : centered);
   if (lx < 0 || ly < 0 || lx >= d.cote || ly >= d.cote) return null;
   // Case épuisée : de la terre ordinaire.
   return d.stock !== undefined && finiteStockAt(world, data, x, y)?.left === 0 ? null : d;
@@ -493,14 +602,29 @@ export function isGeyser(world: Readonly<WorldState>, data: Readonly<GameData>, 
   if (island === undefined || layout === undefined) return false;
   const p = parcelIndexAt(layout, island, x, y);
   if (p < 0 || layout.parcels[p]!.speciale !== 'geyser') return false;
-  const t = layout.tailleParcelle;
-  const list = specialData(data, layout.parcels[p]!, 'geyser')?.geysers as Array<{ x: number; y: number }>;
-  return list.some((g) => g.x === (x - island.x) % t && g.y === (y - island.y) % t);
+  const parcel = layout.parcels[p]!;
+  const lx = localX(layout, island, parcel, x);
+  const ly = localY(layout, island, parcel, y);
+  const list = specialData(data, parcel, 'geyser')?.geysers as Array<{ x: number; y: number }>;
+  for (let k = 0; k < list.length; k += 1) if (list[k]!.x === lx && list[k]!.y === ly) return true;
+  return false;
+}
+
+/** Gisement de la carte Tiled sous la case, ou null. */
+export function mapDepositAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): MapDepositDef | null {
+  const map = data.map;
+  const island = world.island;
+  if (map === undefined || island === undefined) return null;
+  const lx = x - island.x;
+  const ly = y - island.y;
+  if (lx < 0 || ly < 0 || lx >= map.largeur || ly >= map.hauteur) return null;
+  const g = map.gisement[ly * map.largeur + lx]!;
+  return g < 0 ? null : map.gisements[g]!;
 }
 
 /** Vrai si le gisement de la case attend encore sa recherche. */
 export function isDepositLocked(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): boolean {
-  const need = parcelDepositAt(world, data, x, y)?.recherche;
+  const need = parcelDepositAt(world, data, x, y)?.recherche ?? mapDepositAt(world, data, x, y)?.recherche;
   return need !== undefined && !world.research.done.includes(need);
 }
 
@@ -514,16 +638,14 @@ export function isParcelRiver(world: Readonly<WorldState>, data: Readonly<GameDa
   if (island === undefined || layout === undefined) return false;
   const p = parcelIndexAt(layout, island, x, y);
   if (p < 0 || layout.parcels[p]!.speciale !== 'riviere') return false;
-  const t = layout.tailleParcelle;
-  const lx = (x - island.x) % t;
-  const ly = (y - island.y) % t;
-  return riverCell(t, lx, ly);
+  const parcel = layout.parcels[p]!;
+  return riverCell(layout.tailleParcelle, localX(layout, island, parcel, x), localY(layout, island, parcel, y));
 }
 
 /** Vrai si la case est dans le fleuve et pas sur un pont réparé. */
 export function isFleuve(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): boolean {
   const island = world.island;
-  const fleuve = data.island?.fleuve;
+  const fleuve = data.map ? undefined : data.island?.fleuve;
   const layout = island && islandLayout(data);
   if (island === undefined || fleuve === undefined || layout === undefined) return false;
   const p = parcelIndexAt(layout, island, x, y);
@@ -554,15 +676,18 @@ function onBridge(world: Readonly<WorldState>, data: Readonly<GameData>, parcel:
 export function isBridge(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): boolean {
   const island = world.island;
   const layout = island && islandLayout(data);
-  if (island === undefined || data.island?.fleuve === undefined || layout === undefined) return false;
+  // Carte Tiled : le pont enjambe une rivière de la carte.
+  if (island === undefined || (!data.map && data.island?.fleuve === undefined) || layout === undefined) return false;
   const p = parcelIndexAt(layout, island, x, y);
   if (p < 0) return false;
-  const t = layout.tailleParcelle;
-  return onBridge(world, data, layout.parcels[p]!, (x - island.x) % t, (y - island.y) % t);
+  const parcel = layout.parcels[p]!;
+  return onBridge(world, data, parcel, localX(layout, island, parcel, x), localY(layout, island, parcel, y));
 }
 
 /** Vrai si la parcelle est au-delà du fleuve et que le pont n'est pas encore réparé. */
 function beyondRiver(world: Readonly<WorldState>, data: Readonly<GameData>, parcel: Readonly<Parcel>): boolean {
+  // Région fermée de la carte : ouverte par un passage terminé.
+  if (parcel.ferme) return !regionOpened(world, data, parcel.region);
   if (parcel.rive === undefined) return false;
   const list = data.projets;
   for (let i = 0; i < (list?.length ?? 0); i += 1) {
@@ -584,6 +709,14 @@ function spotAround(world: WorldState, data: Readonly<GameData>, layout: Readonl
   const island = world.island!;
   const { taille } = layout;
   const r = rangeOf(world, data);
+  if (layout.zones !== undefined) {
+    const d = zoneDistances(layout, layout.parcels.indexOf(parcel), r, (p) => !p.mer);
+    d.forEach((v, n) => {
+      const next = layout.parcels[n]!;
+      if (v > 0 && !next.mer && island.parcels[n] === 'cachee' && !beyondRiver(world, data, next)) island.parcels[n] = 'reperee';
+    });
+    return;
+  }
   for (let py = Math.max(0, parcel.y - r); py <= Math.min(taille - 1, parcel.y + r); py += 1) {
     for (let px = Math.max(0, parcel.x - r); px <= Math.min(taille - 1, parcel.x + r); px += 1) {
       const n = py * taille + px;
@@ -611,7 +744,7 @@ export function applyReveals(world: WorldState, data: Readonly<GameData>): void 
     const islet = specialData(data, p, 'ilot') as IsletParcelData | undefined;
     if (islet !== undefined) {
       if (islet.reveleePar.some((id) => world.reperes?.[id])) island.parcels[i] = 'reperee';
-    } else if (coast && !p.mer && !beyondRiver(world, data, p) && (sea(p.x - 1, p.y) || sea(p.x + 1, p.y) || sea(p.x, p.y - 1) || sea(p.x, p.y + 1))) {
+    } else if (coast && !p.mer && !beyondRiver(world, data, p) && (layout.zones ? p.cotiere === true : sea(p.x - 1, p.y) || sea(p.x + 1, p.y) || sea(p.x, p.y - 1) || sea(p.x, p.y + 1))) {
       island.parcels[i] = 'reperee';
     }
   });
@@ -624,13 +757,24 @@ function spotTerritory(world: WorldState, data: Readonly<GameData>, layout: Read
   });
 }
 
-/** Le pont vient d'ouvrir une rive : repère ses parcelles voisines du terrain défriché ou du pont. */
+/**
+ * Le pont ou un passage vient d'ouvrir une rive ou une région : repère ses
+ * parcelles voisines du terrain défriché ou de l'obstacle, et la zone d'arrivée
+ * d'un passage qui mène au loin (barque, galerie).
+ */
 export function openBank(world: WorldState, data: Readonly<GameData>, projet: string): void {
   const layout = islandLayout(data);
-  if (world.island === undefined || layout === undefined) return;
+  const island = world.island;
+  if (island === undefined || layout === undefined) return;
   spotTerritory(world, data, layout);
   for (const p of layout.parcels) {
     if (data.reperes?.some((r) => r.id === p.repere?.id && r.action?.projet === projet)) spotAround(world, data, layout, p);
+  }
+  for (const placed of placedPassages(data)) {
+    if (placed.def.projet !== projet) continue;
+    const from = layout.parcels[placed.zone];
+    if (from !== undefined) spotAround(world, data, layout, from);
+    if (island.parcels[placed.arrivee] === 'cachee') island.parcels[placed.arrivee] = 'reperee';
   }
   applyReveals(world, data);
 }
@@ -639,6 +783,19 @@ export function openBank(world: WorldState, data: Readonly<GameData>, projet: st
 function cellOf(world: Readonly<WorldState>, layout: Readonly<IslandLayout>, parcel: Readonly<Parcel>, at: { x: number; y: number }): number {
   const t = layout.tailleParcelle;
   return (world.island!.y + parcel.y * t + at.y) * world.grid.width + world.island!.x + parcel.x * t + at.x;
+}
+
+const mineLists = new WeakMap<object, number[]>();
+
+/** Index des parcelles « mine » (calculés une fois par grille). */
+function minesOf(layout: Readonly<IslandLayout>): number[] {
+  let list = mineLists.get(layout);
+  if (list === undefined) {
+    list = [];
+    for (let i = 0; i < layout.parcels.length; i += 1) if (layout.parcels[i]!.speciale === 'mine') list.push(i);
+    mineLists.set(layout, list);
+  }
+  return list;
 }
 
 /**
@@ -658,13 +815,13 @@ export function syncIsland(world: WorldState, data: Readonly<GameData>): void {
       world.revision += 1;
     }
   }
-  for (let k = 0; k < def.speciales.length; k += 1) {
-    const s: SpecialParcelDef = def.speciales[k]!;
-    if (s.type !== 'mine') continue;
-    const p = s.y * layout.taille + s.x;
+  const mines = minesOf(layout);
+  for (let k = 0; k < mines.length; k += 1) {
+    const p = mines[k]!;
     if (island.parcels[p] !== 'defrichee') continue;
-    const mine = s.donnees as unknown as MineParcelData;
     const parcel = layout.parcels[p]!;
+    const mine = mineOf(def, parcel);
+    if (mine === undefined) continue;
     const from = cellOf(world, layout, parcel, mine.entree);
     const to = cellOf(world, layout, parcel, mine.sortie);
     // Déjà là, ou une ancienne construction occupe la place.
@@ -701,8 +858,8 @@ function mineAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number
   if (island === undefined || layout === undefined) return null;
   const p = parcelIndexAt(layout, island, x, y);
   if (p < 0 || layout.parcels[p]!.speciale !== 'mine') return null;
-  const t = layout.tailleParcelle;
-  return { d: mineOf(data.island!, layout.parcels[p]!)!, lx: (x - island.x) % t, ly: (y - island.y) % t };
+  const parcel = layout.parcels[p]!;
+  return { d: mineOf(data.island!, parcel)!, lx: localX(layout, island, parcel, x), ly: localY(layout, island, parcel, y) };
 }
 
 /** Vrai si la case est sur la colline infranchissable d'une mine. */
@@ -735,8 +892,8 @@ export function searchRuin(world: WorldState, data: Readonly<GameData>, x: numbe
   fragments[recherche] = Math.max(fragments[recherche] ?? 0, reduction);
   (world.ruines ??= {})[found.parcel] = 1;
   // Une trouvaille garantie par ruine, tant qu'il en reste.
-  const ere = islandLayout(data)!.parcels[found.parcel]!.ere;
-  const id = drawTrouvaille(world, data, 'ruine', createRng((world.seed ^ FIND_SALT ^ found.parcel) >>> 0)(), ere);
+  const { ere, region = null } = islandLayout(data)!.parcels[found.parcel]!;
+  const id = drawTrouvaille(world, data, 'ruine', createRng((world.seed ^ FIND_SALT ^ found.parcel) >>> 0)(), ere, null, region);
   grantSearch(world, data, 'ruine', found.parcel, id);
   return null;
 }
@@ -833,7 +990,7 @@ export function removeObstacle(world: WorldState, data: Readonly<GameData>, x: n
   if (bal !== undefined) {
     const rng = createRng((world.seed ^ FIND_SALT ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0);
     if (rng() / 0x100000000 < bal.tauxObstacle * (parcel.multTrouvailles ?? 1)) {
-      const id = drawTrouvaille(world, data, 'obstacle', rng(), era ?? null);
+      const id = drawTrouvaille(world, data, 'obstacle', rng(), era ?? null, null, parcel.region ?? null);
       if (id !== null) grantTrouvaille(world, id, parcelOfCell(world, data, x, y));
     }
   }
@@ -852,9 +1009,9 @@ export function clearParcel(world: WorldState, data: Readonly<GameData>, x: numb
   const cost = data.island?.anneaux.find((r) => r.anneau === parcel.anneau)?.coutDefrichage;
   if (cost === undefined) return 'noClearing';
   const items = { ...cost.objets };
-  if (!hasTool(world, data, cost.outil)) return 'missingTool';
+  if (cost.outil !== '' && !hasTool(world, data, cost.outil)) return 'missingTool';
   // Les outils donnés par le mode admin ne se consomment pas.
-  if (cost.consomme && !world.admin?.tools) items[cost.outil] = (items[cost.outil] ?? 0) + 1;
+  if (cost.outil !== '' && cost.consomme && !world.admin?.tools) items[cost.outil] = (items[cost.outil] ?? 0) + 1;
   for (const [id, n] of Object.entries(items)) if (storedCount(world, data, id) < n) return 'notEnoughItems';
   for (const [id, n] of Object.entries(cost.pieces)) if ((world.pieces?.[id] ?? 0) < n) return 'notEnoughPieces';
 
@@ -883,7 +1040,8 @@ function grantCave(world: WorldState, data: Readonly<GameData>, parcel: Readonly
   const count = Number(specialData(data, parcel, 'grotte')?.trouvaillesGaranties ?? 0);
   const rng = createRng((world.seed ^ FIND_SALT ^ index) >>> 0);
   for (let k = 0; k < count; k += 1) {
-    const id = drawTrouvaille(world, data, 'ruine', rng(), parcel.ere) ?? drawTrouvaille(world, data, 'obstacle', rng(), parcel.ere);
+    const region = parcel.region ?? null;
+    const id = drawTrouvaille(world, data, 'ruine', rng(), parcel.ere, null, region) ?? drawTrouvaille(world, data, 'obstacle', rng(), parcel.ere, null, region);
     if (id !== null) grantTrouvaille(world, id, index);
   }
 }
@@ -895,7 +1053,8 @@ export function clearWholeIsland(world: WorldState, data: Readonly<GameData>): b
   if (island === undefined || layout === undefined) return false;
   let changed = false;
   layout.parcels.forEach((p, i) => {
-    if (p.mer || island.parcels[i] === 'defrichee' || beyondRiver(world, data, p)) return;
+    // Sur la carte Tiled, le mode admin montre aussi les régions fermées.
+    if (p.mer || island.parcels[i] === 'defrichee' || (!data.map && beyondRiver(world, data, p))) return;
     island.parcels[i] = 'defrichee';
     grantCave(world, data, p, i);
     changed = true;

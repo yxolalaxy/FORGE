@@ -253,7 +253,8 @@ function readCamera(c: unknown): Camera | null {
 
 /**
  * Conversion d'une version vers la suivante (clé : version de départ).
- * Vide tant que seule la version 1 existe.
+ * Aucune pour la 1 ni la 2 : la grande île (E3) puis ses zones (E4) ont
+ * remplacé l'ancienne découpe.
  */
 const MIGRATIONS: Readonly<Record<number, (save: Obj) => Obj>> = {};
 

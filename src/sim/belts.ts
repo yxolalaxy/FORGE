@@ -358,7 +358,16 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   const { width, height } = world.grid;
   const head = seg.tiles[seg.tiles.length - 1] as number;
   const x = head % width;
-  const o = outTile(width, height, x, (head - x) / width, world.beltDirs[head] ?? 0);
+  const dir = world.beltDirs[head] ?? 0;
+  return offerToMachineAt(world, data, outTile(width, height, x, (head - x) / width, dir), item, dir);
+}
+
+/**
+ * Donne un objet à la machine qui occupe la case `o` (−1 : aucune), venant
+ * d'un tapis ou d'une machine orientée `dir` : même règle d'entrée pour les deux
+ * (face arrière, `dir` égal au sens de la machine reçue).
+ */
+function offerToMachineAt(world: WorldState, data: Readonly<GameData>, o: number, item: ItemId, dir: number): boolean {
   if (o < 0 || world.tiles[o] !== TILE_MACHINE) return false;
   const j = machineIndexOf(world).get(o) ?? -1;
   const m = world.machines[j];
@@ -376,7 +385,7 @@ function feedMachine(world: WorldState, data: Readonly<GameData>, seg: BeltSegme
   if (bal === undefined) return false;
   if (def.kind === 'generator') return offerToGenerator(m, item, bal, data); // F2.2 : aucun côté de sortie
   // Une seule face d'entrée, à l'arrière : le tapis avance dans le sens de la sortie.
-  if ((world.beltDirs[head] ?? 0) !== m.dir) return false;
+  if (dir !== m.dir) return false;
   if (def.kind === 'storage') {
     if (totalCount(m.buffer) >= capacityOf(bal, m.level)) return false;
     addToStacks(m.buffer, item, 1);
@@ -408,7 +417,6 @@ function pushTail(seg: BeltSegment, item: ItemId): void {
 export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
   const belts = world.belts;
   const nb = belts.length;
-  if (nb === 0) return; // aucun tapis : ni mouvement, ni transfert, ni sortie de machine
   const { speed, spacing } = data.balance.belts;
   if (spacing !== cacheSpacing) {
     mobileCache = new WeakMap();
@@ -490,15 +498,21 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
     const top = buf[0];
     if (top === undefined) continue;
     const o = machineOutputTile(world, m);
-    if (o < 0 || world.tiles[o] !== TILE_BELT) continue;
+    if (o < 0) continue;
     const def = findMachineDef(data, m.machine);
     if (def === undefined) continue;
-    const s = findSegmentStartingAt(world, o);
-    if (s < 0) continue;
-    const seg = belts[s] as BeltSegment;
-    if (seg.tailGap < spacing) continue;
-    pushTail(seg, top.item);
-    if (world.market.quotes[top.item] === undefined) discoverItem(world, data, top.item); // F2.1
+    if (world.tiles[o] === TILE_MACHINE) {
+      // Sortie collée à l'entrée d'une autre machine : transfert direct, sans tapis.
+      if (!offerToMachineAt(world, data, o, top.item, m.dir)) continue;
+    } else {
+      if (world.tiles[o] !== TILE_BELT) continue;
+      const s = findSegmentStartingAt(world, o);
+      if (s < 0) continue;
+      const seg = belts[s] as BeltSegment;
+      if (seg.tailGap < spacing) continue;
+      pushTail(seg, top.item);
+      if (world.market.quotes[top.item] === undefined) discoverItem(world, data, top.item); // F2.1
+    }
     top.count -= 1;
     if (top.count <= 0) buf.shift();
     else if (buf.length > 1 && def.kind === 'crafter') {

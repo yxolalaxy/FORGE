@@ -24,3 +24,6 @@ export * from './view';
 export * from './commands';
 export * from './data';
 export * from './island';
+export * from './map';
+export * from './tutorial';
+export * from './quests';

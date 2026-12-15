@@ -1,3 +1,6 @@
 [
-  {"id": "pont", "titre": "Réparer le pont", "lots": [{"objet": "planche", "qte": 100}, {"objet": "brique", "qte": 60}, {"objet": "clou", "qte": 40}, {"objet": "fonte", "qte": 20}], "recompense": {"rive": 2}}
+  {"id": "pont", "titre": "Réparer le pont", "lots": [{"objet": "planche", "qte": 100}, {"objet": "brique", "qte": 60}, {"objet": "clou", "qte": 40}, {"objet": "fonte", "qte": 20}], "recompense": {"rive": 2}},
+  {"id": "galerie", "titre": "Déblayer la galerie", "lots": [{"objet": "planche", "qte": 60}, {"objet": "clou", "qte": 100}, {"objet": "tige-fer", "qte": 20}], "recompense": {}},
+  {"id": "corniche", "titre": "Équiper le sentier de corniche", "lots": [{"objet": "chaine", "qte": 30}, {"objet": "plaque-fer", "qte": 20}, {"objet": "pioche-fer", "qte": 5}], "recompense": {}},
+  {"id": "barque", "titre": "Construire la barque", "lots": [{"objet": "planche", "qte": 80}, {"objet": "clou", "qte": 60}, {"objet": "ancre", "qte": 1}, {"objet": "charniere", "qte": 4}], "recompense": {}}
 ]

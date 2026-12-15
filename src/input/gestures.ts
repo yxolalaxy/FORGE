@@ -9,7 +9,9 @@
  *   sinon le glissé ne fait rien). Tap court = règle de `BuildTool`.
  *   Au relâcher d'un tracé : UNE commande placeBelts (tracé tronqué avant le
  *   premier obstacle), aperçu envoyé par `onPreview` à chaque changement.
- * - 2 doigts : pincement pan/zoom ; annule un tracé en cours (aucune commande).
+ * - 2 doigts : déplacement OU zoom, choisi au début du geste et gardé jusqu'à
+ *   ce qu'un doigt se lève ; annule un tracé en cours (aucune commande). Après
+ *   un zoom, le doigt restant ne déplace pas la vue.
  * - Souris bouton milieu / droit glissé : pan dans tous les outils ; menu
  *   contextuel bloqué sur le canvas. Molette : zoom.
  *
@@ -54,6 +56,10 @@ export interface InputHandle {
 
 /** Au-delà de ce déplacement (px CSS) un appui devient un glissé, pas un tap. */
 const TAP_SLOP_PX = 8;
+/** À deux doigts : écart (px CSS) à dépasser avant que le geste soit un zoom. */
+const PINCH_ZOOM_SLOP_PX = 24;
+/** À deux doigts : course du milieu (px CSS) avant que le geste soit un déplacement. */
+const PINCH_PAN_SLOP_PX = 16;
 /** Sensibilité de la molette : factor = exp(−deltaY · k). */
 const WHEEL_ZOOM_K = 0.0015;
 /** Pincement trackpad (ctrl + molette) : deltas plus petits, sensibilité plus forte. */
@@ -149,6 +155,8 @@ export function initInput(
   /** Référence du pincement (milieu et écart des deux premiers pointeurs). */
   let pinchMid: Vec2 | null = null;
   let pinchDist = 0;
+  /** Geste à deux doigts, indécis tant qu'aucun seuil n'est franchi. */
+  let pinchKind: 'undecided' | 'pan' | 'zoom' = 'undecided';
   /** Appui courant : candidat au tap tant qu'il ne glisse pas et reste à un doigt. */
   let tapStart: Vec2 | null = null;
   let tapCandidate = false;
@@ -189,6 +197,7 @@ export function initInput(
 
   /** Recalcule la référence du pincement quand l'ensemble des pointeurs change. */
   const resetPinch = (): void => {
+    pinchKind = 'undecided';
     const pair = firstTwo();
     if (!pair) {
       pinchMid = null;
@@ -396,14 +405,23 @@ export function initInput(
     const [a, b] = pair;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
-    let next = panCamera(camera, { x: mid.x - pinchMid.x, y: mid.y - pinchMid.y }, grid, projection);
-    if (pinchDist > 0 && dist > 0) {
-      next = zoomCameraAt(next, viewport, mid, dist / pinchDist, grid, projection);
+    // Indécis : la référence reste celle du début, rien n'est perdu au choix.
+    if (pinchKind === 'undecided') {
+      const spread = Math.abs(dist - pinchDist);
+      const travel = Math.hypot(mid.x - pinchMid.x, mid.y - pinchMid.y);
+      if (spread > PINCH_ZOOM_SLOP_PX && spread >= travel) pinchKind = 'zoom';
+      else if (travel > PINCH_PAN_SLOP_PX && travel > spread) pinchKind = 'pan';
+      else return;
     }
-    pinchMid = mid;
-    pinchDist = dist;
     userMoved = true;
-    setCamera(next);
+    if (pinchKind === 'pan') {
+      setCamera(panCamera(camera, { x: mid.x - pinchMid.x, y: mid.y - pinchMid.y }, grid, projection));
+      pinchMid = mid;
+    } else if (pinchDist > 0 && dist > 0) {
+      // Zoom seul, autour du milieu de départ.
+      setCamera(zoomCameraAt(camera, viewport, pinchMid, dist / pinchDist, grid, projection));
+      pinchDist = dist;
+    }
   };
 
   const endPointer = (e: PointerEvent, cancelled: boolean): void => {
@@ -430,6 +448,7 @@ export function initInput(
       tapCandidate = false;
       mode = 'idle';
     }
+    if (pinchKind === 'zoom' && pointers.size === 1) mode = 'none';
     // 2 → 1 doigt : le doigt restant garde sa dernière position connue,
     // le prochain pointermove part de là (pas de saut).
     resetPinch();

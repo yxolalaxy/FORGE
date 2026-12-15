@@ -17,3 +17,6 @@ export { isElectric, fuelEnergy, generatorAvailable, offerToGenerator, stepPower
 export { canUndo } from './history';
 export { captureBlueprint } from './blueprint';
 export { buildIsland, createIslandQuery, islandLayout, missingTools } from './island';
+export { currentStep, conditionMet, stepTutorial, carryOver } from './steps';
+export { withTutorial, readTutorial } from './tutorial';
+export { activeQuests, canTalk, trackerText, stepQuests, talkAt, ackDialogue, hasPlan, isQuestDone } from './quests';

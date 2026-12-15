@@ -1,5 +1,5 @@
 [
-  {"id": "extracteur", "name": "Extracteur", "era": "artisanat", "kind": "extractor", "extracts": ["foret", "roche", "glaisiere", "mine-fer", "mine-cuivre", "tourbe"], "color": "#f2c14e"},
+  {"id": "extracteur", "name": "Extracteur", "era": "artisanat", "kind": "extractor", "extracts": ["foret", "roche", "glaisiere", "mine-fer", "mine-cuivre", "tourbe", "plage", "filon-etain"], "color": "#f2c14e"},
   {"id": "scierie", "name": "Scierie", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#b07a45"},
   {"id": "four", "name": "Four", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#8c3b2a"},
   {"id": "etabli", "name": "Établi", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#9c6b3f"},
@@ -8,7 +8,7 @@
   {"id": "comptoir", "name": "Comptoir de vente", "era": "artisanat", "kind": "seller", "size": 2, "color": "#d4af37"},
   {"id": "entrepot", "name": "Stockage", "era": "artisanat", "kind": "storage", "color": "#a9825a"},
   {"id": "machine-a-vapeur", "name": "Machine à vapeur", "era": "artisanat", "kind": "generator", "size": 2, "color": "#ff7a45"},
-  {"id": "extracteur-electrique", "name": "Extracteur électrique", "era": "artisanat", "kind": "extractor", "extracts": ["foret", "roche", "glaisiere", "mine-fer", "mine-cuivre", "tourbe"], "color": "#4fb3d9"},
+  {"id": "extracteur-electrique", "name": "Extracteur électrique", "era": "artisanat", "kind": "extractor", "extracts": ["foret", "roche", "glaisiere", "mine-fer", "mine-cuivre", "tourbe", "plage", "filon-etain"], "color": "#4fb3d9"},
   {"id": "scierie-electrique", "name": "Scierie électrique", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#3c8d7a"},
   {"id": "roue-a-eau", "name": "Roue à eau", "era": "artisanat", "kind": "generator", "size": 2, "renewable": true, "nearWater": true, "color": "#2f9bff"},
   {"id": "eolienne", "name": "Éolienne", "era": "artisanat", "kind": "generator", "renewable": true, "color": "#5fe3d0"},

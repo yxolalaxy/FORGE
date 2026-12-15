@@ -12,6 +12,8 @@ export interface StartMenuActions {
   notice: string;
   /** Efface la partie enregistrée et recommence. */
   onNewGame(): void;
+  /** Relance l'îlot du naufrage dans une sauvegarde à part (la partie en cours n'est pas touchée). */
+  onTutorial(): void;
   exportCode(): Promise<string>;
   /** Message d'erreur, ou null si le code est accepté. */
   importCode(code: string): Promise<string | null>;
@@ -130,10 +132,15 @@ export function initStartMenu(host: HTMLElement, actions: StartMenuActions): Sta
       text(actions.notice || 'du caillou à la fusée'),
       ...(actions.hasSave ? [resume] : []),
       button('Nouvelle partie', actions.hasSave ? confirmNew : close),
+      button('Refaire le tutoriel', confirmTutorial),
       button('Importer un code', importScreen),
       button('Options', options),
       button('Crédits', credits),
     );
+  }
+
+  function confirmTutorial(): void {
+    show(text('Recommencer l’îlot du naufrage ? Ta partie en cours est conservée.'), button('Refaire le tutoriel', actions.onTutorial, '#3f7cac'), back());
   }
 
   function confirmNew(): void {

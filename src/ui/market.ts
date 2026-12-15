@@ -11,8 +11,10 @@ import { STRIP_VAR, TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_FEEDBACK, Z_TOOLBAR } 
 import { formatDelay } from './orders';
 
 export interface MarketHandle {
-  /** Colonne d'indicateurs en bas à gauche (le solde, puis d'autres : énergie F2.2). */
+  /** Menu ouvert par la case du solde : on y ajoute les indicateurs (énergie F2.2…). */
   readonly hud: HTMLElement;
+  /** La petite case toujours visible (cible des pièces qui volent). */
+  readonly box: HTMLElement;
   /** À chaque image : ne touche au DOM que si le solde ou les cours ont changé. */
   update(): void;
   destroy(): void;
@@ -130,19 +132,38 @@ export function initMarket(
     return b;
   };
 
-  const hud = document.createElement('div');
-  hud.dataset.forgeHud = '';
-  Object.assign(hud.style, {
+  // Une petite case (solde) ouvre le menu où vont tous les indicateurs.
+  const box = document.createElement('div');
+  box.dataset.forgeHud = '';
+  Object.assign(box.style, {
     position: 'fixed',
     left: 'calc(4px + env(safe-area-inset-left, 0px))',
     bottom: `calc(${TOOLBAR_HEIGHT_PX + 8}px + var(${STRIP_VAR}, 0px) + env(safe-area-inset-bottom, 0px))`,
     zIndex: Z_TOOLBAR,
     display: 'flex',
-    flexDirection: 'column',
+    flexDirection: 'column-reverse',
     alignItems: 'flex-start',
     gap: '4px',
     font: FONT,
     userSelect: 'none',
+  } satisfies Partial<CSSStyleDeclaration>);
+  const hud = document.createElement('div');
+  hud.dataset.forgeHudMenu = '';
+  Object.assign(hud.style, {
+    display: 'none',
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: '6px',
+    width: 'min(230px, calc(100vw - 24px))',
+    maxHeight: '45vh',
+    overflowY: 'auto',
+    overscrollBehavior: 'contain',
+    touchAction: 'pan-y',
+    padding: '8px',
+    boxSizing: 'border-box',
+    borderRadius: '12px',
+    border: '2px solid #3d2a14',
+    background: PANEL_BG,
   } satisfies Partial<CSSStyleDeclaration>);
 
   const gold = document.createElement('div');
@@ -153,7 +174,6 @@ export function initMarket(
     padding: '6px 12px',
     borderRadius: '10px',
     color: '#ffd54a',
-    background: 'rgba(20, 22, 27, 0.82)',
     pointerEvents: 'none',
   } satisfies Partial<CSSStyleDeclaration>);
 
@@ -251,11 +271,35 @@ export function initMarket(
   newsButton.dataset.forgeNews = '';
   Object.assign(newsButton.style, { display: 'none', background: '#ffd54a', maxWidth: 'min(70vw, 320px)' } satisfies Partial<CSSStyleDeclaration>);
 
-  hud.appendChild(gold);
+  let menuOpen = false;
+  const setMenu = (next: boolean): void => {
+    menuOpen = next;
+    hud.style.display = next ? 'flex' : 'none';
+    toggle.setAttribute('aria-expanded', String(next));
+  };
+  const toggle = button('', () => setMenu(!menuOpen));
+  toggle.dataset.forgeHudToggle = '';
+  toggle.setAttribute('aria-label', 'Menu');
+  Object.assign(toggle.style, { display: 'flex', alignItems: 'center', gap: '2px', padding: '0 10px', background: 'rgba(20, 22, 27, 0.85)' } satisfies Partial<CSSStyleDeclaration>);
+  const burger = document.createElement('span');
+  burger.textContent = '☰';
+  burger.style.color = '#f3e3c3';
+  toggle.appendChild(burger);
+  toggle.appendChild(gold);
+  // Choisir une entrée referme le menu ; « Annuler » le garde ouvert (répétable).
+  const closeOnChoice = (e?: Event): void => {
+    const picked = (e?.target as Element | null | undefined)?.closest?.('button');
+    if (picked && !picked.hasAttribute('data-forge-undo')) setMenu(false);
+  };
+  hud.addEventListener('click', closeOnChoice);
+  listeners.push({ el: hud, fn: closeOnChoice });
+
   hud.appendChild(income);
   hud.appendChild(marketButton);
   hud.appendChild(newsButton);
-  host.appendChild(hud);
+  box.appendChild(toggle);
+  box.appendChild(hud);
+  host.appendChild(box);
   host.appendChild(panel);
 
   let shownGold = -1;
@@ -296,11 +340,12 @@ export function initMarket(
 
   return {
     hud,
+    box: toggle,
     update,
     destroy: () => {
       for (const { el, fn } of listeners) el.removeEventListener('click', fn);
       listeners.length = 0;
-      hud.remove();
+      box.remove();
       panel.remove();
     },
   };

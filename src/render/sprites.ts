@@ -68,7 +68,7 @@ export interface SpriteSet {
   symbol(emoji: string): Texture | undefined;
 }
 
-export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteSet> {
+export async function loadSprites(looks: Readonly<SpriteLooks>, extra: readonly string[] = []): Promise<SpriteSet> {
   const load = async (file: string): Promise<Texture> => {
     const texture = await Assets.load<Texture>(assetUrl(file));
     texture.source.autoGenerateMipmaps = true;
@@ -92,7 +92,7 @@ export async function loadSprites(looks: Readonly<SpriteLooks>): Promise<SpriteS
   }
   const depositKeys = Object.values(looks.resources).flatMap((r) => (r.object ? [r.object] : []));
   const machineKeys = Object.values(looks.machines).flat();
-  const forgeKeys = [...new Set([...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys, ...Object.values(looks.blocks), ...Object.values(looks.wrecks), ...Object.values(looks.symbols), ...Object.values(looks.pnj), ...Object.values(looks.items), ...Object.values(looks.collection)])];
+  const forgeKeys = [...new Set([...extra, ...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys, ...Object.values(looks.blocks), ...Object.values(looks.wrecks), ...Object.values(looks.symbols), ...Object.values(looks.pnj), ...Object.values(looks.items), ...Object.values(looks.collection)])];
   jobs.push(loadForgeAssets(forgeKeys));
   await Promise.all(jobs);
   const forge = new Set<string>(forgeKeys);

@@ -1,6 +1,9 @@
 /** Contrat partagé — schéma des données (data/*.json). Voir ./index.ts. */
+import type { MapData } from './map';
+import type { TutorialDef } from './tutorial';
+import type { QuestsDef } from './quests';
 import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
-import type { IslandDef, WreckDef, PieceDef, ConvoyDef, MerchantDef, ProjectDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
+import type { IslandDef, WreckDef, PieceDef, ConvoyDef, MerchantDef, PassageDef, ProjectDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
 
 // ---------------------------------------------------------------------------
 // Schéma des données (data/*.json)
@@ -56,6 +59,8 @@ export interface ResourceDef {
   item: ItemId;
   /** Couleur placeholder "#rrggbb" du gisement à l'écran. */
   color: string;
+  /** Vrai : gisement posé seulement par la carte Tiled (data/carte.json), jamais tiré. */
+  carte?: boolean;
 }
 
 /** data/recipes.json (F1.3). */
@@ -470,8 +475,16 @@ export interface GameData {
   trouvaillesBalance?: TrouvailleBalance;
   /** data/projets.json (facultatif). */
   projets?: ProjectDef[];
+  /** data/quetes.json (facultatif). */
+  quetes?: QuestsDef;
+  /** Îlot du naufrage : présent seulement dans les données du tutoriel. */
+  tutoriel?: TutorialDef;
+  /** data/passages.json (facultatif, grande île seulement). */
+  passages?: PassageDef[];
   convois?: ConvoyDef[];
   marchand?: MerchantDef;
+  /** Grande île (carte Tiled) ; absente : île générée de data/ile.json. */
+  map?: MapData;
 }
 
 /**
@@ -479,6 +492,8 @@ export interface GameData {
  * tests), avant validation par `buildGameData` (src/sim/data.ts).
  */
 export interface GameDataFiles {
+  /** Carte Tiled, data/carte.json et silhouettes (facultatif, voir src/sim/map.ts). */
+  map?: { tmj: unknown; def: unknown; silhouettes: unknown };
   eras: unknown;
   items: unknown;
   /** data/discovery.json : fiches découverte par id d'objet (facultatif). */
@@ -518,6 +533,9 @@ export interface GameDataFiles {
   trouvailles?: unknown;
   trouvaillesBalance?: unknown;
   projets?: unknown;
+  quetes?: unknown;
+  /** data/passages.json (facultatif). */
+  passages?: unknown;
   convois?: unknown;
   marchand?: unknown;
 }

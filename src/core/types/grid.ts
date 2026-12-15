@@ -54,6 +54,10 @@ export interface TerrainQuery {
   depositAt(x: number, y: number): number;
   /** Décor de la case (NATURE_*), NATURE_NONE s'il a été retiré. */
   natureAt(x: number, y: number): number;
+  /** Carte Tiled : image du sol de la case, ou null (hors carte, ou monde sans carte). */
+  groundAt?(x: number, y: number): string | null;
+  /** Carte Tiled : image dressée propre au lieu (falaise, récif), ou null. */
+  objectAt?(x: number, y: number): string | null;
 }
 
 /**

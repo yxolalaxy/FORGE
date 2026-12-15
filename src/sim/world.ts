@@ -37,6 +37,8 @@ import { rollExtractorTrouvaille, stepVisitors } from './trouvailles';
 import { stepNews } from './news';
 import { extractableResource, depositPalette } from './terrain';
 import { stepOrders } from './orders';
+import { stepTutorial } from './steps';
+import { stepQuests } from './quests';
 import { createIslandState, islandLayout, parcelDepositAt, parcelOfCell, syncIsland, consumeStock } from './island';
 
 export { generateDeposits };
@@ -64,7 +66,9 @@ export interface CreateWorldOptions {
 export function createWorld(data: Readonly<GameData>, options?: CreateWorldOptions & { natural?: false }): DenseWorld;
 export function createWorld(data: Readonly<GameData>, options: CreateWorldOptions): WorldState;
 export function createWorld(data: Readonly<GameData>, options: CreateWorldOptions = {}): WorldState {
-  const size = options.size ?? DEFAULT_GRID_SIZE;
+  // La carte Tiled impose sa taille aux parties avec île.
+  const map = options.natural && options.island ? data.map : undefined;
+  const size = map ? { width: map.largeur, height: map.hauteur } : (options.size ?? DEFAULT_GRID_SIZE);
   const { width, height } = size;
   const seed = (options.seed ?? DEFAULT_WORLD_SEED) >>> 0;
   const admin = options.admin ? { admin: { unlimitedPower: false } } : {};
@@ -72,9 +76,13 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
   if (options.natural) {
     const layout = options.island ? islandLayout(data) : undefined;
     const island = layout ? createIslandState(layout, size) : undefined;
+    const tuto = data.tutoriel;
+    // Îlot du naufrage : la parcelle à défricher est repérée d'emblée ; ni maison, ni fleuve, ni île lointaine.
+    if (tuto && island && layout) layout.parcels.forEach((p, i) => { if (p.ferme && !p.mer) island.parcels[i] = 'reperee'; });
     return {
       ...admin,
-      ...(island ? { island, obstacles: true, contenus: true, epaves: true, reperes: {}, maison: true, fleuve: true, lointain: true } : {}),
+      ...(island ? { island, obstacles: true, contenus: true, epaves: true, reperes: {}, maison: !tuto, fleuve: !tuto, lointain: !tuto } : {}),
+      ...(tuto && island ? { tutoriel: { etape: 0, depuis: 0, base: 0 } } : {}),
       tick: 0,
       grid: { width, height },
       tiles: {},
@@ -88,7 +96,7 @@ export function createWorld(data: Readonly<GameData>, options: CreateWorldOption
       cables: {},
       belts: [],
       research: { done: [], active: null, progress: {} },
-      gold,
+      gold: tuto && island && options.gold === undefined ? tuto.orDepart : gold,
       grantedStartingGold: true,
       market: createMarket(seed),
       power: { capacityKw: 0, demandKw: 0, suppliedKw: 0 },
@@ -194,6 +202,8 @@ function count(world: WorldState, side: 'made' | 'used', item: ItemId, n: number
  */
 export function step(world: WorldState, data: Readonly<GameData>, onPiece?: PieceListener): void {
   syncIsland(world, data);
+  stepTutorial(world, data);
+  stepQuests(world, data);
   stepNews(world, data);
   stepMarket(world, data);
   const q = stepPower(world, data, machineWantsWork);

@@ -12,10 +12,12 @@ import type { WorldState } from './world';
  * Champs ajoutés depuis F1.5 sans changer la version (valeur par défaut au
  * chargement s'ils manquent) : `gold`, `market` (F2.1), `power` (F2.2) ;
  * `MachineState.charge` (F2.2) est facultatif.
+ * 2 : la grande île (carte Tiled) remplace l'ancienne ; une partie 1 n'est pas reprise.
+ * 3 : zones de brouillard aux contours libres (E4) ; une partie 2 n'est pas reprise.
  * F2 (arbre) : l'ancien `research` { done: nombre, delivered } est converti au
  * chargement (voir LEGACY_RESEARCH_ORDER).
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 3;
 
 /**
  * Ordre de la recherche linéaire (avant l'arbre) : `done: n` d'une ancienne

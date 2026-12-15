@@ -5,6 +5,8 @@ import type { BeltSegment } from './belts';
 import type { ItemStack } from './data';
 import type { CellMap, GridSize } from './grid';
 import type { IslandState } from './island';
+import type { TutorialState } from './tutorial';
+import type { QuestState } from './quests';
 import type { MachineState } from './machines';
 
 // ---------------------------------------------------------------------------
@@ -291,6 +293,12 @@ export interface WorldState {
   reperes?: Record<string, 1>;
   /** Île : vrai quand `cleared` protège les constructions de la cabane du naufragé. */
   maison?: boolean;
+  /** Îlot du naufrage : étape en cours (absent hors tutoriel). */
+  tutoriel?: TutorialState;
+  /** Fragments du journal des Bâtisseurs trouvés (numéros). */
+  journal?: number[];
+  /** Quêtes : étapes, dialogues en attente, plans. Absent : aucune quête commencée. */
+  quetes?: QuestState;
   /** Socles d'exposition : index de case (TILE_BLOCK) → id de trouvaille. */
   socles?: Record<number, string>;
   /** Caisse des visiteurs de la maison. */

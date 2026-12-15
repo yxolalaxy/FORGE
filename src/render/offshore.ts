@@ -31,6 +31,24 @@ function shape(sprites: SpriteSet, key: string, scale: number): Container {
   return out;
 }
 
+/**
+ * Quai du bateau près du port (coin relatif (rx, ry) de son bloc) et direction
+ * du large. Grille : à l'ouest. Carte Tiled : la mer la plus proche du bloc.
+ */
+function dockOf(island: IslandQuery, rx: number, ry: number): { x: number; y: number; dx: number; dy: number } {
+  const x = island.originX + rx;
+  const y = island.originY + ry;
+  if (island.layout.zones === undefined) return { x: x - rx % island.layout.tailleParcelle - DOCK_OFFSET, y: y + 1, dx: -1, dy: 0 };
+  for (let d = 1; d <= 3 * SAIL_TILES; d += 1) {
+    for (const [dx, dy] of [[-1, 0], [0, 1], [1, 0], [0, -1]] as const) {
+      const sx = x + (dx > 0 ? 1 : 0) + dx * d;
+      const sy = y + (dy > 0 ? 1 : 0) + dy * d;
+      if (island.parcelAt(sx, sy) < 0) return { x: sx + dx * DOCK_OFFSET, y: sy + dy * DOCK_OFFSET, dx, dy };
+    }
+  }
+  return { x: x - DOCK_OFFSET, y: y + 1, dx: -1, dy: 0 };
+}
+
 export function createOffshoreView(world: Readonly<WorldState>, island: IslandQuery, sprites: SpriteSet): OffshoreView {
   const { layout, originX: ox, originY: oy } = island;
   const t = layout.tailleParcelle;
@@ -47,13 +65,15 @@ export function createOffshoreView(world: Readonly<WorldState>, island: IslandQu
   const clear: AlphaFilter[] = [];
   let shownState = '';
   const found = layout.parcels[at];
-  if (found) place(islet, ox + found.x * t + t / 2, oy + found.y * t + t / 2);
+  // Carte Tiled : au centre de sa zone en mer.
+  if (found?.centre) place(islet, ox + found.centre.x + 0.5, oy + found.centre.y + 0.5);
+  else if (found) place(islet, ox + found.x * t + t / 2, oy + found.y * t + t / 2);
   layer.addChild(islet);
 
   const port = layout.parcels.find((p) => p.repere?.id === PORT_ID);
   const boat = shape(sprites, 'landmarks/boat', 1);
   layer.addChild(boat);
-  const dock = port?.repere ? { x: ox + port.x * t - DOCK_OFFSET, y: oy + port.y * t + port.repere.y + 1 } : null;
+  const dock = port?.repere ? dockOf(island, port.x * t + port.repere.x, port.y * t + port.repere.y) : null;
   boat.visible = false;
 
   /** Départ en cours : instant du début. */
@@ -80,7 +100,8 @@ export function createOffshoreView(world: Readonly<WorldState>, island: IslandQu
       if (progress >= 1) sailing = null;
       boat.visible = docked || sailing !== null;
       if (!boat.visible) return;
-      place(boat, dock.x - (sailing === null ? 0 : progress * SAIL_TILES), dock.y);
+      const run = sailing === null ? 0 : progress * SAIL_TILES;
+      place(boat, dock.x + dock.dx * run, dock.y + dock.dy * run);
       boat.alpha = sailing === null ? 1 : 1 - progress;
     },
     destroy(): void {

@@ -238,6 +238,21 @@ export function finiteStockAt(world: Readonly<WorldState>, data: Readonly<GameDa
   const island = world.island;
   if (def === undefined || island === undefined) return null;
   const t = def.tailleParcelle;
+  // Carte Tiled : les tourbières sont posées par la carte, plusieurs possibles.
+  if (data.map !== undefined) {
+    const list = data.map.speciales;
+    for (let k = 0; k < list.length; k += 1) {
+      const s = list[k]!;
+      if (s.type !== 'tourbiere') continue;
+      const d = s.donnees as unknown as DepositParcelData;
+      const from = Math.floor((t - d.cote) / 2);
+      const lx = x - island.x - s.x - from;
+      const ly = y - island.y - s.y - from;
+      if (d.stock === undefined || lx < 0 || ly < 0 || lx >= d.cote || ly >= d.cote) continue;
+      return { left: Math.max(0, d.stock - (world.extrait?.[y * world.grid.width + x] ?? 0)), total: d.stock };
+    }
+    return null;
+  }
   const px = Math.floor((x - island.x) / t);
   const py = Math.floor((y - island.y) / t);
   for (let k = 0; k < def.speciales.length; k += 1) {
@@ -291,6 +306,26 @@ export interface ProjectDef {
   };
 }
 
+/**
+ * data/passages.json : obstacle de la carte entre deux régions. Son projet
+ * terminé, la région `vers` devient repérable puis défrichable.
+ */
+export interface PassageDef {
+  id: string;
+  nom: string;
+  /** Régions de la carte (data/carte.json, regions.json). */
+  de: string;
+  vers: string;
+  /** Projet de livraison (data/projets.json) qui l'ouvre ; absent : verrouillé. */
+  projet?: string;
+  /** Message des passages verrouillés (« Bientôt »). */
+  bientot?: string;
+  /** Repère qui le porte déjà (le pont) ; sinon `bulle`. */
+  repere?: string;
+  /** Bloc et bulle de l'obstacle, au format d'un repère (id `passage-<id>`). */
+  bulle?: RepereDef;
+}
+
 /** Livraisons faites à un projet (`WorldState.projets`). */
 export interface ProjectState {
   livre: Record<ItemId, number>;
@@ -328,6 +363,7 @@ export function hasTool(world: Readonly<WorldState>, data: Readonly<GameData>, o
 export function isResearchHidden(world: Readonly<WorldState>, data: Readonly<GameData>, id: ResearchId): boolean {
   if (world.island === undefined || !data.research.find((r) => r.id === id)?.requiertRepere) return false;
   // Déjà utilisée (ancienne partie) : jamais recachée.
+  if (world.quetes?.plans.includes(id) === true) return false;
   if (world.research.done.includes(id) || world.research.active === id || world.research.progress[id] !== undefined) return false;
   const places = data.reperes?.filter((r) => r.debloque?.recherche === id) ?? [];
   return places.length > 0 && !places.some((r) => world.reperes?.[r.id]);
@@ -361,6 +397,8 @@ export interface TrouvailleDef {
   anecdote: string;
   /** Pages : anneau où elles se trouvent. */
   anneau?: number;
+  /** Carte Tiled : région où on la trouve de préférence (id de région). */
+  region?: string;
 }
 
 /** data/balance/trouvailles.json. */
@@ -481,7 +519,10 @@ export interface IslandDef {
 
 /** Une parcelle de la grille générée (`buildIsland`, src/sim/island.ts). */
 export interface Parcel {
-  /** Coordonnées de parcelle (0 ≤ x, y < taille). */
+  /**
+   * Coordonnées de parcelle (0 ≤ x, y < taille). Carte Tiled (zones) : case
+   * d'origine des coordonnées relatives (obstacles, épave, repère, contenu).
+   */
   x: number;
   y: number;
   /** Distance de Chebyshev au centre de la grille. */
@@ -499,17 +540,40 @@ export interface Parcel {
   /** Épave de la parcelle (démontée ou non). */
   epave?: ParcelWreck;
   repere?: ParcelRepere;
+  /** Carte Tiled : région pas encore ouverte, jamais repérée. */
+  ferme?: true;
   /** 2 : au-delà du fleuve, pas repérable avant le pont (absent : rive 1). */
   rive?: 2;
   /** Multiplie les taux de trouvailles (absent : 1). */
   multTrouvailles?: number;
+  /** Contenu de la parcelle spéciale (carte Tiled ; sinon lu dans `speciales`). */
+  donnees?: Record<string, unknown>;
+  /** Carte Tiled : id de la région de la zone. */
+  region?: string;
+  /** Carte Tiled : case (grille) où montrer l'icône de la zone. */
+  centre?: { x: number; y: number };
+  /** Carte Tiled : la zone borde la mer (révélée par le phare). */
+  cotiere?: true;
   /** Texte d'indice (parcelles spéciales), '' sinon. */
   indice: string;
   /** Icône d'indice montrée quand la parcelle est repérée. */
   icone: string;
 }
 
-/** Grille complète, indexée par y · taille + x. */
+/** Carte Tiled : zones de brouillard aux contours libres, à la place de la grille. */
+export interface ZoneGrid {
+  largeur: number;
+  hauteur: number;
+  /** Zone (index de parcelle) de chaque case, −1 : aucune. */
+  of: readonly number[];
+  /** Zones voisines de chaque zone (contact par un côté de case). */
+  voisines: number[][];
+}
+
+/**
+ * Grille complète, indexée par y · taille + x. Avec `zones` (carte Tiled),
+ * chaque parcelle est une zone : `taille` = côté de la carte, `tailleParcelle` = 1.
+ */
 export interface IslandLayout {
   taille: number;
   tailleParcelle: number;
@@ -517,6 +581,7 @@ export interface IslandLayout {
   /** Index de la parcelle de départ et du pas de tir. */
   depart: number;
   pasDeTir: number;
+  zones?: ZoneGrid;
 }
 
 /** État d'une parcelle, sauvegardé. Seules les parcelles défrichées sont constructibles. */

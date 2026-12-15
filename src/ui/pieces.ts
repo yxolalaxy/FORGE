@@ -32,8 +32,8 @@ export function initPieces(hud: HTMLElement, world: Readonly<WorldState>, data: 
     pointerEvents: 'none',
     whiteSpace: 'pre',
   } satisfies Partial<CSSStyleDeclaration>);
-  // Juste sous le solde.
-  hud.insertBefore(counter, hud.children[1] ?? null);
+  // En tête du menu.
+  hud.insertBefore(counter, hud.children[0] ?? null);
 
   let shown = '';
   let flying = 0;
@@ -55,7 +55,9 @@ export function initPieces(hud: HTMLElement, world: Readonly<WorldState>, data: 
     if (document.hidden || flying >= MAX_FLYING) return;
     if (from.x < 0 || from.y < 0 || from.x > window.innerWidth || from.y > window.innerHeight) return;
     update();
-    const to = target.getBoundingClientRect();
+    let to = target.getBoundingClientRect();
+    // Menu fermé : la pièce vole vers la petite case.
+    if (to.width === 0 && hud.parentElement) to = hud.parentElement.getBoundingClientRect();
     const coin = document.createElement('div');
     coin.append(icon);
     coin.setAttribute('aria-hidden', 'true');
