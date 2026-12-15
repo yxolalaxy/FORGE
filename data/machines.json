@@ -25,5 +25,6 @@
   {"id": "cuve", "name": "Cuve", "era": "artisanat", "kind": "crafter", "size": 2, "color": "#4d8f9c", "emoji": "🧪"},
   {"id": "bas-fourneau", "name": "Bas fourneau", "era": "fer", "kind": "crafter", "size": 2, "color": "#7a4a3a", "emoji": "🌋"},
   {"id": "trefilerie", "name": "Tréfilerie", "era": "fer", "kind": "crafter", "size": 2, "color": "#5f7fa0", "emoji": "🧵"},
-  {"id": "creuset", "name": "Creuset", "era": "fer", "kind": "crafter", "size": 2, "color": "#b07a2a", "emoji": "🫕"}
+  {"id": "creuset", "name": "Creuset", "era": "fer", "kind": "crafter", "size": 2, "color": "#b07a2a", "emoji": "🫕"},
+  {"id": "four-a-coke", "name": "Four à coke", "era": "industrielle", "kind": "crafter", "size": 2, "color": "#4a4a52", "emoji": "🔥"}
 ]

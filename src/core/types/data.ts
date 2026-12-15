@@ -2,6 +2,8 @@
 import type { MapData } from './map';
 import type { TutorialDef } from './tutorial';
 import type { QuestsDef } from './quests';
+import type { TresorsDef } from './tresors';
+import type { EvenementsDef } from './evenements';
 import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
 import type { IslandDef, WreckDef, PieceDef, ConvoyDef, MerchantDef, PassageDef, ProjectDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
 
@@ -477,6 +479,10 @@ export interface GameData {
   projets?: ProjectDef[];
   /** data/quetes.json (facultatif). */
   quetes?: QuestsDef;
+  /** data/tresors.json (facultatif). */
+  tresors?: TresorsDef;
+  /** data/evenements.json (facultatif). */
+  evenements?: EvenementsDef;
   /** Îlot du naufrage : présent seulement dans les données du tutoriel. */
   tutoriel?: TutorialDef;
   /** data/passages.json (facultatif, grande île seulement). */
@@ -534,6 +540,8 @@ export interface GameDataFiles {
   trouvaillesBalance?: unknown;
   projets?: unknown;
   quetes?: unknown;
+  tresors?: unknown;
+  evenements?: unknown;
   /** data/passages.json (facultatif). */
   passages?: unknown;
   convois?: unknown;

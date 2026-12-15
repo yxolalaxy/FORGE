@@ -27,3 +27,5 @@ export * from './island';
 export * from './map';
 export * from './tutorial';
 export * from './quests';
+export * from './tresors';
+export * from './evenements';

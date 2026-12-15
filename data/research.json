@@ -30,5 +30,8 @@
   {"id": "cuve", "name": "Cuve et verrerie", "branch": "production", "symbol": "🧪", "requires": ["broyeur"], "unlocks": ["cuve"]},
   {"id": "bas-fourneau", "name": "Bas fourneau", "branch": "production", "symbol": "🌋", "requires": ["siderurgie"], "unlocks": ["bas-fourneau"]},
   {"id": "trefilerie", "name": "Tréfilerie", "branch": "production", "symbol": "🧵", "requires": ["acier"], "unlocks": ["trefilerie"]},
-  {"id": "creuset", "name": "Bronze", "branch": "production", "symbol": "🫕", "requires": ["bas-fourneau"], "unlocks": ["creuset"]}
+  {"id": "creuset", "name": "Bronze", "branch": "production", "symbol": "🫕", "requires": ["bas-fourneau"], "unlocks": ["creuset"]},
+  {"id": "cokerie", "name": "Cokerie", "branch": "production", "symbol": "🔥", "requires": ["siderurgie"], "unlocks": ["four-a-coke"]},
+  {"id": "tuyauterie", "name": "Tuyauterie", "branch": "production", "symbol": "🧪", "requires": ["acier", "bas-fourneau", "cokerie"], "unlocks": []},
+  {"id": "chaudronnerie", "name": "Chaudronnerie", "branch": "production", "symbol": "♨️", "requires": ["tuyauterie"], "unlocks": []}
 ]

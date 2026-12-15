@@ -1,0 +1,35 @@
+{
+  "_lisez_moi": "Événements régionaux (E9) : des opportunités à durée limitée, tirées à l'heure réelle avec la graine du monde (même résultat hors ligne). effet « epave » : une épave s'échoue sur une plage défrichée de la région, à toucher pour son butin (or, pièces, trouvaille, chance de fragment de carte). effet « filon » : un gisement riche apparaît (côté × côté cases). intervalleMin et dureeMin en minutes réelles. Une région sans entrée n'a pas d'événement : ajouter une entrée suffit.",
+  "evenements": [
+    {
+      "region": "cote",
+      "nom": "Tempête",
+      "icone": "⛈️",
+      "texte": "La tempête a jeté une épave sur la plage !",
+      "effet": "epave",
+      "intervalleMin": [120, 240],
+      "dureeMin": 60,
+      "epave": { "or": 150, "pieces": { "rivet": 5 }, "trouvaille": true, "fragmentPct": 50 }
+    },
+    {
+      "region": "collines",
+      "nom": "Éboulement",
+      "icone": "⛰️",
+      "texte": "Un éboulement a mis un filon riche à nu !",
+      "effet": "filon",
+      "intervalleMin": [90, 180],
+      "dureeMin": 30,
+      "filon": { "ressource": "mine-fer", "cote": 2 }
+    },
+    {
+      "region": "marais",
+      "nom": "Crue",
+      "icone": "🌊",
+      "texte": "La crue a mis une veine de houille à nu !",
+      "effet": "filon",
+      "intervalleMin": [90, 180],
+      "dureeMin": 20,
+      "filon": { "ressource": "houillere", "cote": 2 }
+    }
+  ]
+}

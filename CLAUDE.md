@@ -96,6 +96,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/map.ts — carte Tiled (public/maps/ile.tmj, data/carte.json) : parseMap, buildMapLayout (zones de brouillard = parcelles), type src/core/types/map.ts ; générée par scripts/gen-ile.ts + scripts/ileGen.ts (pur, testé) depuis regions.json ; brouillard par zones : src/render/zones.ts
 - src/sim/convoys.ts — convois du port (data/convois.json, heure réelle par commande `convoyClock`) ; fiche dans src/ui/projet.ts ; bateau et îlot : src/render/offshore.ts
 - src/sim/merchant.ts, src/ui/marchand.ts — marchand itinérant (data/marchand.json) ; tourbe à stock fini et sources chaudes : src/sim/island.ts
+- src/sim/tresors.ts (+ tresorsData.ts) — rumeurs de l'auberge, fragments de carte, caches, indices de Corvin (data/tresors.json) ; marqueurs : src/render/tresors.ts
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
 - src/save/codec.ts — encodeSave, decodeSave

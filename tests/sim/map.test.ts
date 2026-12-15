@@ -181,10 +181,10 @@ describe('contenu existant replacé (E4)', () => {
     expect(islet.region).toBe('cote');
   });
 
-  it('les 20 trouvailles sont réparties entre la Côte et les Collines', () => {
+  it('les 23 trouvailles sont réparties entre la Côte, les Collines et le Marais', () => {
     const list = data.trouvailles!;
-    expect(list).toHaveLength(20);
-    for (const t of list) expect(['cote', 'collines']).toContain(t.region);
+    expect(list).toHaveLength(23);
+    for (const t of list) expect(['cote', 'collines', 'marais']).toContain(t.region);
     const w = newGame();
     const fromCote = drawTrouvaille(w, data, 'obstacle', 3, 'artisanat', null, 'cote');
     expect(list.find((t) => t.id === fromCote)?.region).toBe('cote');

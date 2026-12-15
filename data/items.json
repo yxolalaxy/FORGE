@@ -47,5 +47,11 @@
   {"id": "soc-charrue", "name": "Soc de charrue", "era": "fer", "color": "#5f6873", "emoji": "🔺"},
   {"id": "charniere", "name": "Charnière", "era": "fer", "color": "#b4bac2", "emoji": "🚪"},
   {"id": "serrure", "name": "Serrure", "era": "fer", "color": "#c9a54a", "emoji": "🔒"},
-  {"id": "ancre", "name": "Ancre", "era": "fer", "color": "#3f4a57", "emoji": "⚓"}
+  {"id": "ancre", "name": "Ancre", "era": "fer", "color": "#3f4a57", "emoji": "⚓"},
+  {"id": "houille", "name": "Houille", "era": "industrielle", "color": "#2b2b33", "emoji": "⬛"},
+  {"id": "coke", "name": "Coke", "era": "industrielle", "color": "#6e6e78", "emoji": "🪨"},
+  {"id": "tuyau", "name": "Tuyau", "era": "industrielle", "color": "#8d99a6", "emoji": "🧪"},
+  {"id": "piston", "name": "Piston", "era": "industrielle", "color": "#a8b3bf", "emoji": "🔧"},
+  {"id": "chaudiere", "name": "Chaudière", "era": "industrielle", "color": "#b4572f", "emoji": "♨️"},
+  {"id": "moteur-vapeur", "name": "Machine à vapeur", "era": "industrielle", "color": "#d9843a", "emoji": "🚂"}
 ]

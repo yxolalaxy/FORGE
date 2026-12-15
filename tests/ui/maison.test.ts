@@ -29,13 +29,13 @@ describe('la maison', () => {
     const texts = () => host.all().map((e) => e.textContent);
 
     house.open();
-    expect(texts()).toContain('0 / 14 trouvailles');
+    expect(texts()).toContain('0 / 17 trouvailles');
     expect(cell().children[0]!.style.filter).toBe('brightness(0)');
 
     grantTrouvaille(world, first.id, 0);
     grantTrouvaille(world, first.id, 0);
     house.update();
-    expect(texts()).toContain('1 / 14 trouvailles');
+    expect(texts()).toContain('1 / 17 trouvailles');
     expect(cell().children[0]!.style.filter).toBeUndefined();
     expect(texts()).not.toContain('×2');
     cell().click();
@@ -54,6 +54,6 @@ describe('la maison', () => {
     const world = fresh();
     expect(reachedEra(world, REAL)).toBe(0);
     world.research.done = REAL.research.map((r) => r.id);
-    expect(reachedEra(world, REAL)).toBe(1);
+    expect(reachedEra(world, REAL)).toBe(2);
   });
 });

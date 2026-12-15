@@ -18,6 +18,8 @@ export function offerLabel(data: Readonly<GameData>, o: MerchantOffer): string {
       return `📦 ${o.qte} ${data.items.find((i) => i.id === o.objet)?.name ?? o.objet} (dans tes entrepôts)`;
     case 'trouvaille':
       return '✨ Une trouvaille rare';
+    case 'indice':
+      return '🗺️ Un indice : où dort un fragment de carte';
   }
 }
 
@@ -64,7 +66,9 @@ export function initMerchantPanel(host: HTMLElement, world: Readonly<WorldState>
     const key = `${here}|${state?.offres.join()}|${state?.prises.join()}|${world.gold}|${spare.join()}`;
     if (key === shown) return;
     shown = key;
-    title.textContent = here ? '⛺ Le marchand est là' : '🏕️ La tente est vide.\nLe marchand repassera.';
+    const lines = data.tresors?.corvin ?? [];
+    const quip = here && lines.length > 0 ? `\nCorvin : « ${lines[(state?.passage ?? 0) % lines.length]} »` : '';
+    title.textContent = here ? `⛺ Corvin, marchand itinérant, est là${quip}` : '🏕️ La tente est vide.\nLe marchand repassera.';
     offers.forEach((b, i) => {
       const offer = here ? data.marchand?.offres.find((o) => o.id === state.offres[i]) : undefined;
       b.style.display = offer ? 'block' : 'none';

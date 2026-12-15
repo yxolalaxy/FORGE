@@ -41,6 +41,8 @@ import type {
   WorldGenDef,
 } from '../core/types';
 import { validateQuests } from './questsData';
+import { validateTresors } from './tresorsData';
+import { validateEvenements } from './evenementsData';
 import { validateConvoys, validateMerchant, validateIsland, validatePassages, validatePieces, validateProjects, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
 import { computeItemValues } from './market';
 
@@ -942,6 +944,10 @@ export function buildGameData(files: GameDataFiles): GameData {
   const projets = validateProjects(p, files.projets, islandRefs, pieceIds, reperes ?? []);
   const passages = validatePassages(p, files.passages, projets ?? [], reperes ?? [], map);
   const quetes = validateQuests(p, files.quetes, { reperes: reperes ?? [], projets: projets ?? [], items: itemIds, machines: new Set(machines.map((m) => m.id)), research });
+  // Sans quêtes (îlot du tutoriel), pas de PNJ : pas de rumeurs ni de cartes.
+  const tresors = quetes === undefined ? undefined : validateTresors(p, files.tresors, { reperes: reperes ?? [], pieces: pieceIds, pnj: new Set((quetes?.pnj ?? []).map((n) => n.id)) });
+  // Comme les trésors : pas d'événements sur l'îlot du tutoriel (sans quêtes).
+  const evenements = quetes === undefined ? undefined : validateEvenements(p, files.evenements, { regions: new Set((map?.regions ?? []).map((r) => r.id)), pieces: pieceIds, resources: new Set(resourceIds) });
   checkCrafterCapacities(p, recipes, balance.machines);
   for (const r of recipes) {
     if (r.research !== undefined && !research.some((x) => x.id === r.research)) p.add(`recipes.json « ${r.id} » : recherche inconnue « ${r.research} »`);
@@ -961,6 +967,8 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (projets !== undefined) data.projets = projets;
   if (passages !== undefined) data.passages = passages;
   if (quetes !== undefined) data.quetes = quetes;
+  if (tresors !== undefined) data.tresors = tresors;
+  if (evenements !== undefined) data.evenements = evenements;
   if (convois !== undefined) data.convois = convois;
   if (marchand !== undefined) data.marchand = marchand;
   if (map !== undefined) data.map = map;

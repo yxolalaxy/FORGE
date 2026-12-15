@@ -33,6 +33,8 @@ import tutoriel from '../data/tutoriel.json';
 import passages from '../data/passages.json';
 import convois from '../data/convois.json';
 import marchand from '../data/marchand.json';
+import tresors from '../data/tresors.json';
+import evenements from '../data/evenements.json';
 import spriteLooks from '../data/sprites.json';
 import { skinEmojis } from './assets/emojiSkin';
 import { packIcon } from './assets/packImages';
@@ -62,6 +64,12 @@ import {
   carryOver,
   withTutorial,
   canTalk,
+  cacheAt,
+  eventSpotAt,
+  eventBanner,
+  canOpenCache,
+  canTell,
+  fragmentsText,
   trackerText,
 } from './sim/index';
 import { ADMIN_SAVE_KEY, createAutosave, encodeSave, fromSaveCode, loadGame, SAVE_KEY, toSaveCode, type Autosave } from './save/index';
@@ -89,6 +97,7 @@ import { initStandPanel } from './ui/stand';
 import { initParcelPanel } from './ui/parcelPanel';
 import { initPieces } from './ui/pieces';
 import { initUndoButton } from './ui/undo';
+import { initEventBanner } from './ui/evenements';
 import { initTutorial } from './ui/tutorial';
 import { initResearchPanel, lockedMachines } from './ui/research';
 import { initToolbar } from './ui/toolbar';
@@ -134,12 +143,13 @@ async function main(): Promise<void> {
   if (!response.ok) throw new Error(`FORGE : carte introuvable (${response.status})`);
   const map = { tmj: (await response.json()) as unknown, def: carte, silhouettes: regions.carte.silhouettes_hors_brouillard };
   const files = { eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, epaves, reperes, trouvailles, trouvaillesBalance, quetes };
-  const mainData = buildGameData({ ...files, map, projets, passages, convois, marchand });
+  const mainData = buildGameData({ ...files, map, projets, passages, convois, marchand, tresors, evenements });
   // Îlot du naufrage (E6) : sa carte, ni projets, ni passages, ni convois, ni marchand.
   const isletResponse = await fetch(`${import.meta.env.BASE_URL}maps/ilot.tmj`);
   if (!isletResponse.ok) throw new Error(`FORGE : carte de l'îlot introuvable (${isletResponse.status})`);
   const isletMap = { tmj: (await isletResponse.json()) as unknown, def: { ...carte, depart: tutoriel.carte.depart, rive2: '' }, silhouettes: tutoriel.carte.silhouettes };
-  const tutorialData = withTutorial(buildGameData({ ...files, map: isletMap }), tutoriel);
+  const { quetes: _quetes, ...isletFiles } = files;
+  const tutorialData = withTutorial(buildGameData({ ...isletFiles, map: isletMap }), tutoriel);
   const seed = readIntParam(params, 'seed', 0, DEFAULT_WORLD_SEED);
   const bench = readIntParam(params, 'bench', 1, 0);
   const benchx = readIntParam(params, 'benchx', 1, 0);
@@ -260,7 +270,7 @@ async function main(): Promise<void> {
         ? { buildable: parcels.buildable, bounds: { x: parcels.originX, y: parcels.originY, width: islandSide, height: islandSide } }
         : {}),
       keepsDirection: (tile) => isStorage(tile.x, tile.y),
-      repereAt: (x, y) => Boolean(parcels?.repereAt(x, y)),
+      repereAt: (x, y) => Boolean(parcels?.repereAt(x, y)) || cacheAt(world, x, y) !== null || eventSpotAt(world, data, x, y) !== null,
       onArea: (from, to) => {
         const plan = captureBlueprint(world, from, to);
         if (plan === null) {
@@ -298,7 +308,9 @@ async function main(): Promise<void> {
         const repere = parcels?.repereAt(tile.x, tile.y);
         // Déjà visité : un tap lance son action sans repasser par la bulle.
         // Un PNJ de quête qui a quelque chose à dire : son dialogue prime (file de la simulation).
-        const talks = repere !== undefined && repere !== null && canTalk(world, data, repere.def.id);
+        const talks = repere !== undefined && repere !== null && (canTalk(world, data, repere.def.id) || canTell(world, data, repere.def.id));
+        if (canOpenCache(world, data, tile.x, tile.y)) feedback.showMessage('Cache ouverte : pièces rares et trouvaille !');
+        else if (eventSpotAt(world, data, tile.x, tile.y) !== null) feedback.showMessage('Épave fouillée : butin ramassé !');
         const action = repere && !talks && world.reperes?.[repere.def.id] ? repereActions[repere.def.action?.type ?? ''] : undefined;
         if (repere && !action && !talks) repereBubble.open(repere.def);
         else repereBubble.close();
@@ -354,6 +366,7 @@ async function main(): Promise<void> {
   const pieceCounter = initPieces(market.hud, world, data);
   // Sur l'îlot, les commandes clients se découvrent sur la Côte.
   const customers = inTutorial ? null : initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
+  const eventsBanner = initEventBanner(market.hud, () => eventBanner(world, data, Date.now()));
   const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
   const discoveryCards = initDiscovery(host, world, data);
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
@@ -476,7 +489,7 @@ async function main(): Promise<void> {
       });
     }, skipped ? 0 : 1800);
   };
-  const quests = data.quetes ? initQuests(host, world, data, (cmd) => runner.enqueue(cmd), (w) => trackerText(w, data)) : null;
+  const quests = data.quetes ? initQuests(host, world, data, (cmd) => runner.enqueue(cmd), (w) => [trackerText(w, data), fragmentsText(w, data)].filter((t) => t !== null).join('\n') || null) : null;
   const tutorial = inTutorial ? initTutorial(host, world, data, (cmd) => runner.enqueue(cmd), () => projectPanel.open(data.tutoriel!.radeau.id), () => leaveIslet(true), () => leaveIslet(false)) : null;
 
   if (store && loaded && loaded.status !== 'unavailable') {
@@ -519,6 +532,7 @@ async function main(): Promise<void> {
   // Convois et marchand suivent l'heure réelle : elle entre dans le monde par commande.
   const tickConvoy = (): void => {
     if (world.research.done.includes('convois')) runner.enqueue({ type: 'convoyClock', now: Date.now() });
+    runner.enqueue({ type: 'eventClock', now: Date.now() });
     if (world.reperes?.['camp-nomade']) runner.enqueue({ type: 'merchantClock', now: Date.now() });
   };
   tickConvoy();
@@ -547,6 +561,7 @@ async function main(): Promise<void> {
     tutorial?.update();
     quests?.update();
     undoButton.update();
+    eventsBanner.update();
     updatePrices();
     adminPanel?.update();
     requestAnimationFrame(frame);

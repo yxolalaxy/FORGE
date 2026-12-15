@@ -19,4 +19,6 @@ export { captureBlueprint } from './blueprint';
 export { buildIsland, createIslandQuery, islandLayout, missingTools } from './island';
 export { currentStep, conditionMet, stepTutorial, carryOver } from './steps';
 export { withTutorial, readTutorial } from './tutorial';
+export { activeEvents, eventBanner, eventSpotAt } from './evenements';
+export { cacheAt, canOpenCache, canTell, fragmentCount, fragmentsText } from './tresors';
 export { activeQuests, canTalk, trackerText, stepQuests, talkAt, ackDialogue, hasPlan, isQuestDone } from './quests';

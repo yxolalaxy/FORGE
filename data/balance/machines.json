@@ -25,5 +25,6 @@
   "cuve": {"cost": 700, "bufferCapacity": 12, "inputCycles": 2, "levels": [{"speed": 2, "cost": 2100, "pieces": {"rivet": 3}, "powerKw": 30}, {"speed": 4, "cost": 5600, "pieces": {"rivet": 10}, "powerKw": 90}]},
   "bas-fourneau": {"cost": 900, "bufferCapacity": 12, "inputCycles": 2, "levels": [{"speed": 2, "cost": 2700, "pieces": {"rivet": 3}, "powerKw": 30}, {"speed": 4, "cost": 7200, "pieces": {"rivet": 10}, "powerKw": 90}]},
   "trefilerie": {"cost": 1200, "bufferCapacity": 12, "inputCycles": 2, "levels": [{"speed": 2, "cost": 3600, "pieces": {"rivet": 3}, "powerKw": 30}, {"speed": 4, "cost": 9600, "pieces": {"rivet": 10}, "powerKw": 90}]},
+  "four-a-coke": {"cost": 1100, "bufferCapacity": 12, "inputCycles": 2, "levels": [{"speed": 2, "cost": 3300, "pieces": {"rivet": 3}, "powerKw": 30}, {"speed": 4, "cost": 8800, "pieces": {"rivet": 10}, "powerKw": 90}]},
   "creuset": {"cost": 1400, "bufferCapacity": 12, "inputCycles": 2, "levels": [{"speed": 2, "cost": 4200, "pieces": {"rivet": 3}, "powerKw": 30}, {"speed": 4, "cost": 11200, "pieces": {"rivet": 10}, "powerKw": 90}]}
 }

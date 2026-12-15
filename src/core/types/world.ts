@@ -7,6 +7,8 @@ import type { CellMap, GridSize } from './grid';
 import type { IslandState } from './island';
 import type { TutorialState } from './tutorial';
 import type { QuestState } from './quests';
+import type { TresorsState } from './tresors';
+import type { EvenementsState } from './evenements';
 import type { MachineState } from './machines';
 
 // ---------------------------------------------------------------------------
@@ -299,6 +301,10 @@ export interface WorldState {
   journal?: number[];
   /** Quêtes : étapes, dialogues en attente, plans. Absent : aucune quête commencée. */
   quetes?: QuestState;
+  /** Rumeurs, fragments de carte et caches. Absent : rien trouvé. */
+  tresors?: TresorsState;
+  /** Événements régionaux en cours et prochains. Absent : horloge pas encore reçue. */
+  evenements?: EvenementsState;
   /** Socles d'exposition : index de case (TILE_BLOCK) → id de trouvaille. */
   socles?: Record<number, string>;
   /** Caisse des visiteurs de la maison. */

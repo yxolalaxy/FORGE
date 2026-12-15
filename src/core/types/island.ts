@@ -211,6 +211,7 @@ export type MerchantOffer = { id: string; prix: number } & (
   | { type: 'rabais'; machine: string; pct: number }
   | { type: 'ressource'; objet: ItemId; qte: number }
   | { type: 'trouvaille' }
+  | { type: 'indice' }
 );
 
 export interface MerchantDef {
@@ -298,6 +299,8 @@ export interface ProjectDef {
   lots: Array<{ objet: ItemId; qte: number }>;
   /** Minutes (pas encore appliquée : voir l'étape des convois). */
   echeance?: number;
+  /** Livraison refusée tant que cette quête n'a pas atteint cette étape. */
+  quete?: { id: string; etape: number };
   recompense: {
     /** Rive ouverte : ses parcelles peuvent être repérées. */
     rive?: number;

@@ -358,6 +358,12 @@ export interface MerchantClockCommand {
   now: number;
 }
 
+/** Heure réelle (ms) pour les événements régionaux : début et fin. Toujours acceptée. */
+export interface EventClockCommand {
+  type: 'eventClock';
+  now: number;
+}
+
 /** Refus : 'noMerchant', 'empty' (offre absente ou prise), 'notEnoughGold', 'noRoom'. */
 export interface BuyOfferCommand {
   type: 'buyOffer';
@@ -368,6 +374,12 @@ export interface BuyOfferCommand {
 export interface SellDuplicateCommand {
   type: 'sellDuplicate';
   id: string;
+}
+
+/** Admin : déclenche tout de suite l'événement de chaque région. Refus : 'adminDisabled', 'empty' (aucune case libre défrichée). */
+export interface AdminEventCommand {
+  type: 'adminEvent';
+  now: number;
 }
 
 /** Admin : fait venir un nouveau passage. Refus : 'adminDisabled', 'noMerchant'. */
@@ -482,9 +494,11 @@ export type Command =
   | ConvoyClockCommand
   | FillConvoyCommand
   | MerchantClockCommand
+  | EventClockCommand
   | BuyOfferCommand
   | SellDuplicateCommand
-  | AdminMerchantCommand;
+  | AdminMerchantCommand
+  | AdminEventCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =

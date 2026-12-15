@@ -415,11 +415,13 @@
       "reperes": [
         {
           "nom": "Cabane de l'ermite",
+          "id": "cabane-ermite",
           "existant": false,
           "pnj": "agathe"
         },
         {
           "nom": "Puits de mine noyé",
+          "id": "puits-noye",
           "existant": false
         }
       ],

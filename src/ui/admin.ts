@@ -102,6 +102,7 @@ export function initAdminPanel(
   }
   panel.appendChild(button('Tout débloquer', () => emit({ type: 'adminUnlockAll' })));
   panel.appendChild(button('Nouveau passage marchand', () => emit({ type: 'adminMerchant', now: Date.now() })));
+  panel.appendChild(button('Événements naturels', () => emit({ type: 'adminEvent', now: Date.now() })));
   panel.appendChild(button('Toutes les recherches', () => emit({ type: 'adminUnlockResearch' })));
   panel.appendChild(button('Défricher toute l’île', () => emit({ type: 'adminClearIsland' })));
   panel.appendChild(button('Nouvelle commande', () => emit({ type: 'adminOrder', action: 'offer' })));

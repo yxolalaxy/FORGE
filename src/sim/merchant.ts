@@ -11,6 +11,7 @@ import { addToStacks } from './crafters';
 import { isMachineLocked } from './research';
 import { createRng, rngInt } from './rng';
 import { grantTrouvaille } from './trouvailles';
+import { giveHint, hintable } from './tresors';
 
 export const CAMP_ID = 'camp-nomade';
 
@@ -36,6 +37,8 @@ function eligible(world: Readonly<WorldState>, data: Readonly<GameData>, offer: 
     }
     case 'trouvaille':
       return rareFinds(world, data).length > 0;
+    case 'indice':
+      return hintable(world, data).length > 0;
   }
 }
 
@@ -129,6 +132,9 @@ export function buyOffer(world: WorldState, data: Readonly<GameData>, id: string
       grantTrouvaille(world, list[rngInt(rng, list.length)]!.id, -1);
       break;
     }
+    case 'indice':
+      if (!giveHint(world, data, createRng((world.seed ^ SALT ^ Math.imul(state.passage + 7, 0x9e3779b1)) >>> 0)())) return 'empty';
+      break;
   }
   world.gold -= offer.prix;
   state.prises.push(id);

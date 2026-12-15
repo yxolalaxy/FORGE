@@ -5,6 +5,7 @@
     "glaisiere": { "ground": "tiles/clay" },
     "mine-fer": { "ground": "tiles/dirt", "object": "deposits/deposit_iron" },
     "mine-cuivre": { "ground": "tiles/dirt", "object": "deposits/deposit_copper" },
+    "houillere": { "ground": "tiles/gravel" },
     "tourbe": { "ground": "tiles/peat", "object": "deposits/deposit_peat" },
     "plage": { "ground": "tiles/sand_2" },
     "filon-etain": { "ground": "tiles/gravel", "object": "deposits/deposit_stone" }
@@ -36,7 +37,8 @@
     "malaxeur": ["machines/mixer", "machines/mixer"],
     "cuve": ["machines/vat", "machines/vat"],
     "bas-fourneau": ["machines/bloomery", "machines/bloomery"],
-    "creuset": ["machines/crucible", "machines/crucible"]
+    "creuset": ["machines/crucible", "machines/crucible"],
+    "four-a-coke": ["machines/furnace", "machines/furnace"]
   },
   "blocks": {
     "cabane-naufrage": "landmarks/castaway_hut_4",
@@ -62,7 +64,9 @@
     "pont-casse": "landmarks/broken_bridge",
     "pont": "landmarks/bridge_repaired",
     "mini-port": "landmarks/mini_port",
-    "geyser": "landmarks/hot_spring"
+    "geyser": "landmarks/hot_spring",
+    "cabane-ermite": "landmarks/castaway_hut_2",
+    "puits-noye": "landmarks/abandoned_mine"
   },
   "pnj": {
     "pnj-forge-forgeron": "characters/char_blacksmith",
@@ -74,7 +78,8 @@
     "pnj-capitaine": "characters/char_captain",
     "pnj-gardien": "characters/char_guard",
     "pnj-cartographe": "characters/char_cartographer",
-    "pnj-nomade": "characters/char_nomad"
+    "pnj-nomade": "characters/char_nomad",
+    "pnj-agathe": "characters/char_scholar"
   },
   "items": {
     "bois": "icons/wood",
@@ -125,7 +130,13 @@
     "soc-charrue": "icons/plowshare",
     "charniere": "icons/hinge",
     "serrure": "icons/lock",
-    "ancre": "icons/anchor"
+    "ancre": "icons/anchor",
+    "houille": "icons/coal",
+    "coke": "icons/slag",
+    "tuyau": "icons/iron_rod",
+    "piston": "icons/gear",
+    "chaudiere": "icons/flame",
+    "moteur-vapeur": "machines/steam_engine"
   },
   "collection": {
     "biface": "collection/coll_flint_biface",
@@ -147,7 +158,10 @@
     "page-3": "collection/coll_page_3",
     "page-4": "collection/coll_page_4",
     "page-5": "collection/coll_page_5",
-    "page-6": "collection/coll_page_6"
+    "page-6": "collection/coll_page_6",
+    "lampe-mineur": "collection/coll_hipposandal",
+    "fossile-fougere": "collection/coll_ammonite",
+    "registre-mine": "collection/coll_page_3"
   },
   "wrecks": {
     "barque": "wrecks/wreck_rowboat",

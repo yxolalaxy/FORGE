@@ -26,12 +26,15 @@ import { acceptOrder, completeOrder, declineOrder, forceOrder } from './orders';
 import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } from './economy';
 import { completeAllResearch, isMachineLocked, selectResearch, settleResearch } from './research';
 import { extractableResource, natureAt } from './terrain';
+import { wreckAt } from './island';
 import { applyReveals, clearParcel, clearWholeIsland, exploreAllIslets, isFixedTunnel, isGeyser, islandRefusal, syncIsland, removeObstacle, repereAt, searchRuin } from './island';
 import { convoyClock, fillConvoy } from './convoys';
 import { buyOffer, merchantClock, nextPassage, sellDuplicate } from './merchant';
 import { ackPrologue } from './steps';
 import { ackDialogue, talkAt } from './quests';
 import { completeAllProjects, deliverProject } from './projects';
+import { collectEvent, eventClock, forceEvents, eventSpotAt } from './evenements';
+import { cacheAt, findFragment, onSourceUsed, openCache, tellAt } from './tresors';
 import { addAllFinds, canExpose, collectVisitors, giveDuplicate } from './trouvailles';
 
 /** Résultat de succès partagé, gelé pour qu'aucun appelant ne puisse le muter. */
@@ -352,8 +355,10 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
         if (nature === NATURE_NONE) return reject('empty');
         if (nature === NATURE_WATER) return reject('water');
         if (nature === NATURE_OBSTACLE) {
+          const wreck = wreckAt(world, data, cmd.x, cmd.y);
           const reason = removeObstacle(world, data, cmd.x, cmd.y);
           if (reason !== null) return reject(reason);
+          if (wreck !== null) onSourceUsed(world, data, 'epave', wreck.x, wreck.y);
           // Un fragment de plan peut achever la recherche en cours.
           settleResearch(world, data);
           world.revision += 1;
@@ -553,6 +558,7 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       if (cmd.x < 0 || cmd.y < 0 || cmd.x >= world.grid.width || cmd.y >= world.grid.height) return reject('outOfBounds');
       const reason = searchRuin(world, data, cmd.x, cmd.y);
       if (reason !== null) return reject(reason);
+      onSourceUsed(world, data, 'ruine', cmd.x, cmd.y);
       settleResearch(world, data);
       world.revision += 1;
       return OK;
@@ -595,14 +601,24 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y)) return reject('invalidCoord');
       if (cmd.x < 0 || cmd.y < 0 || cmd.x >= world.grid.width || cmd.y >= world.grid.height) return reject('outOfBounds');
       const found = repereAt(world, data, cmd.x, cmd.y);
-      if (found === null) return reject('empty');
+      if (found === null) {
+        const spot = cacheAt(world, cmd.x, cmd.y) === null && eventSpotAt(world, data, cmd.x, cmd.y) !== null;
+        if (cacheAt(world, cmd.x, cmd.y) === null && !spot) return reject('empty');
+        const reason = spot ? collectEvent(world, data, cmd.x, cmd.y) : openCache(world, data, cmd.x, cmd.y);
+        if (reason !== null) return reject(reason);
+        world.revision += 1;
+        return OK;
+      }
       const visited = (world.reperes ??= {});
       if (!visited[found.def.id]) {
         visited[found.def.id] = 1;
         applyReveals(world, data);
         world.revision += 1;
       }
-      if (talkAt(world, data, found.def.id)) world.revision += 1;
+      // Hors du « première visite » : un repère déjà visité avant E8 donne aussi son fragment.
+      findFragment(world, data, null, `repere:${found.def.id}`);
+      // Dialogue de quête d'abord ; sinon rumeur de l'auberge ou révélation d'une cache.
+      if (talkAt(world, data, found.def.id) || tellAt(world, data, found.def.id)) world.revision += 1;
       return OK;
     }
     case 'ackDialogue':
@@ -655,6 +671,9 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       world.revision += 1;
       return OK;
     }
+    case 'eventClock':
+      eventClock(world, data, cmd.now);
+      return OK;
     case 'merchantClock':
       merchantClock(world, data, cmd.now);
       return OK;
@@ -669,6 +688,10 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       if (reason !== null) return reject(reason);
       world.revision += 1;
       return OK;
+    }
+    case 'adminEvent': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      return forceEvents(world, data, cmd.now) ? OK : reject('empty');
     }
     case 'adminMerchant': {
       if (world.admin === undefined) return reject('adminDisabled');

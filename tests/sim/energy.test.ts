@@ -90,7 +90,7 @@ describe('energy — données (F2.2)', () => {
     const dur = (machine: string): number => d.recipes.find((r) => r.machine === machine && r.outputs[0]?.item === 'planche')!.durationS;
     expect(dur('scierie-electrique')).toBeLessThan(dur('scierie'));
     for (const id of ['extracteur', 'scierie', 'four', 'usine', 'labo', 'comptoir']) expect(bal[id]!.powerKw).toBeUndefined();
-    expect(Object.keys(d.balance.energy.fuels).sort()).toEqual(['bois', 'charbon-de-bois', 'tourbe']);
+    expect(Object.keys(d.balance.energy.fuels).sort()).toEqual(['bois', 'charbon-de-bois', 'coke', 'houille', 'tourbe']);
   });
 });
 

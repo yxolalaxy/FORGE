@@ -28,6 +28,8 @@ import { createBeltTextures } from './beltTextures';
 import { createEnergyView, type EnergyMode } from './energy';
 import { gridX, gridY, isoX, isoY } from './iso';
 import { createIslandView } from './island';
+import { createTresorsView } from './tresors';
+import { createEvenementsView } from './evenements';
 import { createMachinesView } from './machines';
 import { createOffshoreView } from './offshore';
 import { createSceneryView } from './scenery';
@@ -98,6 +100,8 @@ export async function initRenderer(
   const beltTextures = createBeltTextures(app.renderer);
   const scenery = createSceneryView(world, data, terrain, sprites, looks, objects, island);
   const islandView = island ? createIslandView(world, island, app.renderer, data, sprites) : null;
+  const tresorsView = createTresorsView(world);
+  const evenementsView = createEvenementsView(world, data);
   const offshore = island ? createOffshoreView(world, island, sprites) : null;
   const tiles = createTilesView(world, objects, data, sprites, looks);
   const machines = createMachinesView(world, data, sprites, looks, objects);
@@ -111,6 +115,7 @@ export async function initRenderer(
   if (offshore) worldLayer.addChild(offshore.layer);
   worldLayer.addChild(belts.layer, beltItems.layer, objects);
   if (islandView) worldLayer.addChild(islandView.fog);
+  worldLayer.addChild(tresorsView.layer, evenementsView.layer);
   worldLayer.addChild(beltPreview.layer, energy.layer);
   app.stage.addChild(grass, worldLayer);
 
@@ -154,6 +159,8 @@ export async function initRenderer(
   const syncView = (): void => {
     scenery.sync();
     islandView?.sync();
+    tresorsView.sync();
+    evenementsView.sync();
     offshore?.sync();
     tiles.sync();
     belts.sync();
@@ -195,6 +202,8 @@ export async function initRenderer(
       tiles.destroy();
       scenery.destroy();
       islandView?.destroy();
+      tresorsView.destroy();
+      evenementsView.destroy();
       offshore?.destroy();
       beltItems.destroy();
       beltMarks.destroy();

@@ -1,0 +1,87 @@
+{
+  "_lisez_moi": "Rumeurs (E8) : Maëlle (auberge) annonce un repère pas encore découvert, qui clignote ; les repères qui n'existent pas encore sur la carte sont ignorés. Cartes au trésor : `sources` = epave, ruine, ou repere:<id> ; fragments réunis, Ysa (cartographe) révèle la cache, que l'on ouvre en la touchant (parcelle défrichée). Corvin : répliques `corvin` et offre `indice` (data/marchand.json).",
+  "aubergiste": "auberge",
+  "pnjAubergiste": "maelle",
+  "cartographe": "camp-nomade",
+  "pnjCartographe": "ysa",
+  "clignotementTicks": 200,
+  "rumeurs": [
+    {
+      "repere": "mine-abandonnee",
+      "texte": "Les vieux disent que la mine des Collines n'a jamais été vidée."
+    },
+    {
+      "repere": "phare",
+      "texte": "Il paraît qu'un homme vit seul en haut des falaises, à côté d'une lampe morte."
+    },
+    {
+      "repere": "cabane-ermite",
+      "texte": "Une femme vit dans le marais noir. On dit qu'elle parle aux puits."
+    },
+    {
+      "repere": "observatoire",
+      "texte": "Les nomades évitent un dôme blanc près de la lagune. Ils disent qu'il respire."
+    },
+    {
+      "repere": "forge-batisseurs",
+      "texte": "Quelqu'un a vu une forge immense au flanc du volcan. Plus grande qu'une église."
+    }
+  ],
+  "corvin": [
+    "Corvin, marchand, explorateur, et modestement génie du commerce. Tu achètes ?",
+    "Un fragment de carte ? J'en ai peut-être un. Peut-être pas. Ça dépend de ta bourse.",
+    "Les Bâtisseurs ? Des gens sérieux. Trop sérieux. Aucun ne savait négocier."
+  ],
+  "regions": [
+    {
+      "region": "cote",
+      "fragments": 3,
+      "sources": [
+        "epave"
+      ],
+      "revelation": [
+        "Trois morceaux, un seul dessin ! Regarde, une croix.",
+        "Le coffre du capitaine est là. Va le chercher."
+      ],
+      "cache": {
+        "pieces": {
+          "rivet": 20
+        },
+        "trouvaille": true
+      }
+    },
+    {
+      "region": "collines",
+      "fragments": 3,
+      "sources": [
+        "repere:grotte",
+        "repere:mine-abandonnee",
+        "ruine"
+      ],
+      "revelation": [
+        "Les trois fragments s'emboîtent. La réserve de Bran le jeune !",
+        "Elle est marquée sur ta carte. Creuse."
+      ],
+      "cache": {
+        "pieces": {
+          "rivet": 15,
+          "engrenage": 6
+        },
+        "trouvaille": false
+      }
+    },
+    {
+      "region": "marais",
+      "fragments": 3,
+      "sources": ["epave", "repere:cabane-ermite", "ruine"],
+      "revelation": [
+        "Trois bouts de papier gras, un seul plan. Une croix, près du puits.",
+        "Le coffre du contremaître est là. Il ne l'a jamais ouvert."
+      ],
+      "cache": {
+        "pieces": { "rivet": 20, "engrenage": 8 },
+        "trouvaille": true
+      }
+    }
+  ]
+}

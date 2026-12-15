@@ -1,5 +1,5 @@
 {
-  "rawValues": {"bois": 20, "pierre": 15, "argile": 12, "minerai-fer": 18, "minerai-cuivre": 20, "tourbe": 14, "etain": 22},
+  "rawValues": {"bois": 20, "pierre": 15, "argile": 12, "minerai-fer": 18, "minerai-cuivre": 20, "tourbe": 14, "houille": 24, "etain": 22},
   "transformBonusPct": 125,
   "quoteIntervalS": 5,
   "volatilityPermille": 40,

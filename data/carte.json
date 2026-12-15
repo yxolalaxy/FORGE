@@ -11,6 +11,7 @@
     "Sable": {"ressource": "plage", "cases": 9},
     "Minerai de fer": {"ressource": "mine-fer", "cases": 10},
     "Minerai de cuivre": {"ressource": "mine-cuivre", "cases": 9},
+    "Houille": {"ressource": "houillere", "cases": 10},
     "Étain": {"ressource": "filon-etain", "cases": 6, "recherche": "creuset"}
   },
   "terrains": {

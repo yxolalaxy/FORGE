@@ -47,5 +47,11 @@
   {"id": "charnieres", "machine": "atelier", "inputs": [{"item": "plaque-fer", "count": 1}, {"item": "clou", "count": 2}], "outputs": [{"item": "charniere", "count": 2}], "durationS": 4, "research": "atelier"},
   {"id": "serrure", "machine": "atelier", "inputs": [{"item": "plaque-fer", "count": 1}, {"item": "engrenage", "count": 1}, {"item": "tige-fer", "count": 1}], "outputs": [{"item": "serrure", "count": 1}], "durationS": 6, "research": "atelier"},
   {"id": "ancre", "machine": "atelier", "inputs": [{"item": "fer-forge", "count": 4}, {"item": "chaine", "count": 1}], "outputs": [{"item": "ancre", "count": 1}], "durationS": 10, "research": "atelier"},
-  {"id": "pioche-fer", "machine": "atelier", "inputs": [{"item": "fer-forge", "count": 2}, {"item": "planche", "count": 1}], "outputs": [{"item": "pioche-fer", "count": 1}], "durationS": 5, "research": "atelier"}
+  {"id": "pioche-fer", "machine": "atelier", "inputs": [{"item": "fer-forge", "count": 2}, {"item": "planche", "count": 1}], "outputs": [{"item": "pioche-fer", "count": 1}], "durationS": 5, "research": "atelier"},
+  {"id": "coke", "machine": "four-a-coke", "inputs": [{"item": "houille", "count": 2}], "outputs": [{"item": "coke", "count": 1}], "durationS": 8, "research": "cokerie"},
+  {"id": "fonte-coke", "machine": "haut-fourneau", "inputs": [{"item": "minerai-fer", "count": 3}, {"item": "coke", "count": 1}], "outputs": [{"item": "fonte", "count": 2}], "durationS": 6, "research": "cokerie"},
+  {"id": "tuyau", "machine": "forge", "inputs": [{"item": "plaque-fer", "count": 1}], "outputs": [{"item": "tuyau", "count": 2}], "durationS": 4, "research": "tuyauterie"},
+  {"id": "piston", "machine": "forge", "inputs": [{"item": "acier", "count": 2}, {"item": "tuyau", "count": 1}], "outputs": [{"item": "piston", "count": 1}], "durationS": 8, "research": "tuyauterie"},
+  {"id": "chaudiere", "machine": "atelier", "inputs": [{"item": "plaque-fer", "count": 4}, {"item": "tuyau", "count": 2}], "outputs": [{"item": "chaudiere", "count": 1}], "durationS": 10, "research": "chaudronnerie"},
+  {"id": "moteur-vapeur", "machine": "atelier", "inputs": [{"item": "chaudiere", "count": 1}, {"item": "piston", "count": 1}, {"item": "engrenage", "count": 2}], "outputs": [{"item": "moteur-vapeur", "count": 1}], "durationS": 10, "research": "chaudronnerie"}
 ]

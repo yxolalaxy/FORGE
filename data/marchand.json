@@ -16,6 +16,7 @@
     {"id": "rabais-vapeur", "type": "rabais", "machine": "machine-a-vapeur", "pct": 40, "prix": 200},
     {"id": "lot-fonte", "type": "ressource", "objet": "fonte", "qte": 8, "prix": 400},
     {"id": "lot-engrenage", "type": "ressource", "objet": "engrenage", "qte": 5, "prix": 600},
-    {"id": "trouvaille-rare", "type": "trouvaille", "prix": 700}
+    {"id": "trouvaille-rare", "type": "trouvaille", "prix": 700},
+    {"id": "indice-fragment", "type": "indice", "prix": 450}
   ]
 }

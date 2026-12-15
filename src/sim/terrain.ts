@@ -19,6 +19,7 @@ import {
 import type { MapData, MapTerrainDef, GameData, DecorName, MachineDef, ResourceId, NatureGenDef, RiverGenDef, TerrainQuery, WorldGenDef, WorldState } from '../core/types';
 import { createRng, rngInt } from './rng';
 import { generateDeposits } from './deposits';
+import { eventFilonAt } from './evenements';
 import { isBridge, isDepositLocked, isExhausted, isFleuve, isGeyser, isHill, isParcelRiver, isSeaTile, mapDepositAt, obstacleAt, parcelDepositAt, repereAt, wreckAt } from './island';
 
 interface Chunk {
@@ -252,6 +253,9 @@ function mapNature(world: Readonly<WorldState>, data: Readonly<GameData>, map: R
 export function depositAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number {
   const { width, height } = world.grid;
   if (x < 0 || y < 0 || x >= width || y >= height) return DEPOSIT_NONE;
+  // Filon d'un événement régional : recouvre le terrain le temps de l'événement.
+  const filon = eventFilonAt(world, data, x, y);
+  if (filon !== null) return world.depositResources.indexOf(filon) + 1;
   // Carte Tiled : amas des objets « gisement » et des parcelles spéciales.
   const map = mapOf(world, data);
   if (map) {

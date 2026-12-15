@@ -29,6 +29,7 @@ export function initQuests(
     position: 'fixed', left: '8px', top: '112px', maxWidth: '70vw', zIndex: Z_FEEDBACK, padding: '4px 10px', borderRadius: '10px',
     background: 'rgba(40, 28, 16, 0.85)', color: '#f3e7d0', font: FONT, pointerEvents: 'none', display: 'none',
   } satisfies Partial<CSSStyleDeclaration>);
+  tracker.style.whiteSpace = 'pre-line';
   host.appendChild(tracker);
 
   const bubble = document.createElement('div');

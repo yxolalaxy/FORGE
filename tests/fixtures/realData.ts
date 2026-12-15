@@ -29,6 +29,8 @@ import projets from '../../data/projets.json';
 import passages from '../../data/passages.json';
 import convois from '../../data/convois.json';
 import marchand from '../../data/marchand.json';
+import tresors from '../../data/tresors.json';
+import evenements from '../../data/evenements.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -65,6 +67,8 @@ export function realFiles(keepSizes = false): GameDataFiles {
     passages,
     convois,
     marchand,
+    tresors,
+    evenements,
     island,
   }) as GameDataFiles;
   if (!keepSizes) for (const m of files.machines as Array<{ size?: number }>) delete m.size;

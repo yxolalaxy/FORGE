@@ -140,6 +140,13 @@ const isOrders = (o: unknown): boolean =>
   isInt(o.streak) &&
   isArrayOf(o.offers, isOrder) &&
   (o.active === null || isOrder(o.active));
+const isEvenements = (e: unknown): boolean =>
+  isObj(e) &&
+  isObj(e.regions) &&
+  Object.values(e.regions).every(
+    (r) => isObj(r) && isInt(r.index, 0) && isInt(r.debut, 0) && (r.actif === undefined || (isObj(r.actif) && isInt(r.actif.k, 0) && isInt(r.actif.fin, 0) && isInt(r.actif.x, 0) && isInt(r.actif.y, 0) && (r.actif.prise === undefined || r.actif.prise === 1))),
+  );
+
 const isNews = (n: unknown): boolean =>
   isObj(n) &&
   isInt(n.rng, 0, 0xffffffff) &&
@@ -200,6 +207,8 @@ function isWorld(w: unknown): w is WorldState {
   if (w.decouvertes !== undefined && !(isObj(w.decouvertes) && Object.values(w.decouvertes).every((d) => isObj(d) && isInt(d.parcelle, -1) && isInt(d.date)))) return false;
   if (w.trouvailleRng !== undefined && !isInt(w.trouvailleRng, 0, 0xffffffff)) return false;
   if (w.ruines !== undefined && !isCells(w.ruines, n, (k) => isInt(k, 0, 1))) return false;
+  const tr = w.tresors;
+  if (tr !== undefined && !(isObj(tr) && isObj(tr.fragments) && Object.values(tr.fragments).every((l) => isArrayOf(l, isStr)) && isObj(tr.caches) && Object.values(tr.caches).every((k) => isObj(k) && isInt(k.x, 0) && isInt(k.y, 0)) && isInt(tr.rumeurs) && isArrayOf(tr.indices, isStr) && (tr.flash === undefined || (isObj(tr.flash) && isInt(tr.flash.x, 0) && isInt(tr.flash.y, 0) && isInt(tr.flash.jusqua, 0))))) return false;
   if (w.fragments !== undefined && !(typeof w.fragments === 'object' && w.fragments !== null && Object.values(w.fragments).every((v) => isInt(v, 1, 99)))) return false;
   if (w.cleared !== undefined && !isCells(w.cleared, n, (k) => isInt(k, 0, 1))) return false;
   if (!isArrayOf(w.depositResources, isStr)) return false;
@@ -225,6 +234,7 @@ function isWorld(w: unknown): w is WorldState {
   migrateOrders(w.orders);
   if (w.orders !== undefined && !isOrders(w.orders)) delete w.orders;
   if (w.news !== undefined && !isNews(w.news)) delete w.news;
+  if (w.evenements !== undefined && !isEvenements(w.evenements)) delete w.evenements;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;

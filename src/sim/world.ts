@@ -35,6 +35,7 @@ import type { PieceListener } from './pieces';
 import { createMarket, stepMarket } from './market';
 import { rollExtractorTrouvaille, stepVisitors } from './trouvailles';
 import { stepNews } from './news';
+import { eventFilonAt } from './evenements';
 import { extractableResource, depositPalette } from './terrain';
 import { stepOrders } from './orders';
 import { stepTutorial } from './steps';
@@ -145,6 +146,8 @@ function richPct(world: Readonly<WorldState>, data: Readonly<GameData>, m: Reado
   const size = m.size ?? 1;
   for (let dy = 0; dy < size; dy += 1) {
     for (let dx = 0; dx < size; dx += 1) {
+      const filon = eventFilonAt(world, data, m.x + dx, m.y + dy);
+      if (filon !== null && findResourceDef(data, filon)?.item === item) return data.island!.debitRichePct;
       const d = parcelDepositAt(world, data, m.x + dx, m.y + dy);
       if (d?.riche && findResourceDef(data, d.ressource)?.item === item) return data.island!.debitRichePct;
     }

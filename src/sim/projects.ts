@@ -28,6 +28,7 @@ function finish(world: WorldState, data: Readonly<GameData>, def: Readonly<Proje
 export function deliverProject(world: WorldState, data: Readonly<GameData>, id: string): CommandRejectReason | null {
   const def = data.projets?.find((p) => p.id === id);
   if (def === undefined || world.projets?.[id]?.termine) return 'empty';
+  if (def.quete !== undefined && (world.quetes?.etape[def.quete.id] ?? 0) < def.quete.etape) return 'locked';
   const given = def.lots.map((l) => Math.max(0, Math.min(l.qte - (world.projets?.[id]?.livre[l.objet] ?? 0), storedCount(world, data, l.objet))));
   if (given.every((n) => n === 0)) return 'notEnoughItems';
   const state = stateOf(world, id);

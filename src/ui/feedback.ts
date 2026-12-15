@@ -48,7 +48,7 @@ export function refusalMessage(reason: CommandRejectReason, tools: readonly stri
     case 'duplicateCell':
       return 'Le tracé repasse sur une case';
     case 'locked':
-      return 'Verrouillé : termine d’abord la recherche';
+      return 'Verrouillé : termine d’abord la recherche ou la quête';
     case 'unknownResearch':
       return 'Recherche inconnue';
     case 'researchDone':

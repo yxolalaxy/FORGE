@@ -30,5 +30,8 @@
   "cuve": [{"item": "brique", "count": 30}, {"item": "planche", "count": 30}],
   "bas-fourneau": [{"item": "brique", "count": 40}, {"item": "charbon-de-bois", "count": 30}],
   "trefilerie": [{"item": "engrenage", "count": 20}],
-  "creuset": [{"item": "cuivre", "count": 20}]
+  "creuset": [{"item": "cuivre", "count": 20}],
+  "cokerie": [{"item": "brique", "count": 60}, {"item": "charbon-de-bois", "count": 60}],
+  "tuyauterie": [{"item": "plaque-fer", "count": 20}, {"item": "acier", "count": 20}],
+  "chaudronnerie": [{"item": "plaque-fer", "count": 30}, {"item": "engrenage", "count": 30}]
 }

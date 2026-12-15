@@ -6,5 +6,6 @@
   {"id": "mine-cuivre", "name": "Gisement de cuivre", "era": "fer", "item": "minerai-cuivre", "color": "#4fc3a5"},
   {"id": "tourbe", "name": "Tourbière", "era": "fer", "item": "tourbe", "color": "#6b4a30"},
   {"id": "plage", "name": "Plage de sable", "era": "artisanat", "item": "sable", "color": "#e6cf8f", "carte": true},
-  {"id": "filon-etain", "name": "Filon d'étain", "era": "fer", "item": "etain", "color": "#9aa0a8", "carte": true}
+  {"id": "filon-etain", "name": "Filon d'étain", "era": "fer", "item": "etain", "color": "#9aa0a8", "carte": true},
+  {"id": "houillere", "name": "Gisement de houille", "era": "industrielle", "item": "houille", "color": "#2b2b33", "carte": true}
 ]

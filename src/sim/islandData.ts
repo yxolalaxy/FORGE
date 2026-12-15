@@ -268,6 +268,11 @@ export function validateProjects(p: Sink, raw: unknown, refs: IslandRefs, pieces
       def.echeance = int(e.echeance);
       if (!(def.echeance >= 1)) p.add(`${where} : echeance : minutes entières ≥ 1 attendues`);
     }
+    if (e.quete !== undefined) {
+      const q = rec(e.quete);
+      def.quete = { id: text(q.id), etape: int(q.etape) };
+      if (def.quete.id === '' || !(def.quete.etape >= 0)) p.add(`${where} : quete : id et etape ≥ 0 attendus`);
+    }
     if (reward.rive !== undefined) def.recompense.rive = int(reward.rive);
     if (reward.or !== undefined) def.recompense.or = int(reward.or);
     if (reward.pieces !== undefined) def.recompense.pieces = amounts(p, `${where} : recompense.pieces`, reward.pieces, pieces);
@@ -402,6 +407,7 @@ export function validateMerchant(p: Sink, raw: unknown, refs: IslandRefs, pieces
       if (!refs.items.has(text(o.objet)) || !(int(o.qte) >= 1)) p.add(`${where} : objet et qte attendus`);
       return { ...base, type: 'ressource', objet: text(o.objet), qte: int(o.qte) };
     }
+    if (o.type === 'indice') return { ...base, type: 'indice' };
     if (o.type !== 'trouvaille') p.add(`${where} : type inconnu`);
     return { ...base, type: 'trouvaille' };
   });
