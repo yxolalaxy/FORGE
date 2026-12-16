@@ -1,8 +1,8 @@
 /**
  * Écran des boîtes : inventaire par palier, boîte gratuite, bouton « Taux de drop »
- * (taux calculés par la simulation + pitié) et écran d'ouverture (attente, puis
- * butin révélé). Le butin est décidé par la simulation avant l'animation : l'écran
- * ne fait que le montrer. Lit une vue (`BoxView`) ; émet des commandes.
+ * (taux calculés par la simulation + pitié) et écran d'ouverture (attente, roulette
+ * dessinée par src/render/ avec son bouton « Passer », puis butin révélé). Le butin
+ * est décidé par la simulation avant l'animation : l'écran ne fait que le montrer. Lit une vue (`BoxView`) ; émet des commandes.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
 import { BOX_CATEGORIES } from '../core/types';
@@ -95,6 +95,8 @@ export function initBoites(
   emit: (cmd: Command) => void,
   revision: () => number,
   now: () => number = Date.now,
+  /** Joue la roulette du butin (rendu) ; renvoie « Passer ». Absent : le butin s'affiche tout de suite. */
+  play?: (palier: string, drops: BoxDrop[], done: () => void) => () => void,
 ): BoitesHandle {
   let visible = false;
   let shown = -1;
@@ -103,6 +105,9 @@ export function initBoites(
   /** Butin déjà montré (clé du « dernier » vu) ; le butin décidé pendant la session s'affiche une fois. */
   let seen = JSON.stringify(view().dernier);
   let reveal: { palier: string; drops: BoxDrop[]; key: string } | null = null;
+  /** Roulette en cours : l'écran est masqué (la roulette est dessinée sur le canvas), seul « Passer » reste. */
+  let rolling = false;
+  let skipRoulette: () => void = () => {};
 
   const screen = el('div', {
     position: 'fixed',
@@ -151,6 +156,11 @@ export function initBoites(
   };
   footer.appendChild(button('Fermer', { width: '100%' }, close));
   host.appendChild(screen);
+
+  // Pendant la roulette : un voile transparent avec « Passer » en bas.
+  const rollBar = el('div', { position: 'fixed', left: '0', right: '0', bottom: '0', zIndex: String(Number(Z_SCREEN) + 1), display: 'none', padding: '12px', paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' });
+  rollBar.dataset.forgeBoxRoll = '';
+  host.appendChild(rollBar);
 
   // Bouton dans la colonne d'indicateurs.
   const hudButton = button('🎁 Boîtes', { padding: '0 14px', border: '2px solid #3d2a14', background: '#f3e3c3' }, () => handle.open());
@@ -223,10 +233,32 @@ export function initBoites(
     return box;
   };
 
+  const startRoulette = (r: NonNullable<typeof reveal>): void => {
+    rolling = true;
+    screen.style.display = 'none';
+    rollBar.style.display = 'block';
+    rollBar.replaceChildren(button('Passer', { width: '100%', background: '#4a4f5c', color: '#e8e8e8' }, () => skipRoulette()));
+    let finished = false;
+    skipRoulette = play!(r.palier, r.drops, () => {
+      if (finished) return;
+      finished = true;
+      rolling = false;
+      skipRoulette = () => {};
+      rollBar.style.display = 'none';
+      if (visible) {
+        screen.style.display = 'flex';
+        refresh();
+      }
+    });
+  };
+
   const render = (): void => {
     const v = view();
     const key = JSON.stringify(v.dernier);
-    if (v.dernier !== null && key !== seen && reveal === null && v.ouverture === null) reveal = { palier: v.dernier.palier, drops: v.dernier.drops, key };
+    if (v.dernier !== null && key !== seen && reveal === null && v.ouverture === null) {
+      reveal = { palier: v.dernier.palier, drops: v.dernier.drops, key };
+      if (play !== undefined && !rolling) startRoulette(reveal);
+    }
     const nodes: HTMLElement[] = [];
     if (reveal !== null) nodes.push(revealPanel(reveal, v));
     if (v.ouverture !== null) nodes.push(opening(v));
@@ -291,13 +323,14 @@ export function initBoites(
         badge = next;
         hudButton.textContent = next;
       }
-      if (!visible) return;
+      if (!visible || rolling) return;
       if (revision() !== shown || (v.ouverture === null && reveal === null && JSON.stringify(v.dernier) !== seen)) refresh();
       else live(v);
       // Fin d'ouverture : la boîte attend la prochaine horloge, rien à faire ici.
     },
     destroy: () => {
       screen.remove();
+      rollBar.remove();
       hudButton.remove();
     },
   };

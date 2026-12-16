@@ -109,6 +109,7 @@ import { initRepereBubble } from './ui/repere';
 import { initMaison } from './ui/maison';
 import { initEquipage } from './ui/equipage';
 import { initBoites } from './ui/boites';
+import { buildSpins } from './render/rouletteMath';
 import { initQuests } from './ui/quetes';
 import { CONVOY_SHEET, initProjectPanel } from './ui/projet';
 import { initStandPanel } from './ui/stand';
@@ -416,7 +417,7 @@ async function main(): Promise<void> {
   // Sur l'îlot, les commandes clients se découvrent sur la Côte.
   const customers = inTutorial ? null : initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
   const eventsBanner = initEventBanner(market.hud, () => eventBanner(world, data, Date.now()));
-  const boxScreen = data.boites === undefined ? null : initBoites(host, market.hud, () => boxView(world, data), data, (cmd) => runner.enqueue(cmd), () => world.revision);
+  const boxScreen = data.boites === undefined ? null : initBoites(host, market.hud, () => boxView(world, data), data, (cmd) => runner.enqueue(cmd), () => world.revision, Date.now, (palier, drops, done) => renderer.playRoulette(buildSpins(drops, palier, data), done));
   const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
   const discoveryCards = initDiscovery(host, world, data);
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));

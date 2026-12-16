@@ -4,7 +4,7 @@
  */
 import { BOX_CATEGORIES } from '../core/types';
 import { CREW_RARETES } from '../core/types';
-import type { BoxBalance, BoxCategory, BoxCharacterBalance, BoxFreeBalance, BoxPityBalance, BoxTierBalance, BoxTierDef } from '../core/types';
+import type { BoxRouletteBalance, BoxBalance, BoxCategory, BoxCharacterBalance, BoxFreeBalance, BoxPityBalance, BoxTierBalance, BoxTierDef } from '../core/types';
 
 interface Sink {
   add(message: string): void;
@@ -134,5 +134,29 @@ export function validateBoites(p: Sink, raw: unknown, rawBalance: unknown): { bo
     remisePctParFragment: isInt(pe.remisePctParFragment, 0, 100) ? pe.remisePctParFragment : 0,
     plafondRemisePct: isInt(pe.plafondRemisePct, 0, 95) ? pe.plafondRemisePct : 0,
   };
-  return { boites, balance: { paliers, pitie, gratuite, personnages } };
+  const ro = isRec(b.roulette) ? b.roulette : {};
+  const rr = isRec(ro.rarete) ? ro.rarete : {};
+  const isRarity = (v: unknown): v is string => typeof v === 'string' && (CREW_RARETES as readonly string[]).includes(v);
+  const okInts = isInt(ro.dureeLongueMs, 100) && isInt(ro.dureeCourteMs, 100) && isInt(ro.pauseLongueMs, 0) && isInt(ro.pauseCourteMs, 0) && isInt(ro.distanceLongue, 4) && isInt(ro.distanceCourte, 4);
+  if (!okInts) p.add(`${FB} : roulette : durées (≥ 100 ms), pauses (≥ 0) et distances (≥ 4 tuiles) : entiers attendus`);
+  if (!isInt(ro.tuilesVisibles, 3, 9) || (ro.tuilesVisibles as number) % 2 === 0) p.add(`${FB} : roulette.tuilesVisibles : entier impair de 3 à 9 attendu`);
+  else if (isInt(ro.distanceCourte, 4) && ro.distanceCourte < ro.tuilesVisibles) p.add(`${FB} : roulette.distanceCourte : au moins tuilesVisibles`);
+  if (!isInt(ro.presque, 0, 2)) p.add(`${FB} : roulette.presque : 0, 1 ou 2 attendu`);
+  if (!isRarity(ro.courteJusqua)) p.add(`${FB} : roulette.courteJusqua : rareté inconnue`);
+  const cats = ['or', 'objets', 'pieces', 'consommables', 'fragments'] as const;
+  for (const k of cats) if (!isRarity(rr[k])) p.add(`${FB} : roulette.rarete.${k} : rareté inconnue (${CREW_RARETES.join(', ')})`);
+  const num = (v: unknown, min: number, fallback: number): number => (isInt(v, min) ? v : fallback);
+  const roulette: BoxRouletteBalance = {
+    dureeLongueMs: num(ro.dureeLongueMs, 100, 1000),
+    dureeCourteMs: num(ro.dureeCourteMs, 100, 1000),
+    distanceLongue: num(ro.distanceLongue, 4, 10),
+    distanceCourte: num(ro.distanceCourte, 4, 10),
+    pauseLongueMs: num(ro.pauseLongueMs, 0, 0),
+    pauseCourteMs: num(ro.pauseCourteMs, 0, 0),
+    courteJusqua: isRarity(ro.courteJusqua) ? ro.courteJusqua : 'commun',
+    tuilesVisibles: isInt(ro.tuilesVisibles, 3, 9) ? ro.tuilesVisibles : 5,
+    presque: isInt(ro.presque, 0, 2) ? ro.presque : 0,
+    rarete: Object.fromEntries(cats.map((k) => [k, isRarity(rr[k]) ? rr[k] : 'commun'])) as BoxRouletteBalance['rarete'],
+  };
+  return { boites, balance: { paliers, pitie, gratuite, personnages, roulette } };
 }

@@ -70,11 +70,35 @@ export interface BoxCharacterBalance {
   plafondRemisePct: number;
 }
 
+/**
+ * Roulette d'ouverture (présentation) : durées, distances en tuiles, version courte
+ * pour les lots communs, presque-ratés (tuiles voisines plus rares que le lot gagné).
+ */
+export interface BoxRouletteBalance {
+  dureeLongueMs: number;
+  dureeCourteMs: number;
+  /** Tuiles parcourues avant l'arrêt. */
+  distanceLongue: number;
+  distanceCourte: number;
+  /** Temps d'éclat une fois arrêtée. */
+  pauseLongueMs: number;
+  pauseCourteMs: number;
+  /** Rareté maximale (incluse) qui a droit à la version courte. */
+  courteJusqua: string;
+  /** Tuiles visibles dans la fenêtre (impair). */
+  tuilesVisibles: number;
+  /** Tuiles voisines du lot gagné rendues plus rares : 0, 1 ou 2. */
+  presque: number;
+  /** Rareté d'un lot, par catégorie (le personnage prend celle du personnage). */
+  rarete: Record<'or' | 'objets' | 'pieces' | 'consommables' | 'fragments', string>;
+}
+
 export interface BoxBalance {
   paliers: Record<string, BoxTierBalance>;
   pitie: BoxPityBalance;
   gratuite: BoxFreeBalance;
   personnages: BoxCharacterBalance;
+  roulette: BoxRouletteBalance;
 }
 
 /** Un lot tiré (décidé par la sim avant l'animation, appliqué ensuite). */

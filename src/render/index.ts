@@ -33,6 +33,8 @@ import { createTresorsView } from './tresors';
 import { createEvenementsView } from './evenements';
 import { createMachinesView } from './machines';
 import { createMineView } from './mine';
+import { createRouletteView } from './roulette';
+import type { RouletteSpin } from './rouletteMath';
 import { createPortView } from './port';
 import { createOffshoreView } from './offshore';
 import { createSceneryView } from './scenery';
@@ -63,6 +65,8 @@ export interface RendererHandle {
   setEnergyView(mode: EnergyMode): void;
   /** Site à part (mine de gemmes, port de pêche) qui remplace l'île ; null : l'île. */
   setSiteView(site: SiteId | null): void;
+  /** Roulette d'ouverture d'une boîte (plein écran) ; renvoie la fonction « Passer ». `done` n'est appelé qu'une fois. */
+  playRoulette(spins: readonly RouletteSpin[], done: () => void): () => void;
   destroy(): void;
 }
 
@@ -125,7 +129,8 @@ export async function initRenderer(
   // Mine de gemmes : monde à part, plein écran, masqué en temps normal.
   const mine = createMineView(world, data);
   const port = createPortView(world, data);
-  app.stage.addChild(grass, worldLayer, mine.layer, port.layer);
+  const roulette = createRouletteView((emoji) => sprites.symbol(emoji));
+  app.stage.addChild(grass, worldLayer, mine.layer, port.layer, roulette.layer);
 
   let camera: Camera | null = null;
   let alpha = 0;
@@ -133,6 +138,7 @@ export async function initRenderer(
   const applyCamera = (): void => {
     mine.resize(app.screen.width, app.screen.height);
     port.resize(app.screen.width, app.screen.height);
+    roulette.resize(app.screen.width, app.screen.height);
     if (!camera) return;
     const { zoom } = camera;
     const cx = isoX(camera.x, camera.y);
@@ -182,6 +188,7 @@ export async function initRenderer(
     energy.sync();
     mine.sync(performance.now());
     port.sync(performance.now());
+    roulette.sync(performance.now());
   };
   syncView();
   app.ticker.add(syncView, undefined, UPDATE_PRIORITY.HIGH);
@@ -213,6 +220,11 @@ export async function initRenderer(
       mine.resize(app.screen.width, app.screen.height);
       port.resize(app.screen.width, app.screen.height);
     },
+    playRoulette(spins: readonly RouletteSpin[], done: () => void): () => void {
+      roulette.resize(app.screen.width, app.screen.height);
+      roulette.play(spins, done);
+      return () => roulette.skip();
+    },
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
@@ -232,6 +244,7 @@ export async function initRenderer(
       energy.destroy();
       mine.destroy();
       port.destroy();
+      roulette.destroy();
       app.destroy({ removeView: true }, { children: true });
       beltTextures.destroy();
     },

@@ -2,6 +2,11 @@
   "_lisez_moi": "Boîtes. categories = poids relatifs (taux affiché = poids / somme). personnage 0,01 % = 0,01 pour une somme de 100. or/objets/pieces/consommables/fragments = [min, max] par tirage. Pitié : au-delà de `seuil` ouvertures sans personnage, son poids monte de `hausse` par ouverture ; la `garantie`-ième en donne un.",
   "pitie": {"seuil": 40, "hausse": 0.5, "garantie": 120},
   "gratuite": {"heures": 4, "plafond": 3, "palier": "caisse-bois"},
+  "roulette": {
+    "dureeLongueMs": 4200, "dureeCourteMs": 1400, "distanceLongue": 30, "distanceCourte": 9,
+    "pauseLongueMs": 1100, "pauseCourteMs": 450, "courteJusqua": "commun", "tuilesVisibles": 5, "presque": 2,
+    "rarete": {"or": "commun", "objets": "commun", "pieces": "peu-commun", "consommables": "peu-commun", "fragments": "rare"}
+  },
   "personnages": {
     "requis": {"commun": 3, "peu-commun": 5, "rare": 8, "epique": 12, "legendaire": 20},
     "poidsRarete": {"commun": 40, "peu-commun": 28, "rare": 18, "epique": 10, "legendaire": 4},

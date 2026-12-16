@@ -103,6 +103,7 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/tresors.ts (+ tresorsData.ts) — rumeurs de l'auberge, fragments de carte, caches, indices de Corvin (data/tresors.json) ; marqueurs : src/render/tresors.ts
 - src/sim/gemmes.ts (+ gemmesData.ts) — mine de gemmes (data/gemmes.json, data/balance/gemmes.json) : gemClock, foreuses, récolte et série, mineView ; écran src/ui/mine.ts, carte src/render/mine.ts, types src/core/types/gemmes.ts ; port de pêche (`site: 'port'`, data/peche.json, data/balance/peche.json) : rendu src/render/port.ts ; modificateurs (rythmeAt, dayEvent, loadConsumable, deliverGemOrder) dans gemmes.ts, tests tests/sim/sites.test.ts
 - src/sim/equipage.ts (+ equipageData.ts) — équipage : crewBonus (seul accès des autres systèmes), crewDiscount, grantCharacter, rerollCharacter, rerollCost, crewView ; types src/core/types/equipage.ts ; écran src/ui/equipage.ts ; tests tests/sim/equipage.test.ts
+- src/sim/boites.ts (+ boitesData.ts) — boîtes : rollBox (tirage pur, pitié), openBox, boxClock (gratuites 4 h), claimFreeBox, boxView ; données data/boites.json + data/balance/boites.json ; écran src/ui/boites.ts ; roulette : src/render/roulette.ts (Pixi) + rouletteMath.ts (pur) ; tests tests/sim/boites.test.ts, tests/render/roulette.test.ts
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
 - src/save/codec.ts — encodeSave, decodeSave
