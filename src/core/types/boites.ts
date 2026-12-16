@@ -36,6 +36,8 @@ export interface BoxTierBalance {
   consommables: { quantite: [number, number] };
   /** Fragments de plan : réduction en % [min, max] sur une recherche tirée au hasard. */
   fragments: { reduction: [number, number] };
+  /** Personnage : fragments [min, max] d'un personnage tiré au hasard (pas le personnage entier). */
+  personnage: { fragments: [number, number] };
 }
 
 /** Pitié : après `seuil` ouvertures sans personnage, son poids est multiplié (en % par ouverture de plus). */
@@ -48,9 +50,31 @@ export interface BoxPityBalance {
   garantie: number;
 }
 
+/** Boîte gratuite en heure réelle : une toutes les `heures`, cumul hors ligne plafonné. */
+export interface BoxFreeBalance {
+  heures: number;
+  /** Boîtes gratuites en attente au plus ; le minuteur s'arrête quand c'est plein. */
+  plafond: number;
+  palier: string;
+}
+
+/** Personnages : fragments requis par rareté, probabilité par rareté, doublons. */
+export interface BoxCharacterBalance {
+  /** Fragments à réunir pour assembler le personnage, par rareté. */
+  requis: Record<string, number>;
+  /** Poids de tirage d'un personnage selon sa rareté. */
+  poidsRarete: Record<string, number>;
+  /** Doublon : réduction du coût de reroll (en %) par fragment en trop. */
+  remisePctParFragment: number;
+  /** Réduction maximale du coût de reroll d'un personnage (en %). */
+  plafondRemisePct: number;
+}
+
 export interface BoxBalance {
   paliers: Record<string, BoxTierBalance>;
   pitie: BoxPityBalance;
+  gratuite: BoxFreeBalance;
+  personnages: BoxCharacterBalance;
 }
 
 /** Un lot tiré (décidé par la sim avant l'animation, appliqué ensuite). */
@@ -60,12 +84,32 @@ export type BoxDrop =
   | { categorie: 'pieces'; id: string; quantite: number }
   | { categorie: 'consommables'; site: 'mine' | 'port'; id: string; quantite: number }
   | { categorie: 'fragments'; recherche: string; pct: number }
-  | { categorie: 'personnage'; id: string };
+  | { categorie: 'personnage'; id: string; fragments: number };
 
-/** État sauvegardé : générateur et pitié (ouvertures sans personnage, tous paliers confondus). */
+/** Boîte en cours d'ouverture : le butin est déjà tiré, il est donné à `fin`. */
+export interface BoxOpening {
+  palier: string;
+  /** Heure réelle (ms) de la fin de l'ouverture. */
+  fin: number;
+  drops: BoxDrop[];
+}
+
+/** État sauvegardé : générateur, pitié, inventaire et boîtes gratuites. */
 export interface BoxState {
   /** Entier 32 bits non signé. */
   rng: number;
   /** Ouvertures consécutives sans personnage. */
   pitie: number;
+  /** Boîtes possédées par palier. */
+  inventaire: Record<string, number>;
+  /** Consommables gagnés, clé « site/id » (la mine et le port les utilisent avant d'en acheter). */
+  consommables: Record<string, number>;
+  /** Fragments de personnages pas encore assemblés. */
+  fragments: Record<string, number>;
+  /** Ouverture en cours (une à la fois). */
+  ouverture?: BoxOpening;
+  /** Dernier butin donné (pour l'écran d'ouverture). */
+  dernier?: { palier: string; drops: BoxDrop[] };
+  /** Boîtes gratuites : heure de référence du minuteur et boîtes en attente. */
+  gratuit?: { depuis: number; disponibles: number };
 }

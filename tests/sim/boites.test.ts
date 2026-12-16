@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { BOX_CATEGORIES } from '../../src/core/types';
 import type { Command, GameData, GameDataFiles, WorldState } from '../../src/core/types';
+import { decodeSave, encodeSave } from '../../src/save/codec';
+import { rerollCost } from '../../src/sim/equipage';
 import { applyCommand, buildGameData, createWorld } from '../../src/sim/index';
-import { boxRates, pickBoxTier, rollBox } from '../../src/sim/boites';
+import { boxClock, boxRates, pickBoxTier, rollBox, takeBoxConsumable } from '../../src/sim/boites';
 import { realFiles } from '../fixtures/realData';
 
 const REAL: GameData = buildGameData(realFiles());
@@ -90,7 +92,7 @@ describe('boîtes — tirage', () => {
 
   it('la pitié monte à chaque ouverture sans personnage et est sauvegardée dans le monde', () => {
     const w = game();
-    w.boites = { rng: 1, pitie: 0 };
+    w.boites = { rng: 1, pitie: 0, inventaire: {}, consommables: {}, fragments: {} };
     let sans = 0;
     for (let i = 0; i < 5; i += 1) {
       const drops = rollBox(w, REAL, 'caisse-bois')!;
@@ -99,23 +101,17 @@ describe('boîtes — tirage', () => {
     expect(w.boites.pitie).toBe(sans);
   });
 
-  it('la garantie donne un personnage non possédé, puis remet la pitié à zéro', () => {
+  it('la garantie donne des fragments de personnage, puis remet la pitié à zéro', () => {
     const w = game();
-    w.boites = { rng: 7, pitie: REAL.boitesBalance!.pitie.garantie - 1 };
+    w.boites = { rng: 7, pitie: REAL.boitesBalance!.pitie.garantie - 1, inventaire: {}, consommables: {}, fragments: {} };
     const drops = rollBox(w, REAL, 'caisse-bois')!;
     const perso = drops.filter((d) => d.categorie === 'personnage');
     expect(perso.length).toBeGreaterThanOrEqual(1);
-    expect(new Set(perso.map((d) => (d as { id: string }).id)).size).toBe(perso.length);
-    expect(REAL.personnages!.some((c) => c.id === (perso[0] as { id: string }).id)).toBe(true);
+    for (const d of perso) {
+      expect(REAL.personnages!.some((c) => c.id === (d as { id: string }).id)).toBe(true);
+      expect((d as { fragments: number }).fragments).toBeGreaterThanOrEqual(REAL.boitesBalance!.paliers['caisse-bois']!.personnage.fragments[0]);
+    }
     expect(w.boites.pitie).toBe(0);
-  });
-
-  it('sans personnage restant, plus de garantie ni de taux', () => {
-    const w = game();
-    for (const c of REAL.personnages!) applyCommand(w, { type: 'grantCharacter', id: c.id }, REAL);
-    expect(boxRates(w, REAL, 'reliquaire')!.personnage).toBe(0);
-    w.boites = { rng: 3, pitie: 10_000 };
-    for (let i = 0; i < 20; i += 1) expect(rollBox(w, REAL, 'reliquaire')!.some((d) => d.categorie === 'personnage')).toBe(false);
   });
 
   it('un palier est tiré selon les poids', () => {
@@ -135,5 +131,152 @@ describe('admin — pièces rares', () => {
     for (const p of REAL.pieces!) expect(w.pieces![p.id]).toBe(50);
     const plain = createWorld(REAL, { natural: true, island: true });
     expect(run(plain, { type: 'adminAddPieces', amount: 50 }).ok).toBe(false);
+  });
+});
+
+const T0 = Date.UTC(2026, 0, 10, 12, 0);
+const H = 3_600_000;
+const run = (w: WorldState, cmd: Command): string => {
+  const r = applyCommand(w, cmd, REAL);
+  return r.ok ? 'ok' : r.reason;
+};
+
+describe('boîtes — inventaire et ouverture', () => {
+  it('grantBox : admin seulement, palier connu, quantité valide', () => {
+    const w = game();
+    expect(run(w, { type: 'grantBox', palier: 'caisse-bois', count: 3 })).toBe('ok');
+    expect(w.boites!.inventaire['caisse-bois']).toBe(3);
+    expect(run(w, { type: 'grantBox', palier: 'zzz', count: 1 })).toBe('notAvailable');
+    expect(run(w, { type: 'grantBox', palier: 'caisse-bois', count: 0 })).toBe('invalidAmount');
+    expect(run(createWorld(REAL, { natural: true, island: true }), { type: 'grantBox', palier: 'caisse-bois', count: 1 })).toBe('adminDisabled');
+  });
+
+  it('openBox : refuse sans boîte, tire le butin tout de suite, le donne à la fin du délai', () => {
+    const w = game();
+    expect(run(w, { type: 'openBox', palier: 'coffret-fer', now: T0 })).toBe('notEnoughItems');
+    run(w, { type: 'grantBox', palier: 'coffret-fer', count: 2 });
+    const gold0 = w.gold;
+    expect(run(w, { type: 'openBox', palier: 'coffret-fer', now: T0 })).toBe('ok');
+    const o = w.boites!.ouverture!;
+    expect(o.drops.length).toBeGreaterThan(0);
+    expect(o.fin).toBe(T0 + REAL.boites!.find((t) => t.id === 'coffret-fer')!.delai * 1000);
+    expect(w.boites!.inventaire['coffret-fer']).toBe(1);
+    expect(run(w, { type: 'openBox', palier: 'coffret-fer', now: T0 })).toBe('occupied');
+    expect(w.gold).toBe(gold0);
+    run(w, { type: 'boxClock', now: o.fin - 1 });
+    expect(w.boites!.ouverture).toBeDefined();
+    const drops = o.drops;
+    run(w, { type: 'boxClock', now: o.fin });
+    expect(w.boites!.ouverture).toBeUndefined();
+    expect(w.boites!.dernier).toEqual({ palier: 'coffret-fer', drops });
+    const orWon = drops.reduce((n, d) => n + (d.categorie === 'or' ? d.quantite : 0), 0);
+    expect(w.gold).toBe(gold0 + orWon);
+  });
+
+  it('applique chaque catégorie de butin', () => {
+    const w = game();
+    w.boites = { rng: 1, pitie: 0, inventaire: {}, consommables: {}, fragments: {} };
+    const research = REAL.research[0]!.id;
+    const consommable = REAL.gemmes!.balance.consommables![0]!.id;
+    w.boites.ouverture = {
+      palier: 'caisse-bois',
+      fin: T0,
+      drops: [
+        { categorie: 'objets', id: REAL.items[0]!.id, quantite: 4 },
+        { categorie: 'pieces', id: 'rivet', quantite: 2 },
+        { categorie: 'consommables', site: 'mine', id: consommable, quantite: 2 },
+        { categorie: 'fragments', recherche: research, pct: 5 },
+      ],
+    };
+    run(w, { type: 'boxClock', now: T0 });
+    expect(w.reserve![REAL.items[0]!.id]).toBe(4);
+    expect(w.pieces!['rivet']).toBe(2);
+    expect(w.fragments![research]).toBe(5);
+    expect(takeBoxConsumable(w, 'mine', consommable)).toBe(true);
+    expect(takeBoxConsumable(w, 'mine', consommable)).toBe(true);
+    expect(takeBoxConsumable(w, 'mine', consommable)).toBe(false);
+  });
+
+  it('survit à la sauvegarde', () => {
+    const w = game();
+    run(w, { type: 'grantBox', palier: 'reliquaire', count: 2 });
+    run(w, { type: 'openBox', palier: 'reliquaire', now: T0 });
+    const back = decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }))!.world;
+    expect(back.boites).toEqual(w.boites);
+  });
+});
+
+describe('boîtes — gratuites toutes les 4 h', () => {
+  const bal = () => REAL.boitesBalance!.gratuite;
+
+  it('une boîte offerte au départ, puis une par période, cumul hors ligne plafonné', () => {
+    const w = game();
+    run(w, { type: 'boxClock', now: T0 });
+    expect(w.boites!.gratuit!.disponibles).toBe(1);
+    run(w, { type: 'boxClock', now: T0 + bal().heures * H - 1 });
+    expect(w.boites!.gratuit!.disponibles).toBe(1);
+    run(w, { type: 'boxClock', now: T0 + bal().heures * H });
+    expect(w.boites!.gratuit!.disponibles).toBe(2);
+    // Une semaine hors ligne : plafond.
+    run(w, { type: 'boxClock', now: T0 + 7 * 24 * H });
+    expect(w.boites!.gratuit!.disponibles).toBe(bal().plafond);
+  });
+
+  it('le minuteur repart à la prise, pas pendant que c’est plein', () => {
+    const w = game();
+    run(w, { type: 'boxClock', now: T0 });
+    run(w, { type: 'boxClock', now: T0 + 7 * 24 * H });
+    const full = T0 + 7 * 24 * H;
+    run(w, { type: 'boxClock', now: full + 100 * H });
+    expect(w.boites!.gratuit!.disponibles).toBe(bal().plafond);
+    expect(run(w, { type: 'claimFreeBox' })).toBe('ok');
+    expect(w.boites!.inventaire[bal().palier]).toBe(bal().plafond);
+    expect(run(w, { type: 'claimFreeBox' })).toBe('empty');
+    run(w, { type: 'boxClock', now: full + 100 * H + bal().heures * H - 1 });
+    expect(w.boites!.gratuit!.disponibles).toBe(0);
+    run(w, { type: 'boxClock', now: full + 100 * H + bal().heures * H });
+    expect(w.boites!.gratuit!.disponibles).toBe(1);
+  });
+
+  it('une horloge qui recule ne donne rien', () => {
+    const w = game();
+    run(w, { type: 'boxClock', now: T0 });
+    run(w, { type: 'boxClock', now: T0 - 100 * H });
+    expect(w.boites!.gratuit!.disponibles).toBe(1);
+  });
+});
+
+describe('boîtes — fragments de personnage', () => {
+  const frag = (w: WorldState, id: string, n: number): void => {
+    w.boites = w.boites ?? { rng: 1, pitie: 0, inventaire: {}, consommables: {}, fragments: {} };
+    w.boites.ouverture = { palier: 'caisse-bois', fin: T0, drops: [{ categorie: 'personnage', id, fragments: n }] };
+    run(w, { type: 'boxClock', now: T0 });
+  };
+  const perso = () => REAL.personnages!.find((c) => c.rarete === 'rare')!;
+
+  it('les fragments s’accumulent, puis assemblent le personnage via grantCharacter', () => {
+    const w = game();
+    const need = REAL.boitesBalance!.personnages.requis['rare']!;
+    frag(w, perso().id, need - 1);
+    expect(w.boites!.fragments[perso().id]).toBe(need - 1);
+    expect(w.crew?.possedes[perso().id]).toBeUndefined();
+    frag(w, perso().id, 1);
+    expect(w.crew!.possedes[perso().id]).toBeDefined();
+    expect(w.boites!.fragments[perso().id]).toBeUndefined();
+    expect(w.crew!.possedes[perso().id]!.remise ?? 0).toBe(0);
+  });
+
+  it('le surplus et les doublons réduisent le coût de reroll, jusqu’au plafond', () => {
+    const w = game();
+    const bal = REAL.boitesBalance!.personnages;
+    const need = bal.requis['rare']!;
+    frag(w, perso().id, need + 3);
+    const m = w.crew!.possedes[perso().id]!;
+    expect(m.remise).toBe(3 * bal.remisePctParFragment);
+    const full = rerollCost(REAL, perso(), { ...m, remise: 0 }, false);
+    frag(w, perso().id, 1000);
+    expect(m.remise).toBe(bal.plafondRemisePct);
+    const cheap = rerollCost(REAL, perso(), m, false);
+    expect(cheap.poissons).toBeLessThan(full.poissons);
   });
 });

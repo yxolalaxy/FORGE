@@ -34,6 +34,7 @@ import type {
 import { discoverItem, quotePrice, sellItem, earn } from './market';
 import { rngAdvance, rngValue } from './rng';
 import { crewBonus, crewDiscount, withBonus } from './equipage';
+import { takeBoxConsumable } from './boites';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -444,8 +445,11 @@ export function loadConsumable(world: WorldState, data: Readonly<GameData>, slot
   const c = o.def.balance.consommables?.find((x) => x.id === id);
   if (c === undefined) return 'invalidAmount';
   if (d.consommable !== undefined) return 'occupied';
-  if (world.gold < c.prix) return 'notEnoughGold';
-  world.gold -= c.prix;
+  // Un consommable gagné dans une boîte passe avant celui qu'on paierait.
+  if (!takeBoxConsumable(world, site, id)) {
+    if (world.gold < c.prix) return 'notEnoughGold';
+    world.gold -= c.prix;
+  }
   d.consommable = id;
   world.revision += 1;
   return null;

@@ -31,6 +31,7 @@ import { applyReveals, clearParcel, isBridge, clearWholeIsland, exploreAllIslets
 import { convoyClock, fillConvoy } from './convoys';
 import { buyOffer, merchantClock, nextPassage, sellDuplicate } from './merchant';
 import { equipCharacter, grantCharacter, rerollCharacter, unequipCharacter } from './equipage';
+import { boxClock, claimFreeBox, grantBox, openBox } from './boites';
 import { adminGems, buyDrill, deliverGemOrder, gemClock, harvestGems, loadConsumable, sellGems, upgradeDrill } from './gemmes';
 import { ackPrologue } from './steps';
 import { ackDialogue, talkAt } from './quests';
@@ -698,6 +699,15 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       world.revision += 1;
       return OK;
     }
+    case 'grantBox':
+      return result(grantBox(world, data, cmd.palier, cmd.count));
+    case 'openBox':
+      return result(openBox(world, data, cmd.palier, cmd.now));
+    case 'boxClock':
+      boxClock(world, data, cmd.now);
+      return OK;
+    case 'claimFreeBox':
+      return result(claimFreeBox(world, data));
     case 'adminCompleteProjects': {
       if (world.admin === undefined) return reject('adminDisabled');
       if (!completeAllProjects(world, data)) return reject('empty');

@@ -414,6 +414,35 @@ export interface AdminAddPiecesCommand {
   amount: number;
 }
 
+/** Admin : donne `count` boîtes du palier. Refus : 'adminDisabled', 'notAvailable', 'invalidAmount'. */
+export interface GrantBoxCommand {
+  type: 'grantBox';
+  palier: string;
+  count: number;
+}
+
+/**
+ * Ouvre une boîte de l'inventaire : le butin est tiré tout de suite, donné à la fin
+ * du délai du palier (heure réelle). Refus : 'notAvailable', 'occupied' (une ouverture
+ * est en cours), 'notEnoughItems' (aucune boîte).
+ */
+export interface OpenBoxCommand {
+  type: 'openBox';
+  palier: string;
+  now: number;
+}
+
+/** Horloge des boîtes : termine l'ouverture échue, cumule les boîtes gratuites (hors ligne compris). */
+export interface BoxClockCommand {
+  type: 'boxClock';
+  now: number;
+}
+
+/** Prend les boîtes gratuites en attente. Refus : 'notAvailable', 'empty'. */
+export interface ClaimFreeBoxCommand {
+  type: 'claimFreeBox';
+}
+
 /** Admin : termine tous les projets. Refus : 'adminDisabled', 'empty'. */
 export interface AdminCompleteProjectsCommand {
   type: 'adminCompleteProjects';
@@ -630,6 +659,10 @@ export type Command =
   | DeliverProjectCommand
   | AdminAddFindsCommand
   | AdminAddPiecesCommand
+  | GrantBoxCommand
+  | OpenBoxCommand
+  | BoxClockCommand
+  | ClaimFreeBoxCommand
   | AdminCompleteProjectsCommand
   | AdminUnlockAllCommand
   | ConvoyClockCommand

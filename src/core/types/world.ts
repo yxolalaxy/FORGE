@@ -348,7 +348,7 @@ export interface WorldState {
   peche?: GemState;
   /** Équipage : personnages possédés et équipés. Absent : aucun (anciennes sauvegardes). */
   crew?: CrewState;
-  /** Boîtes : générateur et pitié. Absent avant la première ouverture. */
+  /** Boîtes : inventaire, générateur, pitié, boîtes gratuites. Absent avant la première utilisation. */
   boites?: BoxState;
 }
 

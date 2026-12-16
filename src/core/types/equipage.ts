@@ -109,6 +109,8 @@ export interface CrewMember {
   bonus: CrewBonusRoll[];
   /** Rerolls déjà faits (le coût monte avec). */
   rerolls: number;
+  /** Réduction (%) du coût de reroll gagnée avec les doublons de fragments. Absent : 0. */
+  remise?: number;
 }
 
 export interface CrewState {

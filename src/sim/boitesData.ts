@@ -3,7 +3,8 @@
  * (poids, quantités, pitié). N'importe que `../core/types`.
  */
 import { BOX_CATEGORIES } from '../core/types';
-import type { BoxBalance, BoxCategory, BoxPityBalance, BoxTierBalance, BoxTierDef } from '../core/types';
+import { CREW_RARETES } from '../core/types';
+import type { BoxBalance, BoxCategory, BoxCharacterBalance, BoxFreeBalance, BoxPityBalance, BoxTierBalance, BoxTierDef } from '../core/types';
 
 interface Sink {
   add(message: string): void;
@@ -88,6 +89,7 @@ function validateTierBalance(p: Sink, raw: unknown, id: string): BoxTierBalance 
     pieces: { quantite: range(p, pieces.quantite, `${where}.pieces.quantite`) },
     consommables: { quantite: range(p, consommables.quantite, `${where}.consommables.quantite`) },
     fragments: { reduction },
+    personnage: { fragments: range(p, isRec(r.personnage) ? r.personnage.fragments : undefined, `${where}.personnage.fragments`) },
   };
 }
 
@@ -109,5 +111,28 @@ export function validateBoites(p: Sink, raw: unknown, rawBalance: unknown): { bo
     hausse: isNum(pi.hausse, 0) ? pi.hausse : 0,
     garantie: isInt(pi.garantie, 1) ? pi.garantie : 1,
   };
-  return { boites, balance: { paliers, pitie } };
+  const g = isRec(b.gratuite) ? b.gratuite : {};
+  if (!isNum(g.heures, 0.01) || !isInt(g.plafond, 1) || !isStr(g.palier)) p.add(`${FB} : gratuite : heures (> 0), plafond (entier ≥ 1) et palier attendus`);
+  else if (!boites.some((t) => t.id === g.palier)) p.add(`${FB} : gratuite.palier : palier inconnu « ${g.palier} »`);
+  const gratuite: BoxFreeBalance = { heures: isNum(g.heures, 0.01) ? g.heures : 4, plafond: isInt(g.plafond, 1) ? g.plafond : 1, palier: isStr(g.palier) ? g.palier : '' };
+  const pe = isRec(b.personnages) ? b.personnages : {};
+  const requisRaw = isRec(pe.requis) ? pe.requis : {};
+  const poidsRaw = isRec(pe.poidsRarete) ? pe.poidsRarete : {};
+  const requis: Record<string, number> = {};
+  const poidsRarete: Record<string, number> = {};
+  for (const k of CREW_RARETES) {
+    if (!isInt(requisRaw[k], 1)) p.add(`${FB} : personnages.requis.${k} : entier ≥ 1 attendu`);
+    if (!isNum(poidsRaw[k], 0)) p.add(`${FB} : personnages.poidsRarete.${k} : nombre ≥ 0 attendu`);
+    requis[k] = isInt(requisRaw[k], 1) ? requisRaw[k] : 1;
+    poidsRarete[k] = isNum(poidsRaw[k], 0) ? poidsRaw[k] : 0;
+  }
+  if (!CREW_RARETES.some((k) => (poidsRarete[k] ?? 0) > 0)) p.add(`${FB} : personnages.poidsRarete : au moins un poids > 0 attendu`);
+  if (!isInt(pe.remisePctParFragment, 0, 100) || !isInt(pe.plafondRemisePct, 0, 95)) p.add(`${FB} : personnages : remisePctParFragment (0–100) et plafondRemisePct (0–95) attendus`);
+  const personnages: BoxCharacterBalance = {
+    requis,
+    poidsRarete,
+    remisePctParFragment: isInt(pe.remisePctParFragment, 0, 100) ? pe.remisePctParFragment : 0,
+    plafondRemisePct: isInt(pe.plafondRemisePct, 0, 95) ? pe.plafondRemisePct : 0,
+  };
+  return { boites, balance: { paliers, pitie, gratuite, personnages } };
 }

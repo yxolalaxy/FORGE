@@ -138,7 +138,8 @@ export function unequipCharacter(world: WorldState, data: Readonly<GameData>, sl
 export function rerollCost(data: Readonly<GameData>, def: Readonly<CharacterDef>, member: Readonly<CrewMember>, locked: boolean): CrewRerollCost {
   const bal = data.equipage!.reroll;
   const base = bal.cout[def.rarete];
-  const scale = (n: number): number => Math.ceil((n * (100 + bal.haussePctParReroll * member.rerolls) * (100 + (locked ? bal.verrouPct : 0))) / 10_000);
+  const remise = 100 - (member.remise ?? 0);
+  const scale = (n: number): number => Math.ceil((n * (100 + bal.haussePctParReroll * member.rerolls) * (100 + (locked ? bal.verrouPct : 0)) * remise) / 1_000_000);
   const pieces: Record<string, number> = {};
   for (const [p, n] of Object.entries(base.pieces)) if (n > 0) pieces[p] = scale(n);
   return { pieces, poissons: scale(base.poissons), gemmes: scale(base.gemmes) };

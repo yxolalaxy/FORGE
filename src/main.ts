@@ -580,6 +580,7 @@ async function main(): Promise<void> {
   const tickConvoy = (): void => {
     if (hasFunction(world, data, 'convois')) runner.enqueue({ type: 'convoyClock', now: Date.now() });
     runner.enqueue({ type: 'eventClock', now: Date.now() });
+    runner.enqueue({ type: 'boxClock', now: Date.now() });
     if (world.reperes?.['camp-nomade']) runner.enqueue({ type: 'merchantClock', now: Date.now() });
     if (mineOpen(world, data)) runner.enqueue({ type: 'gemClock', now: Date.now(), fuseau });
     if (mineOpen(world, data, 'port')) runner.enqueue({ type: 'gemClock', now: Date.now(), fuseau, site: 'port' });

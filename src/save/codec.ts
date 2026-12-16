@@ -51,9 +51,10 @@ const isGems = (g: unknown): boolean =>
 const isCrew = (c: unknown): boolean =>
   isObj(c) &&
   isObj(c.possedes) &&
-  Object.values(c.possedes).every((m) => isObj(m) && isInt(m.rerolls) && isArrayOf(m.bonus, (b) => isObj(b) && isStr(b.type) && isInt(b.valeur))) &&
+  Object.values(c.possedes).every((m) => isObj(m) && isInt(m.rerolls) && (m.remise === undefined || isInt(m.remise)) && isArrayOf(m.bonus, (b) => isObj(b) && isStr(b.type) && isInt(b.valeur))) &&
   isArrayOf(c.equipes, (e) => e === null || isStr(e)) &&
   isInt(c.rng, 0, 0xffffffff);
+const isCounts = (v: unknown): boolean => isObj(v) && Object.values(v).every((n) => isInt(n));
 const isStacks = (v: unknown): boolean => isArrayOf(v, (s) => isObj(s) && isStr(s.item) && isInt(s.count, 1));
 
 function isMachines(v: unknown, tiles: Record<number, number>, width: number, height: number, nextId: number): boolean {
@@ -266,7 +267,7 @@ function isWorld(w: unknown): w is WorldState {
   if (w.peche !== undefined && !isGems(w.peche)) delete w.peche;
   // Équipage illisible : il repart de zéro sans perdre la partie.
   if (w.crew !== undefined && !isCrew(w.crew)) delete w.crew;
-  if (w.boites !== undefined && !(isObj(w.boites) && isInt(w.boites.rng, 0, 0xffffffff) && isInt(w.boites.pitie, 0))) delete w.boites;
+  if (w.boites !== undefined && !(isObj(w.boites) && isInt(w.boites.rng, 0, 0xffffffff) && isInt(w.boites.pitie, 0) && isCounts(w.boites.inventaire) && isCounts(w.boites.consommables) && isCounts(w.boites.fragments) && (w.boites.ouverture === undefined || (isObj(w.boites.ouverture) && isStr(w.boites.ouverture.palier) && isInt(w.boites.ouverture.fin, 0) && Array.isArray(w.boites.ouverture.drops))) && (w.boites.gratuit === undefined || (isObj(w.boites.gratuit) && isInt(w.boites.gratuit.depuis, 0) && isInt(w.boites.gratuit.disponibles, 0))))) delete w.boites;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;
@@ -277,7 +278,6 @@ function isWorld(w: unknown): w is WorldState {
   if (w.admin !== undefined && !(isObj(w.admin) && typeof w.admin.unlimitedPower === 'boolean')) return false;
   if (w.island !== undefined && !isIsland(w.island, width, height)) return false;
   // Simple compteur d'affichage : illisible, il repart de zéro sans perdre la partie.
-  const isCounts = (v: unknown): boolean => isObj(v) && Object.values(v).every((n) => isInt(n));
   if (w.stats !== undefined && !(isObj(w.stats) && isCounts(w.stats.made) && isCounts(w.stats.used))) delete w.stats;
   withDefaults(w);
   // Splitters d'avant la 3e sortie : leurs segments sont recalculés (objets gardés).
