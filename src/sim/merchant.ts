@@ -7,6 +7,7 @@
  */
 import { capacityOf, exposedCount, reachedEra } from '../core/types';
 import type { CommandRejectReason, GameData, MerchantOffer, WorldState } from '../core/types';
+import { awardBox } from './boites';
 import { addToStacks } from './crafters';
 import { isMachineLocked } from './research';
 import { createRng, rngInt } from './rng';
@@ -39,6 +40,8 @@ function eligible(world: Readonly<WorldState>, data: Readonly<GameData>, offer: 
       return rareFinds(world, data).length > 0;
     case 'indice':
       return hintable(world, data).length > 0;
+    case 'boite':
+      return true;
   }
 }
 
@@ -129,9 +132,12 @@ export function buyOffer(world: WorldState, data: Readonly<GameData>, id: string
     case 'trouvaille': {
       const list = rareFinds(world, data);
       const rng = createRng((world.seed ^ SALT ^ state.passage) >>> 0);
-      grantTrouvaille(world, list[rngInt(rng, list.length)]!.id, -1);
+      grantTrouvaille(world, list[rngInt(rng, list.length)]!.id, -1, data);
       break;
     }
+    case 'boite':
+      if (!awardBox(world, data, offer.palier)) return 'notAvailable';
+      break;
     case 'indice':
       if (!giveHint(world, data, createRng((world.seed ^ SALT ^ Math.imul(state.passage + 7, 0x9e3779b1)) >>> 0)())) return 'empty';
       break;

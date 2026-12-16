@@ -109,6 +109,7 @@ import { initRepereBubble } from './ui/repere';
 import { initMaison } from './ui/maison';
 import { initEquipage } from './ui/equipage';
 import { initBoites } from './ui/boites';
+import { initBoxPopups } from './ui/boxPopups';
 import { buildSpins } from './render/rouletteMath';
 import { initQuests } from './ui/quetes';
 import { CONVOY_SHEET, initProjectPanel } from './ui/projet';
@@ -418,6 +419,7 @@ async function main(): Promise<void> {
   const customers = inTutorial ? null : initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
   const eventsBanner = initEventBanner(market.hud, () => eventBanner(world, data, Date.now()));
   const boxScreen = data.boites === undefined ? null : initBoites(host, market.hud, () => boxView(world, data), data, (cmd) => runner.enqueue(cmd), () => world.revision, Date.now, (palier, drops, done) => renderer.playRoulette(buildSpins(drops, palier, data), done));
+  const boxPopups = boxScreen === null ? null : initBoxPopups(host, () => boxView(world, data), () => boxScreen.open());
   const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
   const discoveryCards = initDiscovery(host, world, data);
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
@@ -623,6 +625,7 @@ async function main(): Promise<void> {
     portScreen?.update();
     crewScreen.update();
     boxScreen?.update();
+    boxPopups?.update(paused() || (boxScreen?.isOpen() ?? false));
     flow.update();
     customers?.update();
     tutorial?.update();

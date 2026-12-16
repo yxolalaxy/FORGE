@@ -307,9 +307,9 @@ function hasGuaranteedFind(world: Readonly<WorldState>, data: Readonly<GameData>
 
 /** Fouille d'une ruine ou d'une épave : un objet (ou rien) et la page suivante du journal. */
 function grantSearch(world: WorldState, data: Readonly<GameData>, source: 'ruine' | 'epave', parcelle: number, object: string | null): void {
-  if (object !== null) grantTrouvaille(world, object, parcelle);
+  if (object !== null) grantTrouvaille(world, object, parcelle, data);
   const page = nextPage(world, data, source, islandLayout(data)!.parcels[parcelle]!.ere);
-  if (page !== null) grantTrouvaille(world, page, parcelle);
+  if (page !== null) grantTrouvaille(world, page, parcelle, data);
 }
 
 /** Démonte l'épave (mutation, tout ou rien) et donne son butin ; raison du refus, ou null. */
@@ -733,7 +733,7 @@ export function removeObstacle(world: WorldState, data: Readonly<GameData>, x: n
     const rng = createRng((world.seed ^ FIND_SALT ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0);
     if (rng() / 0x100000000 < bal.tauxObstacle * (parcel.multTrouvailles ?? 1)) {
       const id = drawTrouvaille(world, data, 'obstacle', rng(), era ?? null, null, parcel.region ?? null);
-      if (id !== null) grantTrouvaille(world, id, parcelOfCell(world, data, x, y));
+      if (id !== null) grantTrouvaille(world, id, parcelOfCell(world, data, x, y), data);
     }
   }
   return null;
@@ -786,7 +786,7 @@ function exploreIslet(world: WorldState, data: Readonly<GameData>, index: number
   if (!free && !world.research.done.includes(d.recherche)) return 'locked';
   const inventory = (world.pieces ??= {});
   for (const [id, n] of Object.entries(d.pieces)) inventory[id] = (inventory[id] ?? 0) + n;
-  grantTrouvaille(world, d.trouvaille, index);
+  grantTrouvaille(world, d.trouvaille, index, data);
   world.island!.parcels[index] = 'defrichee';
   return null;
 }
@@ -798,7 +798,7 @@ function grantCave(world: WorldState, data: Readonly<GameData>, parcel: Readonly
   for (let k = 0; k < count; k += 1) {
     const region = parcel.region ?? null;
     const id = drawTrouvaille(world, data, 'ruine', rng(), parcel.ere, null, region) ?? drawTrouvaille(world, data, 'obstacle', rng(), parcel.ere, null, region);
-    if (id !== null) grantTrouvaille(world, id, index);
+    if (id !== null) grantTrouvaille(world, id, index, data);
   }
 }
 

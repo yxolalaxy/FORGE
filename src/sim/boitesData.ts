@@ -4,7 +4,7 @@
  */
 import { BOX_CATEGORIES } from '../core/types';
 import { CREW_RARETES } from '../core/types';
-import type { BoxRouletteBalance, BoxBalance, BoxCategory, BoxCharacterBalance, BoxFreeBalance, BoxPityBalance, BoxTierBalance, BoxTierDef } from '../core/types';
+import type { BoxSourcesBalance, BoxRouletteBalance, BoxBalance, BoxCategory, BoxCharacterBalance, BoxFreeBalance, BoxPityBalance, BoxTierBalance, BoxTierDef } from '../core/types';
 
 interface Sink {
   add(message: string): void;
@@ -93,6 +93,41 @@ function validateTierBalance(p: Sink, raw: unknown, id: string): BoxTierBalance 
   };
 }
 
+function validateSources(p: Sink, raw: unknown, tiers: readonly BoxTierDef[]): BoxSourcesBalance | undefined {
+  if (raw === undefined) return undefined;
+  const where = `${FB} : sources`;
+  if (!isRec(raw)) {
+    p.add(`${where} : objet attendu`);
+    return undefined;
+  }
+  const tier = (v: unknown, at: string): string => {
+    if (isStr(v) && tiers.some((t) => t.id === v)) return v;
+    p.add(`${where}.${at} : palier inconnu`);
+    return '';
+  };
+  const out: BoxSourcesBalance = {};
+  if (raw.commandes !== undefined) {
+    const c = isRec(raw.commandes) ? raw.commandes : {};
+    if (!isInt(c.tous, 1)) p.add(`${where}.commandes.tous : entier ≥ 1 attendu`);
+    const serie: Record<string, string> = {};
+    const sr = isRec(c.serie) ? c.serie : {};
+    for (const [k, v] of Object.entries(sr)) {
+      if (!/^[1-9][0-9]*$/.test(k)) p.add(`${where}.commandes.serie.${k} : série (entier ≥ 1) attendue`);
+      serie[k] = tier(v, `commandes.serie.${k}`);
+    }
+    out.commandes = { tous: isInt(c.tous, 1) ? c.tous : 1, palier: tier(c.palier, 'commandes.palier'), serie };
+  }
+  if (raw.convois !== undefined) out.convois = { final: tier(isRec(raw.convois) ? raw.convois.final : undefined, 'convois.final') };
+  if (raw.trouvailles !== undefined) {
+    const t = isRec(raw.trouvailles) ? raw.trouvailles : {};
+    const m: BoxSourcesBalance['trouvailles'] = {};
+    for (const k of ['commun', 'rare', 'legendaire'] as const) if (t[k] !== undefined) m[k] = tier(t[k], `trouvailles.${k}`);
+    for (const k of Object.keys(t)) if (!['commun', 'rare', 'legendaire'].includes(k)) p.add(`${where}.trouvailles.${k} : rareté inconnue`);
+    out.trouvailles = m;
+  }
+  return out;
+}
+
 /** undefined si les deux fichiers manquent ; tous deux sont requis sinon. */
 export function validateBoites(p: Sink, raw: unknown, rawBalance: unknown): { boites: BoxTierDef[]; balance: BoxBalance } | undefined {
   if (raw === undefined && rawBalance === undefined) return undefined;
@@ -158,5 +193,6 @@ export function validateBoites(p: Sink, raw: unknown, rawBalance: unknown): { bo
     presque: isInt(ro.presque, 0, 2) ? ro.presque : 0,
     rarete: Object.fromEntries(cats.map((k) => [k, isRarity(rr[k]) ? rr[k] : 'commun'])) as BoxRouletteBalance['rarete'],
   };
-  return { boites, balance: { paliers, pitie, gratuite, personnages, roulette } };
+  const sources = validateSources(p, b.sources, boites);
+  return { boites, balance: { paliers, pitie, gratuite, personnages, roulette, ...(sources && { sources }) } };
 }

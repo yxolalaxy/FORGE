@@ -18,6 +18,8 @@ export function offerLabel(data: Readonly<GameData>, o: MerchantOffer): string {
       return `📦 ${o.qte} ${data.items.find((i) => i.id === o.objet)?.name ?? o.objet} (dans tes entrepôts)`;
     case 'trouvaille':
       return '✨ Une trouvaille rare';
+    case 'boite':
+      return `${data.boites?.find((b) => b.id === o.palier)?.icone ?? '📦'} ${data.boites?.find((b) => b.id === o.palier)?.nom ?? o.palier}`;
     case 'indice':
       return '🗺️ Un indice : où dort un fragment de carte';
   }

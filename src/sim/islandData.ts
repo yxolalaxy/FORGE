@@ -436,6 +436,7 @@ export function validateMerchant(p: Sink, raw: unknown, refs: IslandRefs, pieces
       return { ...base, type: 'ressource', objet: text(o.objet), qte: int(o.qte) };
     }
     if (o.type === 'indice') return { ...base, type: 'indice' };
+    if (o.type === 'boite') return { ...base, type: 'boite', palier: text(o.palier) };
     if (o.type !== 'trouvaille') p.add(`${where} : type inconnu`);
     return { ...base, type: 'trouvaille' };
   });

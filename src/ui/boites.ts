@@ -12,6 +12,7 @@ import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 export interface BoitesHandle {
   open(): void;
   close(): void;
+  isOpen(): boolean;
   /** À chaque image : rafraîchit le bouton et l'écran ouvert. */
   update(): void;
   destroy(): void;
@@ -315,6 +316,7 @@ export function initBoites(
       refresh();
     },
     close,
+    isOpen: () => visible,
     update: () => {
       const v = view();
       const n = v.paliers.reduce((s, p) => s + p.possedees, 0) + v.gratuit.disponibles;

@@ -1,5 +1,10 @@
 {
-  "_lisez_moi": "Boîtes. categories = poids relatifs (taux affiché = poids / somme). personnage 0,01 % = 0,01 pour une somme de 100. or/objets/pieces/consommables/fragments = [min, max] par tirage. Pitié : au-delà de `seuil` ouvertures sans personnage, son poids monte de `hausse` par ouverture ; la `garantie`-ième en donne un.",
+  "_lisez_moi": "Boîtes. sources = ce qui donne des boîtes (commandes : tous les N, bonus de série ; convois ; trouvailles par rareté ; marchand : offres « boite » dans data/marchand.json). categories = poids relatifs (taux affiché = poids / somme). personnage 0,01 % = 0,01 pour une somme de 100. or/objets/pieces/consommables/fragments = [min, max] par tirage. Pitié : au-delà de `seuil` ouvertures sans personnage, son poids monte de `hausse` par ouverture ; la `garantie`-ième en donne un.",
+  "sources": {
+    "commandes": {"tous": 3, "palier": "caisse-bois", "serie": {"3": "coffret-fer", "5": "malle-argent"}},
+    "convois": {"final": "coffret-fer"},
+    "trouvailles": {"commun": "caisse-bois", "rare": "coffret-fer", "legendaire": "malle-argent"}
+  },
   "pitie": {"seuil": 40, "hausse": 0.5, "garantie": 120},
   "gratuite": {"heures": 4, "plafond": 3, "palier": "caisse-bois"},
   "roulette": {

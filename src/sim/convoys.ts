@@ -7,6 +7,7 @@
  */
 import { hasFunction, reachedEra, storedCount } from '../core/types';
 import type { CommandRejectReason, ConvoyDef, GameData, ProjectDef, WorldState } from '../core/types';
+import { awardBox } from './boites';
 import { takeStored } from './island';
 
 /** Recherche qui fait venir les convois. */
@@ -65,6 +66,7 @@ export function fillConvoy(world: WorldState, data: Readonly<GameData>, now: num
   if (filled === 0) return 'notEnoughItems';
   if (state.remplies.length === def.caisses.length) {
     reward(world, def.recompenseFinale);
+    awardBox(world, data, data.boitesBalance?.sources?.convois?.final);
     state.retour = now + def.delaiMinutes * MINUTE_MS;
   }
   return null;

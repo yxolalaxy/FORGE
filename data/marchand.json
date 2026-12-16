@@ -17,6 +17,7 @@
     {"id": "lot-fonte", "type": "ressource", "objet": "fonte", "qte": 8, "prix": 400},
     {"id": "lot-engrenage", "type": "ressource", "objet": "engrenage", "qte": 5, "prix": 600},
     {"id": "trouvaille-rare", "type": "trouvaille", "prix": 700},
+    {"id": "boite-coffret", "type": "boite", "palier": "coffret-fer", "prix": 900},
     {"id": "indice-fragment", "type": "indice", "prix": 450}
   ]
 }

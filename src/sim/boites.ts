@@ -176,6 +176,14 @@ function addBoxes(world: WorldState, palier: string, n: number): void {
   inv[palier] = (inv[palier] ?? 0) + n;
 }
 
+/** Source de jeu : donne une boîte du palier (faux si le palier est inconnu). */
+export function awardBox(world: WorldState, data: Readonly<GameData>, palier: string | undefined, count = 1): boolean {
+  if (palier === undefined || palier === '' || boxTier(data, palier) === undefined) return false;
+  addBoxes(world, palier, count);
+  world.revision += 1;
+  return true;
+}
+
 /** Admin : donne des boîtes. */
 export function grantBox(world: WorldState, data: Readonly<GameData>, palier: string, count: number): CommandRejectReason | null {
   if (world.admin === undefined) return 'adminDisabled';

@@ -155,7 +155,7 @@ export function collectEvent(world: WorldState, data: Readonly<GameData>, x: num
   const p = layout && world.island ? parcelIndexAt(layout, world.island, x, y) : -1;
   if (loot.trouvaille) {
     const id = drawTrouvaille(world, data, 'epave', rngFor(world, def.region, actif.k, 3)(), null, null, def.region);
-    if (id !== null) grantTrouvaille(world, id, p);
+    if (id !== null) grantTrouvaille(world, id, p, data);
   }
   if (rngInt(rngFor(world, def.region, actif.k, 4), 100) < loot.fragmentPct) findFragment(world, data, def.region, `epave:evt${actif.k}`);
   actif.prise = 1;

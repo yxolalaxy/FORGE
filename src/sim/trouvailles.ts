@@ -1,6 +1,7 @@
 /** Trouvailles de collection : tirage et inventaire (déterministes). */
 import { distinctTrouvailles, exposedCount, TICKS_PER_MINUTE } from '../core/types';
 import type { CommandRejectReason, EraId, GameData, ItemId, TrouvailleDef, WorldState } from '../core/types';
+import { awardBox } from './boites';
 import { rngAdvance, rngValue } from './rng';
 
 /** Sépare la suite des trouvailles de celles du terrain, du marché et des pièces. */
@@ -12,11 +13,14 @@ function owns(world: Readonly<WorldState>, id: string): boolean {
   return (world.trouvailles?.[id] ?? 0) > 0;
 }
 
-/** Ajoute une trouvaille (mutation) et note où et quand ; sans effet si elle est déjà là. */
-export function grantTrouvaille(world: WorldState, id: string, parcelle: number): void {
+/** Ajoute une trouvaille (mutation) et note où et quand ; sans effet si elle est déjà là. `data` : donne la boîte de la rareté. */
+export function grantTrouvaille(world: WorldState, id: string, parcelle: number, data?: Readonly<GameData>): void {
   if (owns(world, id)) return;
   (world.trouvailles ??= {})[id] = 1;
   (world.decouvertes ??= {})[id] = { parcelle, date: world.tick };
+  // Première obtention : une boîte selon la rareté (les pages du journal n'en donnent pas).
+  const def = data?.trouvailles?.find((t) => t.id === id);
+  if (data !== undefined && def?.type === 'objet') awardBox(world, data, data.boitesBalance?.sources?.trouvailles?.[def.rarete]);
 }
 
 /** Objets de la source pas encore trouvés ; `upTo` : écarte les ères plus avancées. */
@@ -89,7 +93,7 @@ export function rollExtractorTrouvaille(world: WorldState, data: Readonly<GameDa
   world.trouvailleRng = state;
   if (rngValue(state) / SCALE >= bal.tauxExtracteur * mult) return;
   const id = drawTrouvaille(world, data, `extracteur:${item}`, rngValue(rngAdvance(state)));
-  if (id !== null) grantTrouvaille(world, id, parcelle);
+  if (id !== null) grantTrouvaille(world, id, parcelle, data);
 }
 
 /** Un tick de visiteurs : l'or s'accumule à la maison jusqu'au plafond. */
@@ -143,7 +147,7 @@ export function canExpose(world: Readonly<WorldState>, data: Readonly<GameData>,
 export function addAllFinds(world: WorldState, data: Readonly<GameData>): void {
   for (const t of data.trouvailles ?? []) {
     if (t.type !== 'objet') continue;
-    if (!owns(world, t.id)) grantTrouvaille(world, t.id, -1);
+    if (!owns(world, t.id)) grantTrouvaille(world, t.id, -1, data);
     else world.trouvailles![t.id]! += 1;
   }
 }

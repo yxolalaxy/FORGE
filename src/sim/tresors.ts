@@ -185,7 +185,7 @@ export function openCache(world: WorldState, data: Readonly<GameData>, x: number
   if (def.cache.trouvaille) {
     const roll = createRng((world.seed ^ SALT ^ (y * world.grid.width + x)) >>> 0)();
     const id = drawTrouvaille(world, data, 'epave', roll, null, null, region);
-    if (id !== null) grantTrouvaille(world, id, p);
+    if (id !== null) grantTrouvaille(world, id, p, data);
   }
   state(world).caches[region]!.prise = 1;
   return null;

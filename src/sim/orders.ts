@@ -7,6 +7,7 @@
  */
 import { TICK_RATE } from '../core/types';
 import type { CommandRejectReason, CustomerOrder, GameData, ItemId, OrderState, WorldState } from '../core/types';
+import { awardBox } from './boites';
 import { earn } from './market';
 import { tierFor } from './progress';
 import { rngAdvance, rngValue } from './rng';
@@ -59,10 +60,15 @@ function createOrderState(world: Readonly<WorldState>, firstDelayTicks: number):
 }
 
 /** Paie la prime, allonge la série et programme les offres suivantes. */
-function pay(world: WorldState, orders: OrderState, order: Readonly<CustomerOrder>, cooldownS: number): void {
+function pay(world: WorldState, data: Readonly<GameData>, orders: OrderState, order: Readonly<CustomerOrder>, cooldownS: number): void {
   earn(world, order.reward);
   orders.completed += 1;
   orders.streak += 1;
+  const src = data.boitesBalance?.sources?.commandes;
+  if (src !== undefined) {
+    if (orders.completed % src.tous === 0) awardBox(world, data, src.palier);
+    awardBox(world, data, src.serie[String(orders.streak)]);
+  }
   orders.nextTick = world.tick + cooldownS * TICK_RATE;
 }
 
@@ -94,7 +100,7 @@ export function deliverToOrder(world: WorldState, data: Readonly<GameData>, item
   if (!orders || !active || !bal || active.item !== item) return;
   active.delivered += 1;
   if (active.delivered < active.count) return;
-  pay(world, orders, active, bal.cooldownS);
+  pay(world, data, orders, active, bal.cooldownS);
   orders.active = null;
 }
 
@@ -140,7 +146,7 @@ export function completeOrder(world: WorldState, data: Readonly<GameData>): Comm
   const bal = data.balance.orders;
   const order = orders?.active ?? orders?.offers[0];
   if (!orders || !order || !bal) return 'noOrder';
-  pay(world, orders, order, bal.cooldownS);
+  pay(world, data, orders, order, bal.cooldownS);
   orders.offers = [];
   orders.active = null;
   world.revision += 1;

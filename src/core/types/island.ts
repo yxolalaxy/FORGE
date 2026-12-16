@@ -204,6 +204,7 @@ export type MerchantOffer = { id: string; prix: number } & (
   | { type: 'ressource'; objet: ItemId; qte: number }
   | { type: 'trouvaille' }
   | { type: 'indice' }
+  | { type: 'boite'; palier: string }
 );
 
 export interface MerchantDef {

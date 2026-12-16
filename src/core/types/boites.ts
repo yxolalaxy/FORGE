@@ -93,7 +93,21 @@ export interface BoxRouletteBalance {
   rarete: Record<'or' | 'objets' | 'pieces' | 'consommables' | 'fragments', string>;
 }
 
+/**
+ * Sources de boîtes (sections facultatives) : ce qui en donne, hors boîtes gratuites.
+ * Un palier absent ou null = rien.
+ */
+export interface BoxSourcesBalance {
+  /** Commandes clients : une boîte toutes les `tous` commandes livrées ; `serie` : palier de bonus quand la série atteint ce nombre. */
+  commandes?: { tous: number; palier: string; serie: Record<string, string> };
+  /** Convoi du port : palier donné quand toutes les caisses sont remplies. */
+  convois?: { final: string };
+  /** Trouvailles : palier donné à la première obtention d'une trouvaille, selon sa rareté. */
+  trouvailles?: Partial<Record<'commun' | 'rare' | 'legendaire', string>>;
+}
+
 export interface BoxBalance {
+  sources?: BoxSourcesBalance;
   paliers: Record<string, BoxTierBalance>;
   pitie: BoxPityBalance;
   gratuite: BoxFreeBalance;
