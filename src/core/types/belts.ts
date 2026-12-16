@@ -86,6 +86,11 @@ export interface BeltSegment {
   outs?: number[];
   /** Splitter : sortie servie en premier au prochain objet (index dans `outs`). */
   turn?: number;
+  /**
+   * Splitter : filtre de chaque sortie de `outs` (même ordre) ; null = « le
+   * reste ». Absent : aucun filtre, les sorties alternent.
+   */
+  filters?: Array<ItemId | null>;
   /** Objets, de la tête vers la queue. Même longueur que `gaps`. */
   items: ItemId[];
   /**

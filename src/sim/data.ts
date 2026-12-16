@@ -44,6 +44,8 @@ import type {
 } from '../core/types';
 import { validateQuests } from './questsData';
 import { validateTresors } from './tresorsData';
+import { validateGemmes } from './gemmesData';
+import { validateEquipage } from './equipageData';
 import { validateEvenements } from './evenementsData';
 import { validateConvoys, validateMerchant, validateIsland, validatePassages, validatePieces, validateProjects, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
 import { computeItemValues } from './market';
@@ -959,11 +961,17 @@ export function buildGameData(files: GameDataFiles): GameData {
   const tresors = quetes === undefined ? undefined : validateTresors(p, files.tresors, { reperes: reperes ?? [], pieces: pieceIds, pnj: new Set((quetes?.pnj ?? []).map((n) => n.id)) });
   // Comme les trésors : pas d'événements sur l'îlot du tutoriel (sans quêtes).
   const evenements = quetes === undefined ? undefined : validateEvenements(p, files.evenements, { regions: new Set((map?.regions ?? []).map((r) => r.id)), pieces: pieceIds, resources: new Set(resourceIds) });
+  const gemmes = validateGemmes(p, files.gemmes, files.gemmesBalance, { reperes: reperes ?? [], items: itemIds });
+  // Port de pêche : ses prises ne prennent ni l'id d'un objet ni celui d'une gemme.
+  const peche = validateGemmes(p, files.peche, files.pecheBalance, { reperes: reperes ?? [], items: new Set([...itemIds, ...(gemmes?.gemmes ?? []).map((g) => g.id)]) }, { f: 'peche.json', fb: 'balance/peche.json' });
+  const equipage = validateEquipage(p, files.personnages, files.equipageBalance, pieceIds);
   checkCrafterCapacities(p, recipes, balance.machines);
   for (const r of recipes) {
     if (r.research !== undefined && !research.some((x) => x.id === r.research)) p.add(`recipes.json « ${r.id} » : recherche inconnue « ${r.research} »`);
   }
   const itemValues = p.list.length > 0 ? {} : computeItemValues(items, recipes, balance.market, p.list);
+  // Gemmes et prises : cotées comme les objets, à partir de leur valeur de base.
+  for (const g of [...(gemmes?.gemmes ?? []), ...(peche?.gemmes ?? [])]) itemValues[g.id] = g.valeurBase;
 
   if (p.list.length > 0) {
     throw new Error(`Données de jeu invalides (${p.list.length}) :\n- ${p.list.join('\n- ')}`);
@@ -982,6 +990,12 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (evenements !== undefined) data.evenements = evenements;
   if (convois !== undefined) data.convois = convois;
   if (marchand !== undefined) data.marchand = marchand;
+  if (gemmes !== undefined) data.gemmes = gemmes;
+  if (peche !== undefined) data.peche = peche;
+  if (equipage !== undefined) {
+    data.personnages = equipage.personnages;
+    data.equipage = equipage.balance;
+  }
   if (map !== undefined) data.map = map;
   return data;
 }

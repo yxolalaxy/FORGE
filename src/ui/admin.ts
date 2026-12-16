@@ -6,18 +6,25 @@
  * or / marché / énergie. N'écrit jamais le monde : émet des commandes.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
-import type { Command, WorldState } from '../core/types';
+import type { Command, GameData, GemmesDef, SiteId, WorldState } from '../core/types';
 import { TOOLBAR_HEIGHT_PX, TOUCH_TARGET_PX, Z_TOOLBAR } from './layout';
 
 export interface AdminPanelHandle {
   /** À chaque image : ne touche au DOM que si l'énergie illimitée a changé. */
   update(): void;
+  /** Outils de la mine de gemmes : montrés seulement dans la grotte. */
+  setMine(inMine: boolean): void;
+  /** Outils du port de pêche : montrés seulement au port. */
+  setPort(inPort: boolean): void;
   destroy(): void;
 }
 
 /** Montants des boutons « + or » (outil de test, pas de l'équilibrage). */
 const GOLD_STEPS = [1_000, 100_000] as const;
 const SPEEDS = [1, 5, 20] as const;
+/** Gemmes données d'un coup, heures avancées (outils de test, pas de l'équilibrage). */
+const GEM_GIFT = 10;
+const MINE_HOURS = [1, 24] as const;
 /** Place laissée en haut au bandeau de recherche (px CSS). */
 const TOP_PX = 96;
 
@@ -28,6 +35,8 @@ export function initAdminPanel(
   world: Readonly<WorldState>,
   emit: (cmd: Command) => void,
   setSpeed: (speed: number) => void,
+  /** Données de la mine et du port (outils de ces sites) ; absent : pas d'outils de site. */
+  data?: Readonly<GameData>,
 ): AdminPanelHandle {
   const listeners: Array<{ el: HTMLElement; fn: () => void }> = [];
   const button = (label: string, onPress: () => void): HTMLButtonElement => {
@@ -109,10 +118,60 @@ export function initAdminPanel(
   panel.appendChild(button('Honorer la commande', () => emit({ type: 'adminOrder', action: 'complete' })));
   panel.appendChild(button('Toutes les trouvailles (+1)', () => emit({ type: 'adminAddFinds' })));
   panel.appendChild(button('Finir les projets', () => emit({ type: 'adminCompleteProjects' })));
+  // Équipage : donne le prochain personnage pas encore obtenu (en attendant les boîtes).
+  if ((data?.personnages ?? []).length > 0) {
+    panel.appendChild(
+      button('Donner un personnage', () => {
+        const next = data?.personnages?.find((c) => world.crew?.possedes[c.id] === undefined);
+        if (next !== undefined) emit({ type: 'grantCharacter', id: next.id });
+      }),
+    );
+  }
   const tools = button('', () => emit({ type: 'adminSetTools', enabled: !world.admin?.tools }));
   panel.appendChild(tools);
   const power = button('', () => emit({ type: 'adminSetUnlimitedPower', enabled: !world.admin?.unlimitedPower }));
   panel.appendChild(power);
+
+  // Mine de gemmes et port de pêche : outils groupés, cachés hors du site.
+  const siteTools = (site: SiteId, def: Readonly<GemmesDef> | undefined): HTMLDivElement => {
+    const box = document.createElement('div');
+    box.dataset.forgeAdminSite = site;
+    if (site === 'mine') box.dataset.forgeAdminMine = '';
+    Object.assign(box.style, { display: 'none', flexDirection: 'column', gap: '6px', flex: '0 0 auto' } satisfies Partial<CSSStyleDeclaration>);
+    if (def === undefined) return box;
+    const state = () => (site === 'port' ? world.peche : world.gemmes);
+    const act = (action: Extract<Command, { type: 'adminGems' }>['action']): void => emit({ type: 'adminGems', now: Date.now(), fuseau: -new Date().getTimezoneOffset(), action, site });
+    const engins = def.textes.engins.toLowerCase();
+    const label = document.createElement('div');
+    label.textContent = `${def.textes.icone} ${def.textes.titre}`;
+    Object.assign(label.style, { font: FONT, color: '#f3e3c3' } satisfies Partial<CSSStyleDeclaration>);
+    box.appendChild(label);
+    for (const g of def.gemmes) box.appendChild(button(`+${GEM_GIFT} ${g.icone} ${g.nom}`, () => act({ kind: 'donner', gemme: g.id, qte: GEM_GIFT })));
+    box.appendChild(button(`Finir le cycle (${engins})`, () => act({ kind: 'cycle' })));
+    box.appendChild(button(`Remplir (${engins})`, () => act({ kind: 'remplir' })));
+    for (const h of MINE_HOURS) box.appendChild(button(`Avancer le temps de ${h} h`, () => act({ kind: 'avancer', heures: h })));
+    box.appendChild(button('Série +1 jour', () => act({ kind: 'serie', jours: (state()?.serie ?? 0) + 1 })));
+    box.appendChild(button('Réinitialiser la série', () => act({ kind: 'serie', jours: 0 })));
+    box.appendChild(button('Heure de récolte : maintenant', () => act({ kind: 'heureMaintenant' })));
+    if (def.balance.evenements) box.appendChild(button('Événement du jour suivant', () => act({ kind: 'evenement' })));
+    if (def.balance.clients) box.appendChild(button(`Nouvelle commande (${def.balance.clients.nom})`, () => act({ kind: 'commande' })));
+    if ((def.legendaires ?? []).length > 0) box.appendChild(button('Donner une légende', () => act({ kind: 'legende' })));
+    box.appendChild(
+      button('Engin : tier +1', () => {
+        // Premier emplacement qui peut monter (libre compris) : passe au tier suivant, gratuitement.
+        const max = def.balance.tiers.length;
+        for (let i = 0; i < def.carte.emplacements.length; i += 1) {
+          const tier = state()?.foreuses[i]?.tier ?? 0;
+          if (tier < max) return act({ kind: 'tier', slot: i, tier: tier + 1 });
+        }
+      }),
+    );
+    return box;
+  };
+  const mine = siteTools('mine', data?.gemmes);
+  const port = siteTools('port', data?.peche);
+  panel.appendChild(mine);
+  panel.appendChild(port);
 
   const speeds = document.createElement('div');
   Object.assign(speeds.style, { display: 'flex', gap: '4px', flex: '0 0 auto' } satisfies Partial<CSSStyleDeclaration>);
@@ -160,6 +219,12 @@ export function initAdminPanel(
 
   return {
     update,
+    setMine: (inMine: boolean) => {
+      mine.style.display = inMine && data?.gemmes !== undefined ? 'flex' : 'none';
+    },
+    setPort: (inPort: boolean) => {
+      port.style.display = inPort && data?.peche !== undefined ? 'flex' : 'none';
+    },
     destroy: () => {
       for (const { el, fn } of listeners) el.removeEventListener('click', fn);
       listeners.length = 0;

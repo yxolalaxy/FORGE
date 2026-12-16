@@ -49,6 +49,10 @@ Plan complet : https://claude.ai/artifact/QiKUTM3eZ8mixgjfcuQjiy (ne pas le reco
 - Fait : revenu par minute, nouvelles du marché (data/balance/news.json), 3 offres de commandes avec clients et série ; force selon le nombre de recherches (`tiers` dans news.json et orders.json).
 - Idée retenue pour plus tard (ne pas faire sans demande) : blocs cosmétiques.
 - Idée retenue pour plus tard (ne pas faire sans demande) : les blocs des repères ouvrent des interfaces (ex. grange → stock et agrandissement).
+- Fait : mine de gemmes de la grotte (île 2) : monde à part, foreuses à tiers payées en or, production à l'heure réelle (`gemClock`), récolte quotidienne avec série, vente au cours du marché, outils admin dans la grotte.
+- Fait : port de pêche au mini port (île 1, second bouton de la bulle) : même moteur que la mine (`site: 'port'`), filets, casiers, chalutiers, cycles plus courts et prises moins chères.
+- Fait : mine et port, modificateurs par données (sections facultatives de data/balance/{gemmes,peche}.json) : rythme (filon, marée), événement du jour, consommables, légendaires (onglet « Légendes » de la maison), carnet d'espèces, client dédié (joaillier, restaurant) ; images déclarées dans data/sprites.json « sites », repli sur le symbole.
+- Fait : équipage (data/personnages.json, data/balance/equipage.json) : 5 raretés, bonus tirés dans des intervalles (usine, mine, port), reroll payé en pièces + prises + gemmes (verrou d'un bonus), 3 emplacements, `crewBonus(world, type)` ; écran ouvert par le repère « taverne-equipage » (île 1, zone [4,2]) ; personnages donnés par la commande `grantCharacter` (admin ; boîtes et quêtes plus tard).
 - Énergie : seules les machines électriques et les niveaux 2/3 consomment ; le niveau 1 artisanal reste sans énergie.
 
 ## Économie de tokens
@@ -97,6 +101,8 @@ Consulte la carte avant d'ouvrir un fichier ; n'ouvre que ceux nécessaires à l
 - src/sim/convoys.ts — convois du port (data/convois.json, heure réelle par commande `convoyClock`) ; fiche dans src/ui/projet.ts ; bateau et îlot : src/render/offshore.ts
 - src/sim/merchant.ts, src/ui/marchand.ts — marchand itinérant (data/marchand.json) ; tourbe à stock fini et sources chaudes : src/sim/island.ts
 - src/sim/tresors.ts (+ tresorsData.ts) — rumeurs de l'auberge, fragments de carte, caches, indices de Corvin (data/tresors.json) ; marqueurs : src/render/tresors.ts
+- src/sim/gemmes.ts (+ gemmesData.ts) — mine de gemmes (data/gemmes.json, data/balance/gemmes.json) : gemClock, foreuses, récolte et série, mineView ; écran src/ui/mine.ts, carte src/render/mine.ts, types src/core/types/gemmes.ts ; port de pêche (`site: 'port'`, data/peche.json, data/balance/peche.json) : rendu src/render/port.ts ; modificateurs (rythmeAt, dayEvent, loadConsumable, deliverGemOrder) dans gemmes.ts, tests tests/sim/sites.test.ts
+- src/sim/equipage.ts (+ equipageData.ts) — équipage : crewBonus (seul accès des autres systèmes), crewDiscount, grantCharacter, rerollCharacter, rerollCost, crewView ; types src/core/types/equipage.ts ; écran src/ui/equipage.ts ; tests tests/sim/equipage.test.ts
 - src/sim/rng.ts — createRng, rngInt
 - src/save/index.ts — loadGame, createAutosave, SaveStore
 - src/save/codec.ts — encodeSave, decodeSave

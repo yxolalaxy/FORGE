@@ -6,15 +6,15 @@ describe('données de l’île', () => {
   it('charge les pièces, les îles faites et les emplacements', () => {
     const d = buildGameData(realFiles());
     expect(d.pieces?.map((p) => p.id)).toEqual(['rivet', 'engrenage']);
-    expect(d.island?.iles.map((i) => [i.emplacement, i.ere])).toEqual([['1', 'artisanat'], ['2', 'fer'], ['3', 'industrielle']]);
+    expect(d.island?.iles.map((i) => [i.emplacement, i.ere])).toEqual([['1', 'artisanat'], ['2', 'fer'], ['A', 'fer'], ['3', 'industrielle']]);
     expect(d.island?.emplacements.map((e) => e.id)).toEqual(['1', '2', '3', '4', '5', '6', 'centre', 'A', 'B']);
-    expect(d.island?.ponts).toHaveLength(11);
+    expect(d.island?.ponts).toHaveLength(12);
     expect(d.island?.speciales.map((s) => s.type)).toEqual(['depart', 'ruine', 'riviere', 'epave', 'ilot', 'gisement', 'epave', 'mine', 'grotte', 'tourbiere', 'geyser']);
   });
 
   it('chaque ère faite a son île (data/eras.json fait foi)', () => {
     const d = buildGameData(realFiles());
-    expect(d.island!.iles.map((i) => i.ere).sort()).toEqual(d.eras.map((e) => e.id).sort());
+    expect([...new Set(d.island!.iles.map((i) => i.ere))].sort()).toEqual(d.eras.map((e) => e.id).sort());
   });
 
   it('refuse une référence inconnue et une zone en double', () => {

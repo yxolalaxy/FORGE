@@ -1,0 +1,31 @@
+{
+  "textes": {"titre": "Mine de gemmes", "icone": "⛏️", "engins": "Foreuses", "prises": "gemmes", "libre": "Emplacement libre", "libreIcone": "🪨"},
+  "raretes": [
+    {"id": "commune", "nom": "Commune", "couleur": "#b8c4cc"},
+    {"id": "peu-commune", "nom": "Peu commune", "couleur": "#6fcf6f"},
+    {"id": "rare", "nom": "Rare", "couleur": "#4aa3ff"},
+    {"id": "epique", "nom": "Épique", "couleur": "#b66dff"},
+    {"id": "legendaire", "nom": "Légendaire", "couleur": "#ffb627"}
+  ],
+  "gemmes": [
+    {"id": "quartz", "nom": "Quartz", "icone": "🔹", "rarete": "commune", "valeurBase": 30},
+    {"id": "amethyste", "nom": "Améthyste", "icone": "🟣", "rarete": "peu-commune", "valeurBase": 80},
+    {"id": "emeraude", "nom": "Émeraude", "icone": "💚", "rarete": "rare", "valeurBase": 220},
+    {"id": "saphir", "nom": "Saphir", "icone": "🔷", "rarete": "rare", "valeurBase": 500},
+    {"id": "rubis", "nom": "Rubis", "icone": "♦️", "rarete": "epique", "valeurBase": 1100},
+    {"id": "diamant", "nom": "Diamant", "icone": "💎", "rarete": "legendaire", "valeurBase": 3000}
+  ],
+  "legendaires": [
+    {"id": "cristal-naica", "nom": "Cristal géant de Naica", "icone": "🔮", "anecdote": "Dans la grotte des cristaux de Naica, au Mexique, des cristaux de gypse dépassent 11 mètres de long. Ils ont poussé pendant environ 500 000 ans dans une eau à près de 58 °C."},
+    {"id": "pepite-welcome", "nom": "Pépite « Welcome Stranger »", "icone": "🪙", "anecdote": "En 1869, en Australie, deux mineurs ont trouvé à quelques centimètres sous terre la plus grosse pépite d'or connue : environ 72 kg d'or pur."}
+  ],
+  "carte": {
+    "largeur": 11,
+    "hauteur": 8,
+    "entree": [5, 7],
+    "emplacements": [[2, 2], [5, 2], [8, 2], [2, 5], [5, 5], [8, 5]],
+    "torches": [[0, 3], [10, 3], [3, 0], [7, 0], [0, 6], [10, 6]],
+    "lampes": [[5, 4]],
+    "roches": [[0,0],[0,7],[1,0],[1,7],[2,0],[2,7],[3,0],[3,7],[4,0],[4,7],[5,0],[6,0],[6,7],[7,0],[7,7],[8,0],[8,7],[9,0],[9,7],[10,0],[10,7],[0,1],[10,1],[0,2],[10,2],[0,3],[10,3],[0,4],[10,4],[0,5],[10,5],[0,6],[10,6],[1,1],[9,1],[1,6],[9,6],[4,4],[6,4]]
+  }
+}

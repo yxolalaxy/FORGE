@@ -1,4 +1,6 @@
 [
+  {"id": "passeur", "titre": "Le chantier du passeur", "lots": [{"objet": "roue", "qte": 20}, {"objet": "planche", "qte": 100}, {"objet": "brique-cuite", "qte": 40}, {"objet": "mortier", "qte": 30}], "recompense": {}},
+  {"id": "tablier", "titre": "Le tablier de l'îlot d'étain", "lots": [{"objet": "planche", "qte": 150}, {"objet": "plaque-fer", "qte": 30}, {"objet": "clou", "qte": 100}, {"objet": "chaine", "qte": 20}], "recompense": {}},
   {"id": "pont", "titre": "Réparer le pont", "lots": [{"objet": "planche", "qte": 100}, {"objet": "brique", "qte": 60}, {"objet": "clou", "qte": 40}, {"objet": "fonte", "qte": 20}], "recompense": {"rive": 2}},
   {"id": "galerie", "titre": "Déblayer la galerie", "quete": {"id": "q_collines", "etape": 9}, "lots": [{"objet": "planche", "qte": 60}, {"objet": "clou", "qte": 100}, {"objet": "tige-fer", "qte": 20}], "recompense": {}},
   {"id": "corniche", "titre": "Équiper le sentier de corniche", "lots": [{"objet": "chaine", "qte": 30}, {"objet": "plaque-fer", "qte": 20}, {"objet": "pioche-fer", "qte": 5}], "recompense": {}},

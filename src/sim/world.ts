@@ -31,6 +31,7 @@ import { findMachineDef, findRecipeDef, findResourceDef } from './data';
 import { levelOf, speedOf } from './economy';
 import { generateDeposits } from './deposits';
 import { rollPiece } from './pieces';
+import { crewBonus } from './equipage';
 import type { PieceListener } from './pieces';
 import { createMarket, stepMarket } from './market';
 import { rollExtractorTrouvaille, stepVisitors } from './trouvailles';
@@ -40,6 +41,7 @@ import { extractableResource, depositPalette } from './terrain';
 import { stepOrders } from './orders';
 import { stepTutorial } from './steps';
 import { stepQuests } from './quests';
+import { stepBridges } from './bridges';
 import { createIslandState, islandLayout, parcelDepositAt, parcelOfCell, syncIsland, consumeStock } from './island';
 
 export { generateDeposits };
@@ -205,6 +207,7 @@ function count(world: WorldState, side: 'made' | 'used', item: ItemId, n: number
  */
 export function step(world: WorldState, data: Readonly<GameData>, onPiece?: PieceListener): void {
   syncIsland(world, data);
+  stepBridges(world, data);
   stepTutorial(world, data);
   stepQuests(world, data);
   stepNews(world, data);
@@ -212,8 +215,10 @@ export function step(world: WorldState, data: Readonly<GameData>, onPiece?: Piec
   const q = stepPower(world, data, machineWantsWork);
   const machines = world.machines;
   // Vitrines complètes : débit majoré, en %.
-  const extractorPct = showcasePct(world, data, 'extractor');
-  const crafterPct = showcasePct(world, data, 'crafter');
+  // Équipage : vitesse des machines en %, ajoutée aux vitrines.
+  const crewSpeed = crewBonus(world, 'vitesse');
+  const extractorPct = showcasePct(world, data, 'extractor') + crewSpeed;
+  const crafterPct = showcasePct(world, data, 'crafter') + crewSpeed;
   for (let i = 0; i < machines.length; i += 1) {
     const m = machines[i];
     if (m === undefined) continue;

@@ -185,6 +185,8 @@ export interface RepereDef {
   debloque?: RepereUnlocks;
   /** Bouton de la bulle à la place de « Compris ». `projet` : pour « ouvrirProjet ». */
   action?: { libelle: string; type: string; projet?: string };
+  /** Second bouton de la bulle, sous le premier (ex. le port de pêche du mini port). */
+  action2?: { libelle: string; type: string };
   /** Effet de la première visite. */
   effet?: 'revelerCote';
   /** Aspect quand le marchand est parti (tente vide). */
@@ -503,6 +505,10 @@ export interface EmplacementDef {
 export interface BridgeDef {
   de: string;
   vers: string;
+  /** Projet de livraison (data/projets.json) du passeur ; absent : le pont reste fermé. */
+  projet?: string;
+  /** Vrai : le projet seul ouvre le pont (ni zones ni maisons à finir). */
+  projetSeul?: boolean;
   x: [number, number];
   y: [number, number];
 }
@@ -528,6 +534,8 @@ export interface IleDef {
   coutDefrichage: ClearingCost;
   /** Îlot rattaché à l'ère, ouvert par une quête (pas encore exploité). */
   ilot?: { emplacement: string; quete: string };
+  /** Chance (0–100) qu'une zone ordinaire porte un second amas de gisement. */
+  amasSupplementairesPct?: number;
 }
 
 /** data/ile.json : l'archipel. */

@@ -1,302 +1,494 @@
 {
- "_lisez_moi": "Quêtes (E7). Étapes : parler (pnj), decouvrir (repere), produire (objet, quantite cumulée), resoudre (projet), livrer (projet), construire (machine). Une quête avec `apres` attend la fin de l'autre. Récompense : journal (numéros), dialogue, plan (id de recherche rendue visible).",
- "pnj": [
-  {
-   "id": "ysa",
-   "nom": "Ysa",
-   "role": "Cartographe nomade",
-   "repere": "camp-nomade"
-  },
-  {
-   "id": "maelle",
-   "nom": "Maëlle",
-   "role": "Aubergiste",
-   "repere": "auberge"
-  },
-  {
-   "id": "bran",
-   "nom": "Bran",
-   "role": "Forgeron",
-   "repere": "forge-forgeron"
-  },
-  {
-   "id": "corvin",
-   "nom": "Corvin",
-   "role": "Marchand itinérant",
-   "repere": "camp-nomade"
-  },
-  {
-   "id": "agathe",
-   "nom": "Agathe",
-   "role": "Ancienne mineuse",
-   "repere": "cabane-ermite"
-  }
- ],
- "quetes": [
-  {
-   "id": "q_cote",
-   "region": "cote",
-   "titre": "Terre en vue",
-   "etapes": [
+  "_lisez_moi": "Quêtes (E7). Étapes : parler (pnj), decouvrir (repere), produire (objet, quantite cumulée), resoudre (projet), livrer (projet), construire (machine). Une quête avec `apres` attend la fin de l'autre. Récompense : journal (numéros), dialogue, plan (id de recherche rendue visible).",
+  "pnj": [
     {
-     "type": "parler",
-     "pnj": "maelle",
-     "dialogue": [
-      "Un naufragé ! Assieds-toi. Ici, tout le monde vient de la mer.",
-      "Tu vois la tour, là-bas ? Les nomades disent qu'elle a brûlé le ciel."
-     ]
+      "id": "ysa",
+      "nom": "Ysa",
+      "role": "Cartographe nomade",
+      "repere": "camp-nomade"
     },
     {
-     "type": "decouvrir",
-     "repere": "camp-nomade"
+      "id": "maelle",
+      "nom": "Maëlle",
+      "role": "Aubergiste",
+      "repere": "auberge"
     },
     {
-     "type": "parler",
-     "pnj": "ysa",
-     "dialogue": [
-      "Une plaque des Bâtisseurs ? Montre… Le même sceau que sur la tour.",
-      "Je cartographie l'île. Rapporte-moi ce que tu trouves, je t'apprendrai à lire les cartes."
-     ]
+      "id": "bran",
+      "nom": "Bran",
+      "role": "Forgeron",
+      "repere": "forge-forgeron"
     },
     {
-     "type": "resoudre",
-     "projet": "pont",
-     "dialogueFin": [
-      "Le pont tient ! Les Collines sont à toi. Méfie-toi du forgeron, il mord."
-     ]
+      "id": "corvin",
+      "nom": "Corvin",
+      "role": "Marchand itinérant",
+      "repere": "camp-nomade"
+    },
+    {
+      "id": "agathe",
+      "nom": "Agathe",
+      "role": "Ancienne mineuse",
+      "repere": "cabane-ermite"
+    },
+    {
+      "id": "hilde",
+      "nom": "Hilde",
+      "role": "Gardienne de la source",
+      "repere": "source-chaude"
+    },
+    {
+      "id": "tobias",
+      "nom": "Tobias",
+      "role": "Tourbier",
+      "repere": "tourbiere"
+    },
+    {
+      "id": "ines",
+      "nom": "Inès",
+      "role": "Exploratrice des grottes",
+      "repere": "grotte"
     }
-   ],
-   "recompense": {
-    "journal": [
-     2
-    ]
-   }
-  },
-  {
-   "id": "q_collines",
-   "region": "collines",
-   "titre": "Le fer a une mémoire",
-   "etapes": [
+  ],
+  "quetes": [
     {
-     "type": "decouvrir",
-     "repere": "forge-forgeron"
+      "id": "q_cote",
+      "region": "cote",
+      "titre": "Terre en vue",
+      "etapes": [
+        {
+          "type": "parler",
+          "pnj": "maelle",
+          "dialogue": [
+            "Un naufragé ! Assieds-toi. Ici, tout le monde vient de la mer.",
+            "Tu vois la tour, là-bas ? Les nomades disent qu'elle a brûlé le ciel."
+          ]
+        },
+        {
+          "type": "decouvrir",
+          "repere": "camp-nomade"
+        },
+        {
+          "type": "parler",
+          "pnj": "ysa",
+          "dialogue": [
+            "Une plaque des Bâtisseurs ? Montre… Le même sceau que sur la tour.",
+            "Je cartographie l'île. Rapporte-moi ce que tu trouves, je t'apprendrai à lire les cartes."
+          ]
+        },
+        {
+          "type": "resoudre",
+          "projet": "pont",
+          "dialogueFin": [
+            "Le pont tient ! Les Collines sont à toi. Méfie-toi du forgeron, il mord."
+          ]
+        }
+      ],
+      "recompense": {
+        "journal": [
+          2
+        ]
+      }
     },
     {
-     "type": "parler",
-     "pnj": "bran",
-     "dialogue": [
-      "Un étranger. Tu sais tenir un marteau ? Non. Évidemment.",
-      "La vieille mine est pleine de fer. La galerie du fond s'est effondrée."
-     ]
+      "id": "q_detroit",
+      "region": "collines",
+      "titre": "Le détroit d'étain",
+      "etapes": [
+        {
+          "type": "decouvrir",
+          "repere": "forge-forgeron"
+        },
+        {
+          "type": "parler",
+          "pnj": "bran",
+          "dialogue": [
+            "Du bronze, ça demande de l'étain. Et l'étain, ici, il n'y en a pas.",
+            "Il y en a un îlot, là-bas, au nord-ouest. Un détroit nous en sépare.",
+            "Le charpentier du détroit saura bâtir un tablier."
+          ]
+        },
+        {
+          "type": "decouvrir",
+          "repere": "passeur-etain"
+        },
+        {
+          "type": "resoudre",
+          "projet": "tablier",
+          "dialogueFin": [
+            "Le tablier tient. L'étain est à portée de pioche.",
+            "Ne le gaspille pas : il n'y en a nulle part ailleurs."
+          ]
+        }
+      ],
+      "recompense": {
+        "journal": [],
+        "dialogue": [
+          "Bran a craché dans ses mains : « Maintenant, je vais enfin faire du vrai bronze. »"
+        ]
+      },
+      "apres": "q_cote"
     },
     {
-     "type": "decouvrir",
-     "repere": "mine-abandonnee"
+      "id": "q_collines",
+      "region": "collines",
+      "titre": "Le fer a une mémoire",
+      "etapes": [
+        {
+          "type": "decouvrir",
+          "repere": "forge-forgeron"
+        },
+        {
+          "type": "parler",
+          "pnj": "bran",
+          "dialogue": [
+            "Un étranger. Tu sais tenir un marteau ? Non. Évidemment.",
+            "La vieille mine est pleine de fer. La galerie du fond s'est effondrée."
+          ]
+        },
+        {
+          "type": "decouvrir",
+          "repere": "mine-abandonnee"
+        },
+        {
+          "type": "produire",
+          "objet": "acier",
+          "quantite": 50,
+          "dialogueFin": [
+            "Pas mal. Pour le fond de la mine, il me faut de l'outillage en acier."
+          ]
+        },
+        {
+          "type": "parler",
+          "pnj": "bran",
+          "dialogue": [
+            "Du bel acier. Mais l'acier, n'importe quel apprenti en coule.",
+            "Pari : sors-moi des CLOCHES de bronze et je te montre le secret de la galerie.",
+            "Pas une. Cinq. Avant que ma soupe refroidisse.",
+            "Le bronze, c'est du cuivre et de l'étain. Ça se fond.",
+            "Et si ça sonne faux, je t'entends d'ici."
+          ]
+        },
+        {
+          "type": "construire",
+          "machine": "bas-fourneau",
+          "dialogueFin": [
+            "Un bas-fourneau ! Tu n'es pas si manchot. Maintenant, fais-le chanter."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "bronze",
+          "quantite": 30,
+          "dialogueFin": [
+            "Du bronze. Ça brille, ça pue, c'est parfait."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "cloche",
+          "quantite": 5,
+          "dialogueFin": [
+            "Cinq cloches ! Écoute… elles sonnent juste. Je déteste perdre.",
+            "Le roc de la galerie répond à ce son-là.",
+            "Les Bâtisseurs le savaient : on étaye avec du bruit et du fer."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "chaine",
+          "quantite": 20,
+          "dialogueFin": [
+            "Les chaînes tiennent. Va, déblaie la galerie.",
+            "Et rapporte-moi un caillou noir du Marais, pour rire."
+          ]
+        },
+        {
+          "type": "resoudre",
+          "projet": "galerie"
+        }
+      ],
+      "recompense": {
+        "journal": [
+          3,
+          4
+        ],
+        "dialogue": [
+          "Ysa est partie vers le nord-est. Elle a laissé un mot : « Suis le sable blanc. »"
+        ]
+      },
+      "apres": "q_detroit"
     },
     {
-     "type": "produire",
-     "objet": "acier",
-     "quantite": 50,
-     "dialogueFin": [
-      "Pas mal. Pour le fond de la mine, il me faut de l'outillage en acier."
-     ]
+      "id": "q_source",
+      "region": "collines",
+      "titre": "La terre qui chauffe",
+      "etapes": [
+        {
+          "type": "decouvrir",
+          "repere": "source-chaude"
+        },
+        {
+          "type": "parler",
+          "pnj": "hilde",
+          "dialogue": [
+            "Ma grand-mère disait que la terre respire. Ici, elle souffle.",
+            "Pose une centrale sur la source : elle ne s'éteindra jamais.",
+            "Et ce courant, il faudra bien l'employer."
+          ]
+        },
+        {
+          "type": "construire",
+          "machine": "centrale-geothermique",
+          "dialogueFin": [
+            "La source ronronne ! Je n'avais jamais entendu ça."
+          ]
+        },
+        {
+          "type": "construire",
+          "machine": "scierie-electrique",
+          "dialogueFin": [
+            "Une scie qui ne fume pas… les vieux n'y croiront pas."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "planche",
+          "quantite": 200,
+          "dialogueFin": [
+            "Deux cents planches sans un fagot brûlé. Reviens quand tu veux, la source t'attend."
+          ]
+        }
+      ],
+      "recompense": {
+        "journal": [],
+        "dialogue": [
+          "Hilde laisse la vapeur monter : « La terre est généreuse, quand on l'écoute. »"
+        ]
+      },
+      "apres": "q_detroit"
     },
     {
-     "type": "parler",
-     "pnj": "bran",
-     "dialogue": [
-      "Du bel acier. Mais l'acier, n'importe quel apprenti en coule.",
-      "Pari : sors-moi des CLOCHES de bronze et je te montre le secret de la galerie.",
-      "Pas une. Cinq. Avant que ma soupe refroidisse.",
-      "Le bronze, c'est du cuivre et de l'étain. Ça se fond.",
-      "Et si ça sonne faux, je t'entends d'ici."
-     ]
+      "id": "q_tourbe",
+      "region": "collines",
+      "titre": "Ce qui ne repousse pas",
+      "etapes": [
+        {
+          "type": "decouvrir",
+          "repere": "tourbiere"
+        },
+        {
+          "type": "parler",
+          "pnj": "tobias",
+          "dialogue": [
+            "Chaque bloc de tourbe que je sors, c'est un bloc de moins pour mes petits-enfants.",
+            "Mais le fer, lui, ne se fond pas avec des promesses.",
+            "Sors-moi de la tourbe, et sers-t'en bien."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "tourbe",
+          "quantite": 100,
+          "dialogueFin": [
+            "Cent blocs. Le marais n'en reverra pas la couleur."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "fonte",
+          "quantite": 40,
+          "dialogueFin": [
+            "De la fonte, avec ça. Au moins, ce n'est pas perdu pour rien."
+          ]
+        }
+      ],
+      "recompense": {
+        "journal": [],
+        "dialogue": [
+          "Tobias referme sa pelle : « On ne taxe pas la terre. On la remercie. »"
+        ]
+      },
+      "apres": "q_detroit"
     },
     {
-     "type": "construire",
-     "machine": "bas-fourneau",
-     "dialogueFin": [
-      "Un bas-fourneau ! Tu n'es pas si manchot. Maintenant, fais-le chanter."
-     ]
+      "id": "q_grotte",
+      "region": "collines",
+      "titre": "Le courant d'air",
+      "etapes": [
+        {
+          "type": "decouvrir",
+          "repere": "grotte"
+        },
+        {
+          "type": "parler",
+          "pnj": "ines",
+          "dialogue": [
+            "Tu sens le courant d'air ? La grotte est bien plus grande qu'elle n'en a l'air.",
+            "Les anciens y ont laissé des choses, mais le roc est mauvais.",
+            "Taille-moi de la pierre pour étayer, et on descendra."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "pierre-taillee",
+          "quantite": 80,
+          "dialogueFin": [
+            "Les étais tiennent. On peut fouiller sans craindre le plafond."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "engrenage",
+          "quantite": 20,
+          "dialogueFin": [
+            "Des engrenages ! Il y en a dans ces murs, ça se voit à l'usure."
+          ]
+        }
+      ],
+      "recompense": {
+        "journal": [],
+        "dialogue": [
+          "Inès fait claquer sa lampe : « Ce qui dort dans le noir finit toujours par remonter. »"
+        ]
+      },
+      "apres": "q_detroit"
     },
     {
-     "type": "produire",
-     "objet": "bronze",
-     "quantite": 30,
-     "dialogueFin": [
-      "Du bronze. Ça brille, ça pue, c'est parfait."
-     ]
-    },
-    {
-     "type": "produire",
-     "objet": "cloche",
-     "quantite": 5,
-     "dialogueFin": [
-      "Cinq cloches ! Écoute… elles sonnent juste. Je déteste perdre.",
-      "Le roc de la galerie répond à ce son-là.",
-      "Les Bâtisseurs le savaient : on étaye avec du bruit et du fer."
-     ]
-    },
-    {
-     "type": "produire",
-     "objet": "chaine",
-     "quantite": 20,
-     "dialogueFin": [
-      "Les chaînes tiennent. Va, déblaie la galerie.",
-      "Et rapporte-moi un caillou noir du Marais, pour rire."
-     ]
-    },
-    {
-     "type": "resoudre",
-     "projet": "galerie"
+      "id": "q_marais",
+      "region": "marais",
+      "titre": "La Bête et le puits",
+      "etapes": [
+        {
+          "type": "decouvrir",
+          "repere": "cabane-ermite"
+        },
+        {
+          "type": "parler",
+          "pnj": "agathe",
+          "dialogue": [
+            "Tiens, de la visite. Bran t'envoie ? Il m'a toujours dit que j'étais folle.",
+            "Le puits parle la nuit. Il dit : « de l'eau, de l'eau, encore de l'eau ».",
+            "Je connais la réponse : une machine qui boit le feu. Mais il faut du coke."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "houille",
+          "quantite": 60,
+          "dialogueFin": [
+            "De la houille, enfin ! Elle sent la forêt d'avant les hommes."
+          ]
+        },
+        {
+          "type": "construire",
+          "machine": "four-a-coke",
+          "dialogueFin": [
+            "Un four à coke. Mes mains tremblent. Cuis-moi ça, sans l'air."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "coke",
+          "quantite": 30,
+          "dialogueFin": [
+            "Du coke. Le haut fourneau va ronronner comme un chat."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "tuyau",
+          "quantite": 40,
+          "dialogueFin": [
+            "Quarante tuyaux. Le puits va avoir une sacrée gorge."
+          ]
+        },
+        {
+          "type": "produire",
+          "objet": "moteur-vapeur",
+          "quantite": 1,
+          "dialogueFin": [
+            "La voilà, la Bête. Elle est laide. Elle est magnifique.",
+            "Porte-la au puits avant qu'elle ne s'ennuie."
+          ]
+        },
+        {
+          "type": "resoudre",
+          "projet": "mine-noyee",
+          "dialogueFin": [
+            "Écoute… le puits chante. Il ne dit plus « de l'eau ».",
+            "Il dit « merci »."
+          ]
+        }
+      ],
+      "recompense": {
+        "journal": [
+          5,
+          6
+        ],
+        "dialogue": [
+          "Le fond de la mine est à toi. Et le Marais aussi."
+        ]
+      },
+      "apres": "q_collines"
     }
-   ],
-   "recompense": {
-    "journal": [
-     3,
-     4
-    ],
-    "dialogue": [
-     "Ysa est partie vers le nord-est. Elle a laissé un mot : « Suis le sable blanc. »"
-    ]
-   },
-   "apres": "q_cote"
-  },
-  {
-   "id": "q_marais",
-   "region": "marais",
-   "titre": "La Bête et le puits",
-   "etapes": [
+  ],
+  "journal": [
     {
-     "type": "decouvrir",
-     "repere": "cabane-ermite"
+      "n": 1,
+      "texte": "An 1. Nous avons choisi cette île pour l'équateur : ici, la Terre elle-même pousse vers le ciel."
     },
     {
-     "type": "parler",
-     "pnj": "agathe",
-     "dialogue": [
-      "Tiens, de la visite. Bran t'envoie ? Il m'a toujours dit que j'étais folle.",
-      "Le puits parle la nuit. Il dit : « de l'eau, de l'eau, encore de l'eau ».",
-      "Je connais la réponse : une machine qui boit le feu. Mais il faut du coke."
-     ]
+      "n": 2,
+      "texte": "An 2. Règle de la colonie : rien ne viendra du continent. Nous fabriquerons tout."
     },
     {
-     "type": "produire",
-     "objet": "houille",
-     "quantite": 60,
-     "dialogueFin": [
-      "De la houille, enfin ! Elle sent la forêt d'avant les hommes."
-     ]
+      "n": 3,
+      "texte": "An 9. Premier acier. Le vieux forgeron dit que le fer a une mémoire. Moi, j'y vois du carbone."
     },
     {
-     "type": "construire",
-     "machine": "four-a-coke",
-     "dialogueFin": [
-      "Un four à coke. Mes mains tremblent. Cuis-moi ça, sans l'air."
-     ]
+      "n": 4,
+      "texte": "An 14. La galerie profonde a cédé. Personne n'est mort. Nous l'avons scellée en attendant mieux."
     },
     {
-     "type": "produire",
-     "objet": "coke",
-     "quantite": 30,
-     "dialogueFin": [
-      "Du coke. Le haut fourneau va ronronner comme un chat."
-     ]
+      "n": 5,
+      "texte": "An 23. Le marais cache un trésor noir. Mais l'eau monte plus vite que nos bras ne la vident."
     },
     {
-     "type": "produire",
-     "objet": "tuyau",
-     "quantite": 40,
-     "dialogueFin": [
-      "Quarante tuyaux. Le puits va avoir une sacrée gorge."
-     ]
+      "n": 6,
+      "texte": "An 27. Une machine boit le feu et crache l'eau hors du puits. Les mineurs l'appellent la Bête."
     },
     {
-     "type": "produire",
-     "objet": "moteur-vapeur",
-     "quantite": 1,
-     "dialogueFin": [
-      "La voilà, la Bête. Elle est laide. Elle est magnifique.",
-      "Porte-la au puits avant qu'elle ne s'ennuie."
-     ]
+      "n": 7,
+      "texte": "An 38. Le phare brille. Les navires du continent nous voient. Nous ne leur répondons pas."
     },
     {
-     "type": "resoudre",
-     "projet": "mine-noyee",
-     "dialogueFin": [
-      "Écoute… le puits chante. Il ne dit plus « de l'eau ».",
-      "Il dit « merci »."
-     ]
+      "n": 8,
+      "texte": "An 44. Le premier gardien refuse de quitter sa lampe. Ses enfants veilleront après lui."
+    },
+    {
+      "n": 9,
+      "texte": "An 61. Le sable de la lagune devient pensée : nous gravons des machines qui calculent."
+    },
+    {
+      "n": 10,
+      "texte": "An 70. L'ARCHIVE garde tout. Si nous échouons, qu'elle raconte. Si nous réussissons aussi."
+    },
+    {
+      "n": 11,
+      "texte": "An 82. Sur l'îlot noir, nous bâtissons la station qui écoutera Aube une fois là-haut."
+    },
+    {
+      "n": 12,
+      "texte": "An 96. Aube est prête. Le volcan gronde depuis trois jours. Nous lançons demain."
+    },
+    {
+      "n": 13,
+      "texte": "An 97. Aube est partie. Puis la montagne a parlé, et la station s'est tue. Nous ne saurons jamais."
+    },
+    {
+      "n": 14,
+      "texte": "Dernière page. Toi qui as rallumé nos machines : lève les yeux. Et réponds-lui."
     }
-   ],
-   "recompense": {
-    "journal": [
-     5,
-     6
-    ],
-    "dialogue": [
-     "Le fond de la mine est à toi. Et le Marais aussi."
-    ]
-   },
-   "apres": "q_collines"
-  }
- ],
- "journal": [
-  {
-   "n": 1,
-   "texte": "An 1. Nous avons choisi cette île pour l'équateur : ici, la Terre elle-même pousse vers le ciel."
-  },
-  {
-   "n": 2,
-   "texte": "An 2. Règle de la colonie : rien ne viendra du continent. Nous fabriquerons tout."
-  },
-  {
-   "n": 3,
-   "texte": "An 9. Premier acier. Le vieux forgeron dit que le fer a une mémoire. Moi, j'y vois du carbone."
-  },
-  {
-   "n": 4,
-   "texte": "An 14. La galerie profonde a cédé. Personne n'est mort. Nous l'avons scellée en attendant mieux."
-  },
-  {
-   "n": 5,
-   "texte": "An 23. Le marais cache un trésor noir. Mais l'eau monte plus vite que nos bras ne la vident."
-  },
-  {
-   "n": 6,
-   "texte": "An 27. Une machine boit le feu et crache l'eau hors du puits. Les mineurs l'appellent la Bête."
-  },
-  {
-   "n": 7,
-   "texte": "An 38. Le phare brille. Les navires du continent nous voient. Nous ne leur répondons pas."
-  },
-  {
-   "n": 8,
-   "texte": "An 44. Le premier gardien refuse de quitter sa lampe. Ses enfants veilleront après lui."
-  },
-  {
-   "n": 9,
-   "texte": "An 61. Le sable de la lagune devient pensée : nous gravons des machines qui calculent."
-  },
-  {
-   "n": 10,
-   "texte": "An 70. L'ARCHIVE garde tout. Si nous échouons, qu'elle raconte. Si nous réussissons aussi."
-  },
-  {
-   "n": 11,
-   "texte": "An 82. Sur l'îlot noir, nous bâtissons la station qui écoutera Aube une fois là-haut."
-  },
-  {
-   "n": 12,
-   "texte": "An 96. Aube est prête. Le volcan gronde depuis trois jours. Nous lançons demain."
-  },
-  {
-   "n": 13,
-   "texte": "An 97. Aube est partie. Puis la montagne a parlé, et la station s'est tue. Nous ne saurons jamais."
-  },
-  {
-   "n": 14,
-   "texte": "Dernière page. Toi qui as rallumé nos machines : lève les yeux. Et réponds-lui."
-  }
- ]
+  ]
 }

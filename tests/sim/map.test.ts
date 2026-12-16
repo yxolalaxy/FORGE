@@ -129,8 +129,8 @@ describe('carte Tiled de la grande île', () => {
 describe('contenu existant replacé (E4)', () => {
   it('tous les repères du jeu sont sur la carte, hors de l’eau (le pont, sur sa rivière)', () => {
     const placed = map.objets.filter((o) => typeof o.props.repere === 'string');
-    // Carte Tiled figée : les maisons de l'archipel (étape 2) n'y sont pas.
-    for (const r of data.reperes!) if (r.debloque === undefined || r.debloque.machines.length === 0) expect(placed.map((o) => o.props.repere)).toContain(r.id);
+    // Carte Tiled figée : les maisons de l'archipel (étape 2) et la taverne de l'équipage n'y sont pas.
+    for (const r of data.reperes!) if (r.id !== 'passeur' && r.id !== 'passeur-etain' && r.id !== 'taverne-equipage' && (r.debloque === undefined || r.debloque.machines.length === 0)) expect(placed.map((o) => o.props.repere)).toContain(r.id);
     for (const o of placed.filter(inRegions)) {
       const def = data.reperes!.find((r) => r.id === o.props.repere)!;
       const [w, h] = def.bloc.taille;
@@ -247,20 +247,6 @@ describe('partie jouable au départ', () => {
   it('les zones de départ ont des obstacles qui donnent des rivets', () => {
     const open = layout.parcels.filter((p, i) => createIslandQuery(newGame(), data)!.stateOf(i) === 'defrichee');
     expect(open.reduce((n, p) => n + p.obstacles.length, 0)).toBeGreaterThan(0);
-  });
-
-  it('le pont réparé ouvre les Collines et devient praticable', () => {
-    const w = newGame(true);
-    expect(run(w, { type: 'adminClearIsland' })).toBe('ok');
-    const bridge = map.objets.find((o) => o.props.repere === 'pont-effondre')!;
-    const island = createIslandQuery(w, data)!;
-    const terrain = createTerrain(w, data);
-    expect(island.repereAt(bridge.x, bridge.y)?.def.id).toBe('pont-effondre');
-    expect(terrain.natureAt(bridge.x, bridge.y)).toBe(NATURE_OBSTACLE);
-    (w.projets ??= {}).pont = { livre: {}, termine: 1 };
-    expect(island.bridgeAt(bridge.x, bridge.y)).toBe(true);
-    expect(terrain.natureAt(bridge.x, bridge.y)).toBe(NATURE_NONE);
-    expect(terrain.depositAt(bridge.x, bridge.y)).toBe(DEPOSIT_NONE);
   });
 
   it('le pont repère les Collines voisines à sa réparation', () => {

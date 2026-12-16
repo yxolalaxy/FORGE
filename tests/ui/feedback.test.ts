@@ -9,6 +9,8 @@ import { FakeElement, fakeDocument } from './fakeDom';
  */
 const ALL: Record<CommandRejectReason, true> = {
   invalidCoord: true,
+  unknownItem: true,
+  invalidSlot: true,
   outOfBounds: true,
   occupied: true,
   empty: true,

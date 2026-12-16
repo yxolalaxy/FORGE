@@ -54,11 +54,12 @@ describe('archipel — géométrie', () => {
     }
   });
 
-  it('chaque pont relie deux terres et couvre exactement 20 cases de mer', () => {
+  it('chaque pont relie deux terres et couvre 20 cases de mer (l’annexe, davantage)', () => {
     for (const b of DEF.ponts) {
       const horizontal = b.x[1] - b.x[0] > b.y[1] - b.y[0];
       const length = horizontal ? b.x[1] - b.x[0] + 1 : b.y[1] - b.y[0] + 1;
-      expect(length).toBe(20);
+      if (b.vers === 'A') expect(length).toBeGreaterThanOrEqual(20);
+      else expect(length).toBe(20);
       for (let y = b.y[0]; y <= b.y[1]; y += 1) for (let x = b.x[0]; x <= b.x[1]; x += 1) expect(owner(x, y), `pont ${b.de}→${b.vers} (${x}, ${y})`).toBe(-1);
       const ends = horizontal
         ? [[b.x[0] - 1, b.y[0]], [b.x[0] - 1, b.y[1]], [b.x[1] + 1, b.y[0]], [b.x[1] + 1, b.y[1]]]
@@ -120,7 +121,8 @@ describe('archipel — partie neuve', () => {
     expect(isles.get('1')).toEqual({ ere: 'artisanat', reservee: false });
     expect(isles.get('2')).toEqual({ ere: 'fer', reservee: false });
     expect(isles.get('3')).toEqual({ ere: 'industrielle', reservee: false });
-    for (const id of ['4', '5', '6', 'centre', 'A', 'B']) expect(isles.get(id), id).toEqual({ ere: null, reservee: true });
+    expect(isles.get('A')).toEqual({ ere: 'fer', reservee: false });
+    for (const id of ['4', '5', '6', 'centre', 'B']) expect(isles.get(id), id).toEqual({ ere: null, reservee: true });
   });
 
   it('un emplacement réservé : aucun contenu, refuse défrichage et pose, même repéré de force', () => {

@@ -27,6 +27,7 @@ import type { BeltSegment, GameData, ItemId, ItemStack, MachineState, WorldState
 import { addToStacks, offerToCrafter, totalCount } from './crafters';
 import { offerToLab } from './research';
 import { discoverItem, sellItem } from './market';
+import { crewBonus } from './equipage';
 import { offerToGenerator } from './energy';
 import { findMachineDef } from './data';
 import { deliverToOrder } from './orders';
@@ -60,13 +61,14 @@ export function machineOutputTile(world: Readonly<WorldState>, m: Readonly<Machi
 const kindOf = (world: Readonly<WorldState>, t: number): number => world.beltKinds?.[t] ?? BELT_PLAIN;
 
 /** Sorties d'un splitter : au plus trois cases, devant, droite puis gauche (voir le contrat). */
-function splitterOutputs(world: Readonly<WorldState>, t: number): number[] {
+function splitterOutputs(world: Readonly<WorldState>, t: number, slots?: number[]): number[] {
   const { width, height } = world.grid;
   const d = world.beltDirs[t] ?? 0;
   const x = t % width;
   const y = (t - x) / width;
   const out: number[] = [];
   for (const turn of [0, 1, 3]) {
+    const slot = turn === 3 ? 2 : turn;
     const side = (d + turn) % 4;
     const o = outTile(width, height, x, y, side);
     if (o < 0 || world.tiles[o] !== TILE_BELT) continue;
@@ -75,7 +77,10 @@ function splitterOutputs(world: Readonly<WorldState>, t: number): number[] {
     if (k === BELT_TUNNEL_OUT) continue;
     // Splitter ou entrée de souterrain : seulement par leur arrière.
     const leaves = turn === 0 && k === BELT_PLAIN ? od !== (d + 2) % 4 : od === side;
-    if (leaves) out.push(o);
+    if (leaves) {
+      out.push(o);
+      slots?.push(slot);
+    }
   }
   return out;
 }
@@ -104,6 +109,8 @@ interface SegmentShape {
   next: number;
   hidden?: number;
   outs?: number[];
+  /** Filtre de chaque sortie de `outs` (null : le reste). */
+  filters?: Array<string | null>;
 }
 
 /**
@@ -194,7 +201,19 @@ function computeSegmentation(world: Readonly<WorldState>): SegmentShape[] {
     const first = sh.tiles[0] as number;
     const kind = kindOf(world, first);
     if (kind === BELT_SPLITTER) {
-      sh.outs = splitterOutputs(world, first).map((o) => segAtStart.get(o) ?? -1).filter((k) => k >= 0);
+      const slots: number[] = [];
+      const os = splitterOutputs(world, first, slots);
+      const outs: number[] = [];
+      const filters: Array<string | null> = [];
+      const set = world.splitFilters?.[first];
+      for (let k = 0; k < os.length; k += 1) {
+        const seg = segAtStart.get(os[k] as number) ?? -1;
+        if (seg < 0) continue;
+        outs.push(seg);
+        filters.push(set?.[slots[k] as number] ?? null);
+      }
+      sh.outs = outs;
+      if (filters.some((f) => f !== null)) sh.filters = filters;
     } else if (kind === BELT_TUNNEL_IN && sh.tiles.length === 2) {
       const gap = (sh.tiles[1] as number) - first;
       const { width } = world.grid;
@@ -280,6 +299,7 @@ export function rebuildBelts(world: WorldState): void {
     if (sh.outs !== undefined) {
       seg.outs = sh.outs;
       seg.turn = turns.get(sh.tiles[0] as number) ?? 0;
+      if (sh.filters !== undefined) seg.filters = sh.filters;
     }
     belts.push(seg);
   }
@@ -376,7 +396,7 @@ function offerToMachineAt(world: WorldState, data: Readonly<GameData>, o: number
   if (def === undefined) return false;
   if (def.kind === 'lab') return offerToLab(world, data, item); // aucun côté de sortie
   if (def.kind === 'seller') {
-    if (!sellItem(world, data, item)) return false; // F2.1 : vendu aussitôt
+    if (!sellItem(world, data, item, crewBonus(world, 'prixVente'))) return false; // F2.1 : vendu aussitôt
     deliverToOrder(world, data, item);
     return true;
   }
@@ -470,8 +490,27 @@ export function stepBelts(world: WorldState, data: Readonly<GameData>): void {
     const outs = seg.outs;
     if (outs !== undefined && outs.length > 0) {
       // Splitter : la sortie dont c'est le tour, sinon l'autre si elle a la place.
+      // Filtres : un objet filtré ne part que par ses sorties ; les autres par
+      // les sorties « le reste » (si le groupe est vide, toutes conviennent).
+      const filters = seg.filters;
+      const item = seg.items[0] as ItemId;
+      let mode = 0; // 0 : toutes, 1 : sorties de cet objet, 2 : sorties sans filtre
+      if (filters !== undefined) {
+        let match = false;
+        let rest = false;
+        for (let k = 0; k < outs.length; k += 1) {
+          const f = filters[k];
+          if (f === item) match = true;
+          else if (f === null || f === undefined) rest = true;
+        }
+        mode = match ? 1 : rest ? 2 : 0;
+      }
       for (let k = 0; k < outs.length; k += 1) {
         const at = ((seg.turn ?? 0) + k) % outs.length;
+        if (mode !== 0 && filters !== undefined) {
+          const f = filters[at] ?? null;
+          if (mode === 1 ? f !== item : f !== null) continue;
+        }
         const dst = belts[outs[at] as number];
         if (dst === undefined || dst.tailGap < spacing) continue;
         pushTail(dst, takeHead(seg));

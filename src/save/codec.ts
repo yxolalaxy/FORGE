@@ -30,6 +30,30 @@ const isCells = (v: unknown, n: number, ok: (e: unknown) => boolean): v is Recor
   Array.isArray(v)
     ? v.length === n && v.every(ok)
     : isObj(v) && Object.entries(v).every(([k, e]) => isInt(Number(k), 0, n - 1) && ok(e));
+const isGemCounts = (v: unknown): boolean => isObj(v) && Object.values(v).every((n) => isInt(n));
+/** Mine de gemmes ou port de pêche (absents des anciennes sauvegardes : créés à la première horloge). */
+const isGems = (g: unknown): boolean =>
+  isObj(g) &&
+  isArrayOf(g.foreuses, (d) => d === null || (isObj(d) && isInt(d.tier, 1) && isInt(d.debut, Number.MIN_SAFE_INTEGER) && isGemCounts(d.stock) && (d.consommable === undefined || isStr(d.consommable)))) &&
+  isGemCounts(g.stock) &&
+  isInt(g.rng, 0, 0xffffffff) &&
+  isInt(g.serie) &&
+  (g.dernierJour === undefined || isInt(g.dernierJour, Number.MIN_SAFE_INTEGER)) &&
+  isInt(g.fuseau, -14 * 60, 14 * 60) &&
+  (g.heureAdmin === undefined || isInt(g.heureAdmin, 0, 24 * 60 - 1)) &&
+  (g.legendes === undefined || isArrayOf(g.legendes, isStr)) &&
+  (g.carnet === undefined || (isObj(g.carnet) && Object.values(g.carnet).every((v) => v === 1))) &&
+  (g.paliers === undefined || isInt(g.paliers)) &&
+  (g.commande === undefined || (isObj(g.commande) && isStr(g.commande.gemme) && isInt(g.commande.qte, 1) && isInt(g.commande.prix, 1) && isInt(g.commande.echeance, Number.MIN_SAFE_INTEGER))) &&
+  (g.prochaineCommande === undefined || isInt(g.prochaineCommande, Number.MIN_SAFE_INTEGER)) &&
+  (g.evenementForce === undefined || (isObj(g.evenementForce) && isInt(g.evenementForce.jour, Number.MIN_SAFE_INTEGER) && isStr(g.evenementForce.id)));
+/** Équipage (absent des anciennes sauvegardes). */
+const isCrew = (c: unknown): boolean =>
+  isObj(c) &&
+  isObj(c.possedes) &&
+  Object.values(c.possedes).every((m) => isObj(m) && isInt(m.rerolls) && isArrayOf(m.bonus, (b) => isObj(b) && isStr(b.type) && isInt(b.valeur))) &&
+  isArrayOf(c.equipes, (e) => e === null || isStr(e)) &&
+  isInt(c.rng, 0, 0xffffffff);
 const isStacks = (v: unknown): boolean => isArrayOf(v, (s) => isObj(s) && isStr(s.item) && isInt(s.count, 1));
 
 function isMachines(v: unknown, tiles: Record<number, number>, width: number, height: number, nextId: number): boolean {
@@ -201,6 +225,7 @@ function isWorld(w: unknown): w is WorldState {
   if (mk !== undefined && !(isObj(mk) && isInt(mk.origine) && isInt(mk.passage) && typeof mk.present === 'boolean' && isArrayOf(mk.offres, isStr) && isArrayOf(mk.prises, isStr))) return false;
   if (w.socles !== undefined && !(isObj(w.socles) && isCells(w.socles, n, isStr))) return false;
   if (w.visiteurs !== undefined && !(isObj(w.visiteurs) && isInt(w.visiteurs.or) && isInt(w.visiteurs.reste))) return false;
+  if (w.ponts !== undefined && !(isObj(w.ponts) && Object.values(w.ponts).every((v) => v === 1))) return false;
   if (w.projets !== undefined && !(isObj(w.projets) && Object.values(w.projets).every((p) => isObj(p) && isObj(p.livre) && Object.values(p.livre).every((n) => isInt(n)) && (p.termine === undefined || p.termine === 1)))) return false;
   if (w.trouvailles !== undefined && !(isObj(w.trouvailles) && Object.values(w.trouvailles).every((v) => isInt(v, 1)))) return false;
   if (w.reperes !== undefined && !(isObj(w.reperes) && Object.values(w.reperes).every((v) => v === 1))) return false;
@@ -217,6 +242,7 @@ function isWorld(w: unknown): w is WorldState {
   if (!isMachines(w.machines, w.tiles, width, height, w.nextEntityId)) return false;
   if (!isCells(w.beltDirs, n, (d) => isInt(d, 0, 3))) return false;
   if (w.beltKinds !== undefined && !(isObj(w.beltKinds) && isCells(w.beltKinds, n, (k) => isInt(k, 1, 3)))) return false;
+  if (w.splitFilters !== undefined && !(isObj(w.splitFilters) && Object.values(w.splitFilters).every((l) => isArrayOf(l, (f) => f === null || isStr(f))))) return false;
   if (w.tunnels !== undefined && !(isObj(w.tunnels) && isCells(w.tunnels, n, (t) => isInt(t, 0, n - 1)))) return false;
   const isSegment = (s: unknown): boolean =>
     isObj(s) &&
@@ -235,6 +261,11 @@ function isWorld(w: unknown): w is WorldState {
   if (w.orders !== undefined && !isOrders(w.orders)) delete w.orders;
   if (w.news !== undefined && !isNews(w.news)) delete w.news;
   if (w.evenements !== undefined && !isEvenements(w.evenements)) delete w.evenements;
+  // Mine ou port illisible : il repart de zéro sans perdre la partie.
+  if (w.gemmes !== undefined && !isGems(w.gemmes)) delete w.gemmes;
+  if (w.peche !== undefined && !isGems(w.peche)) delete w.peche;
+  // Équipage illisible : il repart de zéro sans perdre la partie.
+  if (w.crew !== undefined && !isCrew(w.crew)) delete w.crew;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;

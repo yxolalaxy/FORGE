@@ -9,6 +9,8 @@ import type { TutorialState } from './tutorial';
 import type { QuestState } from './quests';
 import type { TresorsState } from './tresors';
 import type { EvenementsState } from './evenements';
+import type { GemState } from './gemmes';
+import type { CrewState } from './equipage';
 import type { MachineState } from './machines';
 
 // ---------------------------------------------------------------------------
@@ -226,6 +228,12 @@ export interface WorldState {
   beltDirs: CellMap;
   /** Tapis spéciaux : index de case → BELT_SPLITTER, BELT_TUNNEL_IN ou _OUT. Absent : aucun. */
   beltKinds?: CellMap;
+  /**
+   * Filtres des splitters : case → [devant, droite, gauche], un objet ou null
+   * (« le reste »). Un objet filtré ne part que par ses sorties ; les autres
+   * par les sorties sans filtre.
+   */
+  splitFilters?: Record<number, Array<string | null>>;
   /** Souterrains : case d'entrée → case de sortie. */
   tunnels?: CellMap;
   /**
@@ -311,6 +319,8 @@ export interface WorldState {
   visiteurs?: VisitorState;
   /** Projets de livraison entamés (id → livraisons). */
   projets?: Record<string, ProjectState>;
+  /** Archipel : ponts ouverts (`de-vers` → 1). Absent : tous fermés. */
+  ponts?: Record<string, 1>;
   /** Île : vrai quand `cleared` protège les constructions du fleuve. */
   fleuve?: boolean;
   /** Convoi au port ; absent avant la recherche « convois ». */
@@ -331,6 +341,12 @@ export interface WorldState {
   ruines?: CellMap;
   /** Fragments de plan trouvés : réduction en % par recherche. Absent : aucun. */
   fragments?: Record<ResearchId, number>;
+  /** Mine de gemmes de la grotte ; absent avant sa première horloge (anciennes sauvegardes : créé au besoin). */
+  gemmes?: GemState;
+  /** Port de pêche du mini port (même format que la mine) ; absent avant sa première horloge. */
+  peche?: GemState;
+  /** Équipage : personnages possédés et équipés. Absent : aucun (anciennes sauvegardes). */
+  crew?: CrewState;
 }
 
 /** Petit monde non naturel : ses trois grilles sont des tableaux de longueur width · height. */

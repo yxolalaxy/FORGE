@@ -206,6 +206,11 @@ export function validateReperes(
       if (a.projet !== undefined) def.action.projet = text(a.projet);
       if (def.action.libelle === '' || def.action.type === '') p.add(`${where} : action : libelle et type attendus`);
     }
+    if (e.action2 !== undefined) {
+      const a = rec(e.action2);
+      def.action2 = { libelle: text(a.libelle), type: text(a.type) };
+      if (def.action2.libelle === '' || def.action2.type === '') p.add(`${where} : action2 : libelle et type attendus`);
+    }
     if (e.effet !== undefined) {
       if (e.effet !== 'revelerCote') p.add(`${where} : effet inconnu`);
       else def.effet = e.effet;
@@ -571,6 +576,10 @@ function ile(p: Sink, where: string, raw: unknown, refs: IslandRefs, costs: Rec,
     if (!/^#[0-9a-f]{6}$/i.test(text(t.couleur)) || Number.isNaN(alpha)) p.add(`${where} : teinte : couleur et alpha attendus`);
     else out.teinte = { couleur: text(t.couleur), alpha };
   }
+  if (e.amasSupplementairesPct !== undefined) {
+    out.amasSupplementairesPct = int(e.amasSupplementairesPct);
+    if (!(out.amasSupplementairesPct >= 0 && out.amasSupplementairesPct <= 100)) p.add(`${where} : amasSupplementairesPct : entier de 0 à 100 attendu`);
+  }
   if (e.ilot !== undefined) {
     const i = rec(e.ilot);
     out.ilot = { emplacement: text(i.emplacement), quete: text(i.quete) };
@@ -658,6 +667,8 @@ export function validateIsland(p: Sink, raw: unknown, refs: IslandRefs, pieces: 
   out.ponts = list(e.ponts).map((entry, i) => {
     const d = rec(entry);
     const b: BridgeDef = { de: text(d.de), vers: text(d.vers), x: pair(d.x), y: pair(d.y) };
+    if (d.projet !== undefined) b.projet = text(d.projet);
+    if (d.projetSeul === true) b.projetSeul = true;
     if (!ids.has(b.de) || !ids.has(b.vers)) p.add(`${file} : ponts[${i}] : emplacements inconnus`);
     if (!(b.x[0] <= b.x[1] && b.y[0] <= b.y[1])) p.add(`${file} : ponts[${i}] : bornes x et y attendues`);
     return b;

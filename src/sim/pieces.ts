@@ -1,6 +1,7 @@
 /** Pièces rares : tirage à la fin d'un cycle d'extraction (déterministe, générateur à part). */
 import type { GameData, MachineBalance, MachineDef, MachineState, PieceId, WorldState } from '../core/types';
 import { rngAdvance, rngValue } from './rng';
+import { crewBonus } from './equipage';
 
 /** Prévient d'une pièce gagnée (retour visuel) ; rien n'en est sauvegardé. */
 export type PieceListener = (piece: PieceId, machine: Readonly<MachineState>) => void;
@@ -16,7 +17,9 @@ export function rollPiece(
   bal: Readonly<MachineBalance>,
   onPiece?: PieceListener,
 ): void {
-  const rate = bal.tauxPiece ?? 0;
+  // Équipage : chance relative en % (+10 % : 2 % devient 2,2 %).
+  const bonus = crewBonus(world, 'chancePiece');
+  const rate = bonus === 0 ? (bal.tauxPiece ?? 0) : ((bal.tauxPiece ?? 0) * (100 + bonus)) / 100;
   if (rate <= 0) return;
   const list = data.pieces ?? [];
   for (let i = 0; i < list.length; i += 1) {

@@ -33,6 +33,12 @@ import convois from '../../data/convois.json';
 import marchand from '../../data/marchand.json';
 import tresors from '../../data/tresors.json';
 import evenements from '../../data/evenements.json';
+import gemmes from '../../data/gemmes.json';
+import gemmesBalance from '../../data/balance/gemmes.json';
+import peche from '../../data/peche.json';
+import pecheBalance from '../../data/balance/peche.json';
+import personnages from '../../data/personnages.json';
+import equipageBalance from '../../data/balance/equipage.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -71,10 +77,31 @@ export function realFiles(keepSizes = false): GameDataFiles {
     marchand,
     tresors,
     evenements,
+    gemmes,
+    gemmesBalance,
+    peche,
+    pecheBalance,
+    personnages,
+    equipageBalance,
     island,
     islandBalance,
     carte,
   }) as GameDataFiles;
   if (!keepSizes) for (const m of files.machines as Array<{ size?: number }>) delete m.size;
+  return files;
+}
+
+/** Sections facultatives des sites (mine, port) : modificateurs testés à part. */
+const SITE_EXTRAS = ['rythme', 'evenements', 'carnet', 'legendaire', 'clients', 'consommables'] as const;
+
+/**
+ * Vraies données, mine et port réduits à leurs règles de base (production,
+ * capacité, série) : sans rythme, événements, carnet, légendaires ni client.
+ */
+export function realFilesBaseSites(): GameDataFiles {
+  const files = realFiles();
+  for (const balance of [files.gemmesBalance, files.pecheBalance] as Array<Record<string, unknown>>) {
+    for (const key of SITE_EXTRAS) delete balance[key];
+  }
   return files;
 }

@@ -27,6 +27,7 @@ import type {
   ParcelRepere,
   ParcelState,
   PassageDef,
+  BridgeDef,
   PlacedRepere,
   PlacedWreck,
   RepereDef,
@@ -424,30 +425,21 @@ export function isParcelRiver(world: Readonly<WorldState>, data: Readonly<GameDa
   return riverCell(data.island!.tailleParcelle, localX(island, parcel, x), localY(island, parcel, y));
 }
 
-/** Vrai si la case (relative à la parcelle) porte un pont dont le projet est terminé. */
-function onBridge(world: Readonly<WorldState>, data: Readonly<GameData>, parcel: Readonly<Parcel>, lx: number, ly: number): boolean {
-  const at = parcel.repere;
-  if (at === undefined) return false;
-  const list = data.reperes!;
-  for (let i = 0; i < list.length; i += 1) {
-    const def = list[i]!;
-    if (def.id !== at.id) continue;
-    const [w, h] = def.bloc.taille;
-    return def.repare !== undefined && Boolean(world.projets?.[def.action?.projet ?? '']?.termine)
-      && lx >= at.x && ly >= at.y && lx < at.x + w && ly < at.y + h;
+/** Pont ouvert (archipel, étape 3) dont le tablier couvre la case, ou null. */
+export function openBridgeAt(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): BridgeDef | null {
+  const open = world.ponts;
+  const bridges = data.island?.ponts;
+  if (open === undefined || bridges === undefined) return null;
+  for (let i = 0; i < bridges.length; i += 1) {
+    const b = bridges[i]!;
+    if (x >= b.x[0] && x <= b.x[1] && y >= b.y[0] && y <= b.y[1] && open[`${b.de}-${b.vers}`] === 1) return b;
   }
-  return false;
+  return null;
 }
 
-/** Vrai si la case est sur le tablier d'un pont réparé. */
+/** Vrai si la case est sur le tablier d'un pont ouvert (tapis et câbles seulement). */
 export function isBridge(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): boolean {
-  const island = world.island;
-  const layout = island && islandLayout(data);
-  if (island === undefined || layout === undefined) return false;
-  const p = parcelIndexAt(layout, island, x, y);
-  if (p < 0) return false;
-  const parcel = layout.parcels[p]!;
-  return onBridge(world, data, parcel, localX(island, parcel, x), localY(island, parcel, y));
+  return openBridgeAt(world, data, x, y) !== null;
 }
 
 /**
@@ -675,8 +667,11 @@ export function islandRefusal(world: Readonly<WorldState>, data: Readonly<GameDa
   const layout = islandLayout(data);
   if (layout === undefined) return null;
   const p = parcelIndexAt(layout, island, x, y);
+  if (p >= 0 && !layout.parcels[p]!.mer && island.parcels[p] === 'defrichee') return null;
+  // Un pont ouvert est constructible, même sur la mer ou sous le brouillard.
+  if (openBridgeAt(world, data, x, y) !== null) return null;
   if (p < 0 || layout.parcels[p]!.mer) return 'sea';
-  return island.parcels[p] === 'defrichee' ? null : 'notCleared';
+  return 'notCleared';
 }
 
 /** Retire `count` objets des entrepôts (stock déjà vérifié). */
@@ -765,17 +760,23 @@ export function clearParcel(world: WorldState, data: Readonly<GameData>, x: numb
 
   for (const [id, n] of Object.entries(items)) takeStored(world, data, id, n);
   for (const [id, n] of Object.entries(cost.pieces)) (world.pieces ??= {})[id]! -= n;
-  island.parcels[index] = 'defrichee';
-  spotAround(world, data, layout, parcel);
+  openZone(world, data, index);
   grantCave(world, data, parcel, index);
-  // Les rivages voisins viennent avec, gratuitement.
+  return null;
+}
+
+/** Défriche la zone sans rien payer (mutation), repère ses voisines ; ses rivages viennent avec. */
+export function openZone(world: WorldState, data: Readonly<GameData>, index: number): void {
+  const island = world.island!;
+  const layout = islandLayout(data)!;
+  island.parcels[index] = 'defrichee';
+  spotAround(world, data, layout, layout.parcels[index]!);
   for (const o of layout.zones.voisines[index] ?? []) {
     const next = layout.parcels[o]!;
     if (!next.rivage || next.reservee || island.parcels[o] === 'defrichee') continue;
     island.parcels[o] = 'defrichee';
     spotAround(world, data, layout, next);
   }
-  return null;
 }
 
 /** Explore l'îlot (mutation) : butin direct dans l'inventaire, une seule fois. */

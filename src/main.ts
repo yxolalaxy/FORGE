@@ -35,6 +35,12 @@ import convois from '../data/convois.json';
 import marchand from '../data/marchand.json';
 import tresors from '../data/tresors.json';
 import evenements from '../data/evenements.json';
+import gemmes from '../data/gemmes.json';
+import gemmesBalance from '../data/balance/gemmes.json';
+import peche from '../data/peche.json';
+import pecheBalance from '../data/balance/peche.json';
+import personnages from '../data/personnages.json';
+import equipageBalance from '../data/balance/equipage.json';
 import spriteLooks from '../data/sprites.json';
 import { skinEmojis } from './assets/emojiSkin';
 import { packIcon } from './assets/packImages';
@@ -71,6 +77,11 @@ import {
   canTell,
   fragmentsText,
   trackerText,
+  bridgeOfProject,
+  bridgeStatus,
+  mineOpen,
+  mineView,
+  crewView,
 } from './sim/index';
 import { ADMIN_SAVE_KEY, createAutosave, encodeSave, fromSaveCode, loadGame, SAVE_KEY, toSaveCode, type Autosave } from './save/index';
 import { openIndexedDbStore } from './save/storage';
@@ -80,6 +91,7 @@ import { initDiscovery } from './ui/discovery';
 import { initFeedback } from './ui/feedback';
 import { initFlowPanel } from './ui/flow';
 import { initMachinePanel } from './ui/machinePanel';
+import { initSplitterPanel } from './ui/splitterPanel';
 import { initEnergyIndicator } from './ui/energy';
 import { initEnergyView } from './ui/energyView';
 import { initMarket } from './ui/market';
@@ -87,10 +99,12 @@ import { initNewGame } from './ui/newGame';
 import { initRecentre } from './ui/recentre';
 import { initStartMenu } from './ui/startMenu';
 import { initMerchantPanel } from './ui/marchand';
+import { initMineScreen, localFuseau } from './ui/mine';
 import { initOrders } from './ui/orders';
 import { initTrouvailles } from './ui/trouvaille';
 import { initRepereBubble } from './ui/repere';
 import { initMaison } from './ui/maison';
+import { initEquipage } from './ui/equipage';
 import { initQuests } from './ui/quetes';
 import { CONVOY_SHEET, initProjectPanel } from './ui/projet';
 import { initStandPanel } from './ui/stand';
@@ -144,7 +158,7 @@ async function main(): Promise<void> {
 
   const files = { eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, islandBalance, epaves, reperes, trouvailles, trouvaillesBalance, quetes };
   // Archipel : généré de data/ile.json (terrains de data/carte.json).
-  const mainData = buildGameData({ ...files, carte, projets, passages, convois, marchand, tresors, evenements });
+  const mainData = buildGameData({ ...files, carte, projets, passages, convois, marchand, tresors, evenements, gemmes, gemmesBalance, peche, pecheBalance, personnages, equipageBalance });
   // Îlot du naufrage (E6) : sa carte, ni projets, ni passages, ni convois, ni marchand.
   const isletResponse = await fetch(`${import.meta.env.BASE_URL}maps/ilot.tmj`);
   if (!isletResponse.ok) throw new Error(`FORGE : carte de l'îlot introuvable (${isletResponse.status})`);
@@ -198,6 +212,7 @@ async function main(): Promise<void> {
     const view = { width: window.innerWidth, height: window.innerHeight };
     pieceCounter.fly(piece, worldToScreen(input.getCamera(), view, center, ISO_PROJECTION));
   });
+  const splitterPanel = initSplitterPanel(host, world, data, (cmd) => runner.enqueue(cmd));
   const machinePanel = initMachinePanel(host, world, data, (cmd) => runner.enqueue(cmd), (m) => isBarrenExtractor(world, data, m), (text) => feedback.showMessage(text));
   /** Épave tapée, en attente de la commande : disparue = démontée. */
   let dismantling: { wreck: PlacedWreck; from: Vec2 } | null = null;
@@ -230,9 +245,27 @@ async function main(): Promise<void> {
     input.setTool({ kind: 'none' });
     feedback.showMessage('Tape une case libre pour poser le socle.');
   });
-  const projectPanel = initProjectPanel(host, world, data, (cmd) => runner.enqueue(cmd));
+  const projectPanel = initProjectPanel(host, world, data, (cmd) => runner.enqueue(cmd), (projet) => {
+    const bridge = bridgeOfProject(data, projet);
+    return bridge === undefined ? null : bridgeStatus(world, data, bridge);
+  });
   const standPanel = initStandPanel(host, world, data, (cmd) => runner.enqueue(cmd));
   const merchantPanel = initMerchantPanel(host, world, data, (cmd) => runner.enqueue(cmd));
+  // Mine de gemmes : monde à part sous la grotte (rendu et outils admin suivent l'écran).
+  const fuseau = localFuseau();
+  const mineScreen = initMineScreen(host, () => mineView(world, data, Date.now(), fuseau), (cmd) => runner.enqueue(cmd), (inMine) => {
+    renderer.setSiteView(inMine ? 'mine' : null);
+    adminPanel?.setMine(inMine);
+  });
+  // Port de pêche du mini port : même moteur que la mine, ses propres données.
+  const portScreen = data.peche
+    ? initMineScreen(host, () => mineView(world, data, Date.now(), fuseau, 'port'), (cmd) => runner.enqueue(cmd), (inPort) => {
+        renderer.setSiteView(inPort ? 'port' : null);
+        adminPanel?.setPort(inPort);
+      }, { site: 'port', textes: data.peche.textes })
+    : null;
+  // Équipage : écran de la taverne des matelots (île 1).
+  const crewScreen = initEquipage(host, () => crewView(world, data), data, (cmd) => runner.enqueue(cmd), () => world.revision);
   /** La maison : encaisse les visiteurs s'il y a de quoi, sinon ouvre la collection. */
   const openHouse = (): void => {
     const gold = world.visiteurs?.or ?? 0;
@@ -249,6 +282,15 @@ async function main(): Promise<void> {
     ouvrirMaison: openHouse,
     ouvrirProjet: (def) => projectPanel.open(def.action?.projet ?? ''),
     ouvrirConvoi: () => projectPanel.open(CONVOY_SHEET),
+    ouvrirMine: () => {
+      runner.enqueue({ type: 'gemClock', now: Date.now(), fuseau });
+      mineScreen.open();
+    },
+    ouvrirPort: () => {
+      runner.enqueue({ type: 'gemClock', now: Date.now(), fuseau, site: 'port' });
+      portScreen?.open();
+    },
+    ouvrirEquipage: () => crewScreen.open(),
     ouvrirMarchand: () => {
       runner.enqueue({ type: 'merchantClock', now: Date.now() });
       merchantPanel.open();
@@ -302,6 +344,8 @@ async function main(): Promise<void> {
         // tap a tourné la construction : l'outil reprend son nouveau sens.
         if (kind === TILE_MACHINE && (tool.kind === 'none' || (tool.kind !== 'demolish' && isStorage(tile.x, tile.y)))) machinePanel.open(tile.x, tile.y);
         else machinePanel.close();
+        if (tool.kind === 'none' && kind === TILE_BELT && world.beltKinds?.[i] === BELT_SPLITTER) splitterPanel.open(tile.x, tile.y);
+        else splitterPanel.close();
         // Parcelle repérée : sa fiche, hors mode construction seulement.
         if (tool.kind === 'none') parcelPanel.open(tile.x, tile.y);
         else parcelPanel.close();
@@ -387,7 +431,7 @@ async function main(): Promise<void> {
     input.setTool(mode === null ? toolbar.getTool() : { kind: mode });
   });
   const adminPanel = admin
-    ? initAdminPanel(host, world, (cmd) => runner.enqueue(cmd), (speed) => runner.setSpeed(speed))
+    ? initAdminPanel(host, world, (cmd) => runner.enqueue(cmd), (speed) => runner.setSpeed(speed), data)
     : null;
 
   // Partie d'avant l'or payant : capital de départ, une seule fois.
@@ -530,11 +574,13 @@ async function main(): Promise<void> {
     if (home) input.centerOn(home);
   });
 
-  // Convois et marchand suivent l'heure réelle : elle entre dans le monde par commande.
+  // Convois, marchand et mine suivent l'heure réelle : elle entre dans le monde par commande.
   const tickConvoy = (): void => {
     if (hasFunction(world, data, 'convois')) runner.enqueue({ type: 'convoyClock', now: Date.now() });
     runner.enqueue({ type: 'eventClock', now: Date.now() });
     if (world.reperes?.['camp-nomade']) runner.enqueue({ type: 'merchantClock', now: Date.now() });
+    if (mineOpen(world, data)) runner.enqueue({ type: 'gemClock', now: Date.now(), fuseau });
+    if (mineOpen(world, data, 'port')) runner.enqueue({ type: 'gemClock', now: Date.now(), fuseau, site: 'port' });
   };
   tickConvoy();
   setInterval(tickConvoy, 1000);
@@ -559,12 +605,16 @@ async function main(): Promise<void> {
     celebrateWreck();
     energyView.update();
     machinePanel.update();
+    splitterPanel.update();
     parcelPanel.update();
     discoveryCards.update();
     finds.update();
     house.update();
     projectPanel.update();
     merchantPanel.update();
+    mineScreen.update();
+    portScreen?.update();
+    crewScreen.update();
     flow.update();
     customers?.update();
     tutorial?.update();

@@ -1,0 +1,38 @@
+{
+  "_lisez_moi": "Équipage. Bonus en % (entiers). bonus = nombre de bonus tirés par personnage. intervalles = [min, max] par type. Reroll : coût de base par rareté (pièces rares, prises du port, gemmes de la mine), +haussePctParReroll % du coût de base par reroll déjà fait, +verrouPct % avec un bonus verrouillé.",
+  "emplacements": 3,
+  "plafondReductionPct": 60,
+  "raretes": {
+    "commun": {"nom": "Commun", "couleur": "#b8bcc2", "bonus": 2, "intervalles": {
+      "vitesse": [2, 5], "chancePiece": [5, 12], "prixVente": [2, 4], "coutAmelioration": [3, 6],
+      "mineProduction": [3, 6], "mineValeur": [2, 4], "mineRare": [5, 10], "mineCout": [3, 6],
+      "portPrises": [3, 6], "portValeur": [2, 4], "portLegende": [10, 20], "portCout": [3, 6]}},
+    "peu-commun": {"nom": "Peu commun", "couleur": "#5cb85c", "bonus": 2, "intervalles": {
+      "vitesse": [4, 8], "chancePiece": [10, 20], "prixVente": [3, 6], "coutAmelioration": [5, 9],
+      "mineProduction": [5, 9], "mineValeur": [3, 6], "mineRare": [8, 16], "mineCout": [5, 9],
+      "portPrises": [5, 9], "portValeur": [3, 6], "portLegende": [15, 30], "portCout": [5, 9]}},
+    "rare": {"nom": "Rare", "couleur": "#3f8fd6", "bonus": 3, "intervalles": {
+      "vitesse": [6, 11], "chancePiece": [15, 30], "prixVente": [5, 8], "coutAmelioration": [7, 12],
+      "mineProduction": [7, 12], "mineValeur": [5, 8], "mineRare": [12, 24], "mineCout": [7, 12],
+      "portPrises": [7, 12], "portValeur": [5, 8], "portLegende": [25, 45], "portCout": [7, 12]}},
+    "epique": {"nom": "Épique", "couleur": "#a058d6", "bonus": 3, "intervalles": {
+      "vitesse": [9, 15], "chancePiece": [25, 45], "prixVente": [7, 11], "coutAmelioration": [10, 16],
+      "mineProduction": [10, 16], "mineValeur": [7, 11], "mineRare": [20, 35], "mineCout": [10, 16],
+      "portPrises": [10, 16], "portValeur": [7, 11], "portLegende": [40, 70], "portCout": [10, 16]}},
+    "legendaire": {"nom": "Légendaire", "couleur": "#e8a33d", "bonus": 3, "intervalles": {
+      "vitesse": [12, 20], "chancePiece": [40, 70], "prixVente": [10, 15], "coutAmelioration": [14, 22],
+      "mineProduction": [14, 22], "mineValeur": [10, 15], "mineRare": [30, 50], "mineCout": [14, 22],
+      "portPrises": [14, 22], "portValeur": [10, 15], "portLegende": [60, 100], "portCout": [14, 22]}}
+  },
+  "reroll": {
+    "cout": {
+      "commun": {"pieces": {"rivet": 3}, "poissons": 5, "gemmes": 1},
+      "peu-commun": {"pieces": {"rivet": 5}, "poissons": 8, "gemmes": 2},
+      "rare": {"pieces": {"rivet": 8}, "poissons": 12, "gemmes": 3},
+      "epique": {"pieces": {"rivet": 12, "engrenage": 1}, "poissons": 18, "gemmes": 5},
+      "legendaire": {"pieces": {"rivet": 20, "engrenage": 2}, "poissons": 25, "gemmes": 8}
+    },
+    "haussePctParReroll": 25,
+    "verrouPct": 100
+  }
+}

@@ -72,9 +72,17 @@ export function initRepereBubble(host: HTMLElement, actions: RepereActions = {},
     close();
     action?.();
   });
+  // Second bouton (`action2`), caché sans action enregistrée.
+  let action2: (() => void) | undefined;
+  const second = button(() => {
+    close();
+    action2?.();
+  });
+  second.style.display = 'none';
   panel.appendChild(pictures);
   panel.appendChild(info);
   panel.appendChild(ok);
+  panel.appendChild(second);
   host.appendChild(panel);
 
   return {
@@ -84,6 +92,10 @@ export function initRepereBubble(host: HTMLElement, actions: RepereActions = {},
       pictures.replaceChildren(packIcon('blocks', def.bloc.sprite, def.bloc.icone, '96px'), ...(def.pnj ? [packIcon('pnj', def.pnj.sprite, def.pnj.icone, '64px')] : []));
       info.textContent = [repereText(def, false), ...(data ? unlockLines(def, data) : [])].join('\n');
       ok.textContent = action && def.action ? def.action.libelle : 'Compris';
+      const run2 = def.action2 ? actions[def.action2.type] : undefined;
+      action2 = run2 && (() => run2(def));
+      second.textContent = def.action2?.libelle ?? '';
+      second.style.display = action2 ? 'block' : 'none';
       panel.style.display = 'block';
     },
     close,

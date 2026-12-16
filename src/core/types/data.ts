@@ -4,6 +4,8 @@ import type { TutorialDef } from './tutorial';
 import type { QuestsDef } from './quests';
 import type { TresorsDef } from './tresors';
 import type { EvenementsDef } from './evenements';
+import type { GemmesDef } from './gemmes';
+import type { CharacterDef, CrewBalance } from './equipage';
 import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
 import type { IslandDef, WreckDef, PieceDef, ConvoyDef, MerchantDef, PassageDef, ProjectDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
 
@@ -483,6 +485,14 @@ export interface GameData {
   tresors?: TresorsDef;
   /** data/evenements.json (facultatif). */
   evenements?: EvenementsDef;
+  /** data/gemmes.json et data/balance/gemmes.json : mine de la grotte (facultatif). */
+  gemmes?: GemmesDef;
+  /** data/peche.json et data/balance/peche.json : port de pêche du mini port (facultatif). */
+  peche?: GemmesDef;
+  /** data/personnages.json (facultatif). */
+  personnages?: CharacterDef[];
+  /** data/balance/equipage.json (facultatif, avec les personnages). */
+  equipage?: CrewBalance;
   /** Îlot du naufrage : présent seulement dans les données du tutoriel. */
   tutoriel?: TutorialDef;
   /** data/passages.json (facultatif, grande île seulement). */
@@ -546,6 +556,15 @@ export interface GameDataFiles {
   quetes?: unknown;
   tresors?: unknown;
   evenements?: unknown;
+  /** data/gemmes.json et data/balance/gemmes.json (facultatifs, ensemble). */
+  gemmes?: unknown;
+  gemmesBalance?: unknown;
+  /** data/peche.json et data/balance/peche.json (facultatifs, ensemble). */
+  peche?: unknown;
+  pecheBalance?: unknown;
+  /** data/personnages.json et data/balance/equipage.json (facultatifs, ensemble). */
+  personnages?: unknown;
+  equipageBalance?: unknown;
   /** data/passages.json (facultatif). */
   passages?: unknown;
   convois?: unknown;

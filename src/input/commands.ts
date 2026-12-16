@@ -2,7 +2,7 @@
  * Traduction d'un tap ou d'un tracé en commande selon l'outil courant.
  * Fonctions pures : ni DOM, ni caméra ; `world` est seulement lu.
  */
-import { BELT_PLAIN, NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
+import { BELT_PLAIN, BELT_SPLITTER, NATURE_NONE, TILE_BELT, TILE_BLOCK, TILE_EMPTY, TILE_MACHINE } from '../core/types';
 import type { BuildTool, Command, Direction, TileCoord, TileKind, WorldState } from '../core/types';
 import { beltCellsFromPath, type NatureAt } from './beltPath';
 
@@ -31,7 +31,8 @@ export function commandForTap(
   const rotate: Command | null = kind === TILE_MACHINE || kind === TILE_BELT ? { type: 'rotate', x, y } : null;
   switch (tool.kind) {
     case 'none':
-      return kind === TILE_BELT ? rotate : null;
+      // Un splitter ouvre sa fiche (filtre, rotation) au lieu de tourner.
+      return kind === TILE_BELT && beltKind !== BELT_SPLITTER ? rotate : null;
     case 'block':
       if (kind === TILE_EMPTY) return { type: 'placeTile', x, y };
       if (kind === TILE_BLOCK) return { type: 'removeTile', x, y };

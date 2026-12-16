@@ -18,7 +18,8 @@ describe('correspondance jeu → pack', () => {
     const blocks: Record<string, string> = looks.blocks;
     for (const r of reperes) {
       for (const look of [r.bloc, ...(r.bloc.stades ?? []), ...(r.repare ? [r.repare] : [])]) {
-        if ('sprite' in look) expect([...pack.keys()], look.sprite).toContain(blocks[look.sprite]);
+        // Sans sprite (taverne de l'équipage) : le symbole sert de repli.
+        if ('sprite' in look && look.sprite !== undefined) expect([...pack.keys()], look.sprite).toContain(blocks[look.sprite]);
       }
     }
   });

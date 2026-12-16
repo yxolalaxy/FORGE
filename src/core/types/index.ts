@@ -29,3 +29,5 @@ export * from './tutorial';
 export * from './quests';
 export * from './tresors';
 export * from './evenements';
+export * from './gemmes';
+export * from './equipage';

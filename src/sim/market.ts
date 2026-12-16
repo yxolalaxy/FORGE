@@ -147,11 +147,12 @@ export function discoverItem(world: WorldState, data: Readonly<GameData>, item: 
  * saturation monte et le prix est recalculé. Refusé (false) si l'objet n'a
  * pas de valeur dans les données actuelles.
  */
-export function sellItem(world: WorldState, data: Readonly<GameData>, item: ItemId): boolean {
+export function sellItem(world: WorldState, data: Readonly<GameData>, item: ItemId, bonusPct = 0): boolean {
   const q = discoverItem(world, data, item);
   if (q === undefined) return false;
   const bal = data.balance.market;
-  earn(world, q.price);
+  // Prime de l'équipage (en %) : sur l'or reçu, sans changer le cours.
+  earn(world, bonusPct > 0 ? Math.floor((q.price * (100 + bonusPct)) / 100) : q.price);
   const s = q.saturation + bal.saturationPerSalePermille;
   q.saturation = s > bal.maxSaturationPermille ? bal.maxSaturationPermille : s;
   requote(world, data, item);
@@ -171,34 +172,43 @@ export function quoteTicks(bal: Readonly<MarketBalance>): number {
  * 2) trend += s + trunc((1000 − trend) × reversionPct / 100), borné à [min, max] ;
  * 3) saturation −= ⌈saturation × saturationRecoveryPct / 100⌉ ;
  * 4) prix recalculé et ajouté à l'historique (le plus ancien sort s'il est plein).
+ * Puis les gemmes (data/gemmes.json) et les prises (data/peche.json) découvertes, dans l'ordre des fichiers.
  */
 export function stepMarket(world: WorldState, data: Readonly<GameData>): void {
   const bal = data.balance.market;
   if (world.tick % quoteTicks(bal) !== 0) return;
-  const market = world.market;
-  const quotes = market.quotes;
   const items = data.items;
+  for (let i = 0; i < items.length; i += 1) stepQuote(world, data, (items[i] as ItemDef).id);
+  // Gemmes de la mine (après les objets : l'ordre des tirages des objets ne change pas).
+  const gems = data.gemmes?.gemmes;
+  if (gems !== undefined) for (let i = 0; i < gems.length; i += 1) stepQuote(world, data, gems[i]!.id);
+  // Puis les prises du port de pêche.
+  const fish = data.peche?.gemmes;
+  if (fish !== undefined) for (let i = 0; i < fish.length; i += 1) stepQuote(world, data, fish[i]!.id);
+}
+
+/** Une cotation de `id` s'il est découvert et a une valeur (voir `stepMarket`). */
+function stepQuote(world: WorldState, data: Readonly<GameData>, id: ItemId): void {
+  const bal = data.balance.market;
+  const market = world.market;
+  const q = market.quotes[id];
+  if (q === undefined) return;
+  const value = data.itemValues[id];
+  if (value === undefined) return;
   const span = 2 * bal.volatilityPermille + 1;
-  for (let i = 0; i < items.length; i += 1) {
-    const id = (items[i] as ItemDef).id;
-    const q = quotes[id];
-    if (q === undefined) continue;
-    const value = data.itemValues[id];
-    if (value === undefined) continue;
-    market.rng = rngAdvance(market.rng);
-    const s = (rngValue(market.rng) % span) - bal.volatilityPermille;
-    let t = q.trend + s + Math.trunc(((PERMILLE - q.trend) * bal.reversionPct) / 100);
-    if (t < bal.minPermille) t = bal.minPermille;
-    if (t > bal.maxPermille) t = bal.maxPermille;
-    q.trend = t;
-    q.saturation -= Math.floor((q.saturation * bal.saturationRecoveryPct + 99) / 100);
-    q.price = quotePrice(value, q.trend, q.saturation, bal, newsBonus(world, id));
-    const h = q.history;
-    if (h.length < bal.historyLength) {
-      h.push(q.price);
-    } else {
-      for (let k = 1; k < h.length; k += 1) h[k - 1] = h[k] as number;
-      h[h.length - 1] = q.price;
-    }
+  market.rng = rngAdvance(market.rng);
+  const s = (rngValue(market.rng) % span) - bal.volatilityPermille;
+  let t = q.trend + s + Math.trunc(((PERMILLE - q.trend) * bal.reversionPct) / 100);
+  if (t < bal.minPermille) t = bal.minPermille;
+  if (t > bal.maxPermille) t = bal.maxPermille;
+  q.trend = t;
+  q.saturation -= Math.floor((q.saturation * bal.saturationRecoveryPct + 99) / 100);
+  q.price = quotePrice(value, q.trend, q.saturation, bal, newsBonus(world, id));
+  const h = q.history;
+  if (h.length < bal.historyLength) {
+    h.push(q.price);
+  } else {
+    for (let k = 1; k < h.length; k += 1) h[k - 1] = h[k] as number;
+    h[h.length - 1] = q.price;
   }
 }

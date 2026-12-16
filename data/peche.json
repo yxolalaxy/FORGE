@@ -1,0 +1,31 @@
+{
+  "textes": {"titre": "Port de pêche", "icone": "🎣", "engins": "Filets et bateaux", "prises": "prises", "libre": "Mouillage libre", "libreIcone": "🌊"},
+  "raretes": [
+    {"id": "commune", "nom": "Commune", "couleur": "#b8c4cc"},
+    {"id": "peu-commune", "nom": "Peu commune", "couleur": "#6fcf6f"},
+    {"id": "rare", "nom": "Rare", "couleur": "#4aa3ff"},
+    {"id": "epique", "nom": "Épique", "couleur": "#b66dff"},
+    {"id": "legendaire", "nom": "Légendaire", "couleur": "#ffb627"}
+  ],
+  "gemmes": [
+    {"id": "sardine", "nom": "Sardine", "icone": "🐟", "rarete": "commune", "valeurBase": 6},
+    {"id": "maquereau", "nom": "Maquereau", "icone": "🐠", "rarete": "peu-commune", "valeurBase": 12},
+    {"id": "thon", "nom": "Thon", "icone": "🐡", "rarete": "rare", "valeurBase": 40},
+    {"id": "homard", "nom": "Homard", "icone": "🦞", "rarete": "rare", "valeurBase": 90},
+    {"id": "espadon", "nom": "Espadon", "icone": "🗡️", "rarete": "epique", "valeurBase": 180},
+    {"id": "perle", "nom": "Perle", "icone": "🦪", "rarete": "legendaire", "valeurBase": 400}
+  ],
+  "legendaires": [
+    {"id": "perle-puerto", "nom": "Perle géante de Puerto Princesa", "icone": "🫧", "anecdote": "Un pêcheur philippin a gardé sous son lit pendant dix ans une perle de bénitier de 34 kg, longue de 67 cm, avant qu'elle ne soit présentée au public en 2016."},
+    {"id": "coelacanthe", "nom": "Cœlacanthe", "icone": "🐉", "anecdote": "On le croyait disparu depuis 66 millions d'années. En 1938, Marjorie Courtenay-Latimer en a repéré un dans les prises d'un chalutier sud-africain."}
+  ],
+  "carte": {
+    "largeur": 11,
+    "hauteur": 8,
+    "entree": [5, 7],
+    "emplacements": [[4, 3], [6, 3], [1, 4], [9, 4], [5, 1]],
+    "torches": [[5, 2], [2, 4], [8, 4], [0, 7], [10, 7]],
+    "lampes": [[5, 6]],
+    "roches": [[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[5,2],[5,3],[5,4],[5,5],[5,6],[2,4],[3,4],[4,4],[6,4],[7,4],[8,4]]
+  }
+}

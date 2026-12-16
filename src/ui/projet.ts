@@ -42,6 +42,14 @@ export interface DeliverySheet {
   open: boolean;
 }
 
+/** Conditions d'un pont (archipel, étape 3) : fournies par main (la simulation reste hors de l'interface). */
+export interface BridgeSheetInfo {
+  zones: { done: number; total: number };
+  houses: { done: number; total: number };
+  project: boolean;
+  blocked: boolean;
+}
+
 export const CONVOY_SHEET = 'convoi';
 
 export function convoySheet(world: Readonly<WorldState>, data: Readonly<GameData>, now: number): DeliverySheet {
@@ -60,7 +68,7 @@ export function convoySheet(world: Readonly<WorldState>, data: Readonly<GameData
   return { title: `⛵ Convoi (${def.transport}) : départ dans ${minutes(state.echeance)} min\n${each} or par caisse, +${bonus} or si complet`, done: false, lots, open: true };
 }
 
-export function initProjectPanel(host: HTMLElement, world: Readonly<WorldState>, data: Readonly<GameData>, emit: (cmd: Command) => void): ProjectPanelHandle {
+export function initProjectPanel(host: HTMLElement, world: Readonly<WorldState>, data: Readonly<GameData>, emit: (cmd: Command) => void, bridgeOf: (projet: string) => BridgeSheetInfo | null = () => null): ProjectPanelHandle {
   const { panel, button, destroyButtons } = createSheet('Projet');
   panel.dataset.forgeProject = '';
   const title = document.createElement('div');
@@ -104,7 +112,11 @@ export function initProjectPanel(host: HTMLElement, world: Readonly<WorldState>,
     const def = data.projets?.find((p) => p.id === id);
     if (def === undefined) return null;
     const done = Boolean(world.projets?.[id]?.termine);
-    return { title: done ? `✅ ${def.titre} : terminé` : def.titre, done, lots: projectRows(world, data, def), open: !done };
+    const bridge = bridgeOf(id);
+    if (bridge?.blocked) return { title: `${def.titre}\nLa suite n'est pas encore construite.`, done: false, lots: [], open: false };
+    const mark = (ok: boolean): string => (ok ? '✅' : '▫️');
+    const conditions = bridge === null ? '' : `\n${mark(bridge.zones.done >= bridge.zones.total)} Zones ${bridge.zones.done} / ${bridge.zones.total}\n${mark(bridge.houses.done >= bridge.houses.total)} Maisons ${bridge.houses.done} / ${bridge.houses.total}\n${mark(bridge.project)} Livraison`;
+    return { title: (done ? `✅ ${def.titre} : terminé` : def.titre) + conditions, done, lots: projectRows(world, data, def), open: !done };
   };
 
   const update = (): void => {

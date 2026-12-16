@@ -60,7 +60,8 @@
     { "id": "B", "coin": [0, 13], "zones": 2, "rayon": 16 }
   ],
   "ponts": [
-    { "de": "1", "vers": "2", "x": [79, 80], "y": [90, 109] },
+    { "de": "1", "vers": "2", "projet": "passeur", "x": [79, 80], "y": [90, 109] },
+    { "de": "2", "vers": "A", "projet": "tablier", "projetSeul": true, "x": [36, 69], "y": [19, 20] },
     { "de": "2", "vers": "3", "x": [160, 179], "y": [49, 50] },
     { "de": "3", "vers": "4", "x": [259, 260], "y": [90, 109] },
     { "de": "4", "vers": "5", "x": [259, 260], "y": [190, 209] },
@@ -75,6 +76,7 @@
   "iles": [
     {
       "emplacement": "1",
+      "amasSupplementairesPct": 40,
       "ere": "artisanat",
       "region": "cote",
       "nom": "La Côte",
@@ -95,6 +97,7 @@
     },
     {
       "emplacement": "2",
+      "amasSupplementairesPct": 40,
       "ere": "fer",
       "region": "collines",
       "nom": "Les Collines",
@@ -108,12 +111,28 @@
       "gisements": [
         { "ressource": "mine-fer", "poids": 3, "cases": 10 },
         { "ressource": "mine-cuivre", "poids": 2, "cases": 9 },
-        { "ressource": "filon-etain", "poids": 1, "cases": 6 },
         { "ressource": "roche", "poids": 1, "cases": 10 }
       ]
     },
     {
+      "emplacement": "A",
+      "ere": "fer",
+      "region": "annexe",
+      "nom": "L'Îlot d'étain",
+      "sol": "colline",
+      "teinte": { "couleur": "#9aa0a8", "alpha": 0.1 },
+      "nombreObstacles": { "min": 0, "max": 3 },
+      "obstacles": [
+        { "type": "rocher", "poids": 3 },
+        { "type": "souche", "poids": 1 }
+      ],
+      "gisements": [
+        { "ressource": "filon-etain", "poids": 1, "cases": 14 }
+      ]
+    },
+    {
       "emplacement": "3",
+      "amasSupplementairesPct": 40,
       "ere": "industrielle",
       "region": "marais",
       "nom": "Le Marais noir",

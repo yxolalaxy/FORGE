@@ -27,9 +27,11 @@ import { claimStartingGold, machineAt, machinePrice, refundOf, upgradeMachine } 
 import { completeAllResearch, isMachineLocked, selectResearch, settleResearch } from './research';
 import { extractableResource, natureAt } from './terrain';
 import { wreckAt } from './island';
-import { applyReveals, clearParcel, clearWholeIsland, exploreAllIslets, isFixedTunnel, isGeyser, islandRefusal, syncIsland, removeObstacle, repereAt, searchRuin } from './island';
+import { applyReveals, clearParcel, isBridge, clearWholeIsland, exploreAllIslets, isFixedTunnel, isGeyser, islandRefusal, syncIsland, removeObstacle, repereAt, searchRuin } from './island';
 import { convoyClock, fillConvoy } from './convoys';
 import { buyOffer, merchantClock, nextPassage, sellDuplicate } from './merchant';
+import { equipCharacter, grantCharacter, rerollCharacter, unequipCharacter } from './equipage';
+import { adminGems, buyDrill, deliverGemOrder, gemClock, harvestGems, loadConsumable, sellGems, upgradeDrill } from './gemmes';
 import { ackPrologue } from './steps';
 import { ackDialogue, talkAt } from './quests';
 import { completeAllProjects, deliverProject } from './projects';
@@ -42,6 +44,11 @@ const OK: CommandResult = Object.freeze({ ok: true } as const);
 
 function reject(reason: CommandRejectReason): CommandResult {
   return { ok: false, reason };
+}
+
+/** Refus (raison) ou succès d'une règle qui a déjà écrit le monde. */
+function result(reason: CommandRejectReason | null): CommandResult {
+  return reason === null ? OK : reject(reason);
 }
 
 /** Index de la case (x, y) si valide, sinon la raison du refus. */
@@ -92,6 +99,8 @@ export function validatePlaceMachine(
   for (const c of cells) {
     const outside = islandRefusal(world, data, c % width, Math.floor(c / width));
     if (outside !== null) return outside;
+    // Un pont porte des tapis et des câbles, jamais de machine.
+    if (isBridge(world, data, c % width, Math.floor(c / width))) return 'sea';
   }
   for (const c of cells) {
     if ((world.tiles[c] ?? TILE_EMPTY) !== TILE_EMPTY) return 'occupied';
@@ -177,11 +186,13 @@ export function validatePlaceBelts(
 }
 
 /** Index de la case si elle peut recevoir un splitter ou un bout de souterrain. */
-function beltEnd(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): number | CommandRejectReason {
+function beltEnd(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number, tunnel = false): number | CommandRejectReason {
   const i = tileIndex(world, x, y);
   if (typeof i === 'string') return i;
   const outside = islandRefusal(world, data, x, y);
   if (outside !== null) return outside;
+  // Un souterrain ne s'ouvre pas sur un pont.
+  if (tunnel && isBridge(world, data, x, y)) return 'sea';
   const t = world.tiles[i] ?? TILE_EMPTY;
   if ((t !== TILE_EMPTY && t !== TILE_BELT) || isFixedTunnel(world, data, x, y)) return 'occupied';
   return natureAt(world, data, x, y) === NATURE_NONE ? i : 'occupied';
@@ -192,6 +203,7 @@ function removeSpecial(world: WorldState, i: number): void {
   const kind = world.beltKinds?.[i];
   if (kind === undefined || world.beltKinds === undefined) return;
   delete world.beltKinds[i];
+  if (world.splitFilters !== undefined) delete world.splitFilters[i];
   if (kind !== BELT_TUNNEL_IN && kind !== BELT_TUNNEL_OUT) return;
   const tunnels = world.tunnels ?? {};
   for (const key in tunnels) {
@@ -250,7 +262,7 @@ function pickRecipe(world: Readonly<WorldState>, data: Readonly<GameData>, machi
 /** Commandes de construction, que `undo` sait défaire. */
 const UNDOABLE: ReadonlySet<Command['type']> = new Set([
   'placeTile', 'removeTile', 'removeArea', 'placeMachine', 'placeBelts', 'placeSplitter', 'placeTunnel',
-  'rotate', 'upgradeMachine', 'placeCables', 'removeCables', 'pasteBlueprint',
+  'rotate', 'setSplitterFilter', 'upgradeMachine', 'placeCables', 'removeCables', 'pasteBlueprint',
 ]);
 
 function targetsObstacle(world: Readonly<WorldState>, cmd: Command, data: Readonly<GameData>): boolean {
@@ -474,6 +486,22 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       rebuildBelts(world);
       return OK;
     }
+    case 'setSplitterFilter': {
+      const i = tileIndex(world, cmd.x, cmd.y);
+      if (typeof i === 'string') return reject(i);
+      if (world.tiles[i] !== TILE_BELT || world.beltKinds?.[i] !== BELT_SPLITTER) return reject('empty');
+      if (!Number.isInteger(cmd.slot) || cmd.slot < 0 || cmd.slot > 2) return reject('invalidSlot');
+      if (cmd.item !== null && !data.items.some((o) => o.id === cmd.item)) return reject('unknownItem');
+      const cur = world.splitFilters?.[i] ?? [null, null, null];
+      if ((cur[cmd.slot] ?? null) === cmd.item) return OK;
+      const next = [cur[0] ?? null, cur[1] ?? null, cur[2] ?? null];
+      next[cmd.slot] = cmd.item;
+      if (next.every((f) => f === null)) delete (world.splitFilters as Record<number, Array<string | null>>)[i];
+      else (world.splitFilters ??= {})[i] = next;
+      world.revision += 1;
+      rebuildBelts(world);
+      return OK;
+    }
     case 'placeTunnel': {
       if (isMachineLocked(world, data, TUNNEL_ID)) return reject('locked');
       for (const c of [cmd.from, cmd.to]) {
@@ -485,16 +513,20 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       const length = Math.abs(dx) + Math.abs(dy);
       if ((dx !== 0 && dy !== 0) || length < 2) return reject('tunnelShape');
       if (length - 1 > data.balance.belts.tunnelMaxHidden) return reject('tunnelTooLong');
-      const from = beltEnd(world, data, cmd.from.x, cmd.from.y);
-      const to = beltEnd(world, data, cmd.to.x, cmd.to.y);
+      const from = beltEnd(world, data, cmd.from.x, cmd.from.y, true);
+      const to = beltEnd(world, data, cmd.to.x, cmd.to.y, true);
       if (typeof from === 'string') return reject(from);
       if (typeof to === 'string') return reject(to);
       if (world.beltKinds?.[from] || world.beltKinds?.[to]) return reject('occupied');
       const dir = dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0;
       // Cases cachées comprises : un souterrain ne passe pas sous le brouillard.
       for (let k = 1; k < length; k += 1) {
-        const outside = outsideReason(world, data, cmd.from.x + Math.sign(dx) * k, cmd.from.y + Math.sign(dy) * k);
+        const mx = cmd.from.x + Math.sign(dx) * k;
+        const my = cmd.from.y + Math.sign(dy) * k;
+        const outside = outsideReason(world, data, mx, my);
         if (outside !== null) return outside;
+        // Un souterrain ne traverse jamais la mer, pont compris.
+        if (isBridge(world, data, mx, my)) return reject('sea');
       }
       const kinds = (world.beltKinds ??= {});
       for (const i of [from, to]) {
@@ -721,6 +753,33 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       world.revision += 1;
       return OK;
     }
+    case 'gemClock':
+      gemClock(world, data, cmd.now, cmd.fuseau, cmd.site);
+      return OK;
+    case 'buyDrill':
+      return result(buyDrill(world, data, cmd.slot, cmd.now, cmd.site));
+    case 'upgradeDrill':
+      return result(upgradeDrill(world, data, cmd.slot, cmd.now, cmd.site));
+    case 'harvestGems':
+      return result(harvestGems(world, data, cmd.now, cmd.fuseau, cmd.site));
+    case 'sellGems':
+      return result(sellGems(world, data, cmd.gemme, cmd.qte, cmd.site));
+    case 'adminGems':
+      if (world.admin === undefined) return reject('adminDisabled');
+      return result(adminGems(world, data, cmd.now, cmd.action, cmd.fuseau, cmd.site));
+    case 'loadConsumable':
+      return result(loadConsumable(world, data, cmd.slot, cmd.consommable, cmd.now, cmd.site));
+    case 'deliverGemOrder':
+      return result(deliverGemOrder(world, data, cmd.now, cmd.site));
+    case 'grantCharacter':
+      if (world.admin === undefined) return reject('adminDisabled');
+      return result(grantCharacter(world, data, cmd.id));
+    case 'equipCharacter':
+      return result(equipCharacter(world, data, cmd.id, cmd.slot));
+    case 'unequipCharacter':
+      return result(unequipCharacter(world, data, cmd.slot));
+    case 'rerollCharacter':
+      return result(rerollCharacter(world, data, cmd.id, cmd.verrou));
     default: {
       const unreachable: never = cmd;
       return unreachable;

@@ -35,6 +35,23 @@ describe('sim — splitter', () => {
     expect(itemsAt(w, 3, 1)).toEqual(['verre']);
   });
 
+  it('filtres : deux sorties filtrées et une « reste »', () => {
+    const w = splitter();
+    placeLine(w, [{ x: 4, y: 2, dir: 1 }], DATA);
+    const set = (slot: number, item: string | null) => run(w, { type: 'setSplitterFilter', x: 3, y: 2, slot, item });
+    expect(set(0, 'fer')).toEqual({ ok: true }); // devant : fer
+    expect(set(2, 'verre')).toEqual({ ok: true }); // gauche (nord) : verre ; droite (sud) : le reste
+    injectItems(w, segmentOf(w, 0, 2), ['fer', 'verre', 'bois'], [340, 250, 160]);
+    ticks(w, 100);
+    expect(itemsAt(w, 4, 2)).toEqual(['fer']);
+    expect(itemsAt(w, 3, 1)).toEqual(['verre']);
+    expect(itemsAt(w, 3, 3)).toEqual(['bois']);
+    expect(set(3, 'fer')).toEqual({ ok: false, reason: 'invalidSlot' });
+    expect(set(1, 'nope')).toEqual({ ok: false, reason: 'unknownItem' });
+    expect(run(w, { type: 'setSplitterFilter', x: 0, y: 0, slot: 0, item: 'fer' })).toEqual({ ok: false, reason: 'empty' });
+    expect(decodeSave(encodeSave(w, { x: 0, y: 0, zoom: 1 }))).not.toBeNull();
+  });
+
   it('sortie bouchée : tout passe par l’autre', () => {
     const w = splitter();
     injectItems(w, segmentOf(w, 3, 3), ['fer', 'fer', 'fer', 'fer', 'fer'], [120, 90, 60, 30, 0]);

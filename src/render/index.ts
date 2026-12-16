@@ -4,7 +4,7 @@
  *
  * Ordre des couches : herbe (motif répété) → sol (eau, terre, minerai, grille)
  * → mer de l'île → tapis → objets sur tapis → décor, blocs et machines (triés
- * en profondeur) → brouillard et pas de tir → aperçu → vue énergie (grisé, câbles, réseaux ; masquée en temps normal). La caméra est en pixels de grille ; la projection est appliquée
+ * en profondeur) → brouillard et pas de tir → aperçu → vue énergie (grisé, câbles, réseaux ; masquée en temps normal) ; puis la mine de gemmes et le port de pêche (plein écran, à la place de l'île quand l'un d'eux est ouvert). La caméra est en pixels de grille ; la projection est appliquée
  * ici (./iso.ts).
  *
  * N'importe que des types/constantes de ../core/types (ni src/input, ni src/sim).
@@ -17,6 +17,7 @@ import {
   type GameData,
   type IslandQuery,
   type PowerQuery,
+  type SiteId,
   type TerrainQuery,
   type WorldState,
 } from '../core/types';
@@ -31,6 +32,8 @@ import { createIslandView } from './island';
 import { createTresorsView } from './tresors';
 import { createEvenementsView } from './evenements';
 import { createMachinesView } from './machines';
+import { createMineView } from './mine';
+import { createPortView } from './port';
 import { createOffshoreView } from './offshore';
 import { createSceneryView } from './scenery';
 import { loadSprites, type SpriteLooks } from './sprites';
@@ -58,6 +61,8 @@ export interface RendererHandle {
   setBeltPreview(preview: Readonly<BeltPreview> | null): void;
   /** Ouvre (et choisit le mode) ou ferme (null) la vue énergie. */
   setEnergyView(mode: EnergyMode): void;
+  /** Site à part (mine de gemmes, port de pêche) qui remplace l'île ; null : l'île. */
+  setSiteView(site: SiteId | null): void;
   destroy(): void;
 }
 
@@ -117,12 +122,17 @@ export async function initRenderer(
   if (islandView) worldLayer.addChild(islandView.fog);
   worldLayer.addChild(tresorsView.layer, evenementsView.layer);
   worldLayer.addChild(beltPreview.layer, energy.layer);
-  app.stage.addChild(grass, worldLayer);
+  // Mine de gemmes : monde à part, plein écran, masqué en temps normal.
+  const mine = createMineView(world, data);
+  const port = createPortView(world, data);
+  app.stage.addChild(grass, worldLayer, mine.layer, port.layer);
 
   let camera: Camera | null = null;
   let alpha = 0;
 
   const applyCamera = (): void => {
+    mine.resize(app.screen.width, app.screen.height);
+    port.resize(app.screen.width, app.screen.height);
     if (!camera) return;
     const { zoom } = camera;
     const cx = isoX(camera.x, camera.y);
@@ -170,6 +180,8 @@ export async function initRenderer(
     machines.update();
     beltItems.update(alpha);
     energy.sync();
+    mine.sync(performance.now());
+    port.sync(performance.now());
   };
   syncView();
   app.ticker.add(syncView, undefined, UPDATE_PRIORITY.HIGH);
@@ -193,6 +205,14 @@ export async function initRenderer(
       beltPreview.set(null);
       energy.setMode(mode);
     },
+    setSiteView(site: SiteId | null): void {
+      mine.setVisible(site === 'mine');
+      port.setVisible(site === 'port');
+      grass.visible = site === null;
+      worldLayer.visible = site === null;
+      mine.resize(app.screen.width, app.screen.height);
+      port.resize(app.screen.width, app.screen.height);
+    },
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
@@ -210,6 +230,8 @@ export async function initRenderer(
       belts.destroy();
       beltPreview.destroy();
       energy.destroy();
+      mine.destroy();
+      port.destroy();
       app.destroy({ removeView: true }, { children: true });
       beltTextures.destroy();
     },

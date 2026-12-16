@@ -330,6 +330,12 @@ export function buildArchipelago(
       const entry = pick(rng, content.gisements);
       const at = entry && spot(z, ox, oy, 1, 1, 5 + rngInt(rng, t - 10), 5 + rngInt(rng, t - 10));
       if (entry && at) grow(z, at.x, at.y, entry, rng);
+      // Un second amas, parfois, ailleurs dans la zone.
+      if (rngInt(rng, 100) < (content.amasSupplementairesPct ?? 0)) {
+        const more = pick(rng, content.gisements);
+        const spot2 = more && spot(z, ox, oy, 1, 1, 5 + rngInt(rng, t - 10), 5 + rngInt(rng, t - 10));
+        if (more && spot2) grow(z, spot2.x, spot2.y, more, rng);
+      }
     }
   }
 

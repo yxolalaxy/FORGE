@@ -67,6 +67,10 @@ export function refusalMessage(reason: CommandRejectReason, tools: readonly stri
       return 'Glisse tout droit, avec une case entre les deux bouts';
     case 'tunnelTooLong':
       return 'Souterrain trop long';
+    case 'invalidSlot':
+      return 'Sortie inconnue';
+    case 'unknownItem':
+      return 'Objet inconnu';
     case 'noRotation':
       return 'Cette construction n’a pas de sens';
     case 'notSpotted':

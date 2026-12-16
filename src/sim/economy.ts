@@ -18,6 +18,7 @@ import type {
 import { findMachineDef } from './data';
 import { isLevelLocked } from './research';
 import { extractableResource } from './terrain';
+import { crewDiscount } from './equipage';
 
 /** Niveau d'une machine posée (≥ 1). */
 export function levelOf(m: Readonly<MachineState>): number {
@@ -128,7 +129,7 @@ export function upgradeMachine(
   const bal = data.balance.machines[m.machine];
   const level = levelOf(m);
   if (bal?.expand !== undefined) {
-    const cost = expandCost(bal.expand, level);
+    const cost = crewDiscount(world, data, expandCost(bal.expand, level), 'coutAmelioration');
     const refused = pay(world, cost, expandPieces(bal.expand, level));
     if (refused !== null) return refused;
     m.level = level + 1;
@@ -139,10 +140,12 @@ export function upgradeMachine(
   const next = bal === undefined ? undefined : nextLevel(bal, level);
   if (next === undefined) return 'noUpgrade';
   if (isLevelLocked(world, data, level + 1)) return 'locked';
-  const refused = pay(world, next.cost, next.pieces);
+  // Équipage : or réduit (les pièces rares restent dues).
+  const cost = crewDiscount(world, data, next.cost, 'coutAmelioration');
+  const refused = pay(world, cost, next.pieces);
   if (refused !== null) return refused;
   m.level = level + 1;
-  m.paid = (m.paid ?? 0) + next.cost;
+  m.paid = (m.paid ?? 0) + cost;
   world.revision += 1;
   return null;
 }

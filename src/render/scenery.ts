@@ -114,6 +114,21 @@ const emoji = (text: string, size: number, x: number, y: number): Text => {
   return t;
 };
 
+/** Longueur des moignons d'un pont fermé, en cases à chaque bout. */
+const STUMP_LENGTH = 2;
+
+/** Vrai si la case est un bout (moignon) d'un pont encore fermé. */
+function isStump(world: Readonly<WorldState>, data: Readonly<GameData>, x: number, y: number): boolean {
+  for (const b of data.island?.ponts ?? []) {
+    if (x < b.x[0] || x > b.x[1] || y < b.y[0] || y > b.y[1] || world.ponts?.[`${b.de}-${b.vers}`] === 1) continue;
+    const vertical = b.y[1] - b.y[0] > b.x[1] - b.x[0];
+    const from = vertical ? y - b.y[0] : x - b.x[0];
+    const to = vertical ? b.y[1] - y : b.x[1] - x;
+    if (Math.min(from, to) < STUMP_LENGTH) return true;
+  }
+  return false;
+}
+
 /** Tablier du pont réparé : planches à plat sur la case. */
 function deck(x: number, y: number): Graphics {
   const s = TILE_SIZE;
@@ -223,6 +238,8 @@ export function createSceneryView(
   /** Case sans rien à dessiner : mer, ou parcelle cachée sous le brouillard opaque. */
   const skipped = (x: number, y: number): boolean => {
     if (!island) return false;
+    // Un pont (ouvert, ou ses moignons) se dessine même sur la mer.
+    if (island.bridgeAt(x, y) || isStump(world, data, x, y)) return false;
     const p = island.parcelAt(x, y);
     if (p >= 0 && island.layout.parcels[p]!.mer) return !terrain.objectAt?.(x, y);
     // Carte Tiled : hors zone, la mer ; le large est le fond, le reste se dessine.
@@ -238,7 +255,7 @@ export function createSceneryView(
   let lastRevision = world.revision;
   let visits = Object.keys(world.reperes ?? {}).length;
   let era = island ? reachedEra(world, data) : 0;
-  const finished = (): number => Object.values(world.projets ?? {}).filter((p) => p.termine).length;
+  const finished = (): number => Object.values(world.projets ?? {}).filter((p) => p.termine).length + Object.keys(world.ponts ?? {}).length;
   let bridges = finished();
   /** Marchand parti, cases épuisées : les blocs sont refaits. */
   const misc = (): string => `${world.marchand?.present}|${world.epuisees ?? 0}`;
@@ -305,13 +322,13 @@ export function createSceneryView(
           const key = looks.blocks.geyser;
           if (sprites.has(key)) chunk.ground.addChild(packImage(sprites, key, x, y, 1, 1));
         }
-        if (island?.bridgeAt(x, y)) {
-          chunk.ground.addChild(deck(x, y));
-        }
         if (nature === NATURE_WATER) {
           water.push({ sprite: groundSprite(chunk.ground, soil ?? 'tiles/water_shallow', x, y), x, y });
+          // Tablier d'un pont ouvert, ou moignon d'un pont fermé : par-dessus l'eau.
+          if (island?.bridgeAt(x, y) || isStump(world, data, x, y)) chunk.ground.addChild(deck(x, y));
           continue;
         }
+        if (island?.bridgeAt(x, y)) chunk.ground.addChild(deck(x, y));
         const prop = nature === NATURE_OBSTACLE ? (terrain.objectAt?.(x, y) ?? undefined) : undefined;
         // Récif : en pleine eau, sans la marque d'obstacle.
         if (prop !== undefined && sprites.has(prop)) name = prop;

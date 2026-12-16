@@ -5,7 +5,7 @@
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
 import { exposedCount, RARETES, showcaseComplete, TICK_RATE } from '../core/types';
-import type { Command, GameData, TrouvailleDef, WorldState } from '../core/types';
+import type { Command, GameData, SiteLegendDef, TrouvailleDef, WorldState } from '../core/types';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 import { packIcon } from '../assets/packImages';
 
@@ -37,6 +37,12 @@ export function showcases(data: Readonly<GameData>, era: string): TrouvailleDef[
   return (data.trouvailles ?? [])
     .filter((t) => t.type === 'objet' && t.ere === era)
     .sort((a, b) => RARETES.indexOf(a.rarete) - RARETES.indexOf(b.rarete));
+}
+
+/** Prises légendaires de la mine et du port, et celles déjà trouvées. */
+export function legendShowcase(world: Readonly<WorldState>, data: Readonly<GameData>): Array<{ def: SiteLegendDef; found: boolean }> {
+  const found = new Set([...(world.gemmes?.legendes ?? []), ...(world.peche?.legendes ?? [])]);
+  return [...(data.gemmes?.legendaires ?? []), ...(data.peche?.legendaires ?? [])].map((def) => ({ def, found: found.has(def.id) }));
 }
 
 /** Les pages du journal, dans l'ordre des données. */
@@ -240,8 +246,31 @@ export function initMaison(
     return node;
   };
 
-  const tabIds = ['journal', 'batisseurs', ...data.eras.map((e) => e.id)];
-  const tabButtons = ['Journal', 'Bâtisseurs', ...data.eras.map((e) => e.name)].map((name, i) => {
+  /** Vitrine des légendes (mine et port), après les ères, si les données en ont. */
+  const hasLegends = legendShowcase(world, data).length > 0;
+  const legendTab = data.eras.length + 2;
+  const legendCell = (l: SiteLegendDef, found: boolean): HTMLElement => {
+    const b = button('', { aspectRatio: '1', padding: '0', fontSize: '36px', border: `3px solid ${found ? '#ffb627' : '#3a3f4b'}` }, () => {
+      if (!found) return;
+      clear(detail);
+      const picture = el('div', { fontSize: '96px', lineHeight: '1.2' });
+      picture.appendChild(packIcon('sites', l.id, l.icone, '128px'));
+      detail.appendChild(picture);
+      detail.appendChild(el('div', { fontSize: '22px', margin: '8px 0' }, l.nom));
+      detail.appendChild(el('div', { color: '#ffb627' }, 'Légendaire'));
+      detail.appendChild(el('div', { margin: '16px 0', fontWeight: '400', fontSize: '16px' }, l.anecdote));
+      detail.style.display = 'flex';
+    });
+    b.dataset.forgeLegend = l.id;
+    b.setAttribute('aria-label', found ? l.nom : 'Légende inconnue');
+    const icon = packIcon('sites', l.id, l.icone, '80%');
+    if (!found) icon.style.filter = 'brightness(0)';
+    b.appendChild(icon);
+    return b;
+  };
+
+  const tabIds = ['journal', 'batisseurs', ...data.eras.map((e) => e.id), ...(hasLegends ? ['legendes'] : [])];
+  const tabButtons = ['Journal', 'Bâtisseurs', ...data.eras.map((e) => e.name), ...(hasLegends ? ['Légendes'] : [])].map((name, i) => {
     const b = button(name, { flex: '1' }, () => show(i));
     b.dataset.forgeHouseTab = tabIds[i]!;
     tabs.appendChild(b);
@@ -249,7 +278,7 @@ export function initMaison(
   });
 
   function show(next: number): void {
-    tab = Math.min(data.eras.length + 1, Math.max(0, next));
+    tab = Math.min(data.eras.length + (hasLegends ? 2 : 1), Math.max(0, next));
     const { found, total } = collectionCount(world, data);
     header.textContent = `${found} / ${total} trouvailles`;
     tabButtons.forEach((b, i) => {
@@ -257,10 +286,15 @@ export function initMaison(
       b.style.color = i === tab ? '#14161b' : '#e8e8e8';
     });
     clear(grid);
-    const era = data.eras[tab - 2];
+    const era = tab === legendTab ? undefined : data.eras[tab - 2];
     bonus.textContent = era ? bonusText(world, data, era.id) : '';
     grid.style.gridTemplateColumns = era ? 'repeat(4, 1fr)' : '1fr';
-    if (tab === 1) {
+    if (tab === legendTab) {
+      const all = legendShowcase(world, data);
+      header.textContent = `${all.filter((l) => l.found).length} / ${all.length} légendes de la mine et du port`;
+      grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
+      for (const l of all) grid.appendChild(legendCell(l.def, l.found));
+    } else if (tab === 1) {
       const all = data.quetes?.journal ?? [];
       header.textContent = `${all.filter((f) => world.journal?.includes(f.n)).length} / ${all.length} fragments des Bâtisseurs`;
       for (const f of all) grid.appendChild(fragment(f.n, f.texte));
@@ -286,7 +320,7 @@ export function initMaison(
   for (const node of [header, content, bonus, tabs, footer, detail]) screen.appendChild(node);
   host.appendChild(screen);
 
-  const total = (): number => Object.values(world.trouvailles ?? {}).reduce((sum, n) => sum + n, 0);
+  const total = (): number => Object.values(world.trouvailles ?? {}).reduce((sum, n) => sum + n, 0) + (world.gemmes?.legendes?.length ?? 0) + (world.peche?.legendes?.length ?? 0);
 
   return {
     open: () => {

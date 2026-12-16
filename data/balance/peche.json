@@ -1,0 +1,17 @@
+{
+  "repere": "mini-port",
+  "achat": [400, 1000, 2500, 6000, 15000],
+  "tiers": [
+    {"nom": "Filet", "icone": "🕸️", "cout": 0, "cycleHeures": 1, "quantite": 2, "capacite": 8, "gemmes": {"sardine": 70, "maquereau": 28, "perle": 2}},
+    {"nom": "Casier", "icone": "🧺", "cout": 1500, "cycleHeures": 0.75, "quantite": 2, "capacite": 12, "gemmes": {"sardine": 40, "maquereau": 35, "homard": 20, "thon": 5}},
+    {"nom": "Chalutier", "icone": "🚤", "cout": 5000, "cycleHeures": 0.5, "quantite": 3, "capacite": 18, "gemmes": {"maquereau": 35, "thon": 35, "homard": 20, "espadon": 8, "perle": 2}}
+  ],
+  "recolte": {"heure": 8, "minute": 0, "fenetreMinutes": 120},
+  "serie": {"bonusPctParJour": 5, "bonusMaxPct": 40},
+  "rythme": {"nom": "Marée", "periodeMinutes": 745, "decalageMinutes": 0, "phases": [{"debut": 0, "nom": "Marée haute", "multPct": 150}, {"debut": 186, "nom": "Marée descendante", "multPct": 100}, {"debut": 373, "nom": "Marée basse", "multPct": 60}, {"debut": 559, "nom": "Marée montante", "multPct": 100}]},
+  "consommables": [{"id": "appat", "nom": "Appât", "icone": "🪱", "prix": 40, "poids": {"maquereau": 150, "thon": 200}}, {"id": "appat-luxe", "nom": "Appât de luxe", "icone": "🦐", "prix": 150, "poids": {"homard": 250, "espadon": 250, "perle": 200}}],
+  "legendaire": {"chancePermille": 2},
+  "carnet": {"paliers": [{"especes": 2, "or": 100}, {"especes": 4, "or": 300}], "completion": 1000},
+  "evenements": {"chancePct": 50, "liste": [{"id": "banc-thons", "titre": "Banc de thons au large", "multPct": 100, "gemme": "thon", "poidsPct": 300}, {"id": "tempete", "titre": "Tempête : les bateaux restent à quai", "multPct": 40}, {"id": "mer-huile", "titre": "Mer d'huile", "multPct": 130}, {"id": "remontee-homards", "titre": "Les homards remontent", "multPct": 100, "gemme": "homard", "poidsPct": 250}]},
+  "clients": {"nom": "Le restaurant du port", "icone": "🍽️", "primePct": 35, "dureeHeures": 12, "delaiHeures": 2, "quantites": {"sardine": [10, 20], "maquereau": [6, 12], "thon": [3, 6], "homard": [2, 4]}}
+}

@@ -2,6 +2,7 @@
 import type { MachineId, RecipeId, ResearchId } from './base';
 import type { BeltCell } from './belts';
 import type { Direction, TileCoord } from './grid';
+import type { AdminGemsAction, SiteId } from './gemmes';
 
 // ---------------------------------------------------------------------------
 // Commandes
@@ -182,6 +183,20 @@ export interface PlaceSplitterCommand {
   x: number;
   y: number;
   dir: Direction;
+}
+
+/**
+ * Règle le filtre d'une sortie du splitter en (x, y) : `slot` 0 = devant,
+ * 1 = droite, 2 = gauche (selon son sens) ; `item` null = « le reste ».
+ * Refus : 'invalidCoord', 'outOfBounds', 'empty' (pas un splitter),
+ * 'invalidSlot', 'unknownItem'.
+ */
+export interface SetSplitterFilterCommand {
+  type: 'setSplitterFilter';
+  x: number;
+  y: number;
+  slot: number;
+  item: string | null;
 }
 
 /**
@@ -453,7 +468,125 @@ export interface DeclineOrderCommand {
   type: 'declineOrder';
 }
 
+/**
+ * Commandes des sites à l'heure réelle (mine de gemmes, port de pêche : `site`).
+ * Heure réelle (ms) pour la mine de gemmes : cycles des foreuses (même jeu
+ * fermé) et perte de la série. `fuseau` : minutes à l'est d'UTC (heure locale
+ * de la récolte). Sans effet avant la visite de la grotte. Toujours acceptée.
+ */
+export interface GemClockCommand {
+  type: 'gemClock';
+  now: number;
+  fuseau?: number;
+  /** Site visé ; absent : la mine. */
+  site?: SiteId;
+}
+
+/** Achète une foreuse (tier 1) sur l'emplacement libre `slot`. Refus : 'locked', 'invalidAmount', 'occupied', 'notEnoughGold'. */
+export interface BuyDrillCommand {
+  type: 'buyDrill';
+  slot: number;
+  now: number;
+  /** Site visé ; absent : la mine. */
+  site?: SiteId;
+}
+
+/** Monte la foreuse de `slot` d'un tier. Refus : 'locked', 'empty', 'noUpgrade', 'notEnoughGold'. */
+export interface UpgradeDrillCommand {
+  type: 'upgradeDrill';
+  slot: number;
+  now: number;
+  /** Site visé ; absent : la mine. */
+  site?: SiteId;
+}
+
+/**
+ * Vide toutes les foreuses dans le stock. Dans la fenêtre quotidienne : la
+ * série avance et une prime en or est versée. Refus : 'locked', 'empty'.
+ */
+export interface HarvestGemsCommand {
+  type: 'harvestGems';
+  now: number;
+  fuseau?: number;
+  /** Site visé ; absent : la mine. */
+  site?: SiteId;
+}
+
+/** Vend `qte` gemmes au cours du marché. Refus : 'locked', 'invalidAmount', 'notEnoughItems'. */
+export interface SellGemsCommand {
+  type: 'sellGems';
+  gemme: string;
+  qte: number;
+  /** Site visé ; absent : la mine. */
+  site?: SiteId;
+}
+
+/** Admin : outils de la mine (voir `AdminGemsAction`). Refus : 'adminDisabled', 'locked', 'invalidAmount'. */
+export interface AdminGemsCommand {
+  type: 'adminGems';
+  now: number;
+  fuseau?: number;
+  action: AdminGemsAction;
+  /** Site visé ; absent : la mine. */
+  site?: SiteId;
+}
+
+/** Charge un consommable dans l'engin de `slot` (payé en or). Refus : 'locked', 'empty', 'occupied', 'invalidAmount', 'notEnoughGold'. */
+export interface LoadConsumableCommand {
+  type: 'loadConsumable';
+  slot: number;
+  consommable: string;
+  now: number;
+  site?: SiteId;
+}
+
+/** Livre la commande du client dédié depuis le stock. Refus : 'locked', 'noOrder', 'notEnoughItems'. */
+export interface DeliverGemOrderCommand {
+  type: 'deliverGemOrder';
+  now: number;
+  site?: SiteId;
+}
+
+/**
+ * Équipage. Donne un personnage (tirage de ses bonus) : réservé au mode admin
+ * pour l'instant (les boîtes et quêtes appelleront `grantCharacter` de la
+ * simulation). Refus : 'adminDisabled', 'notAvailable' (inconnu), 'occupied' (déjà possédé).
+ */
+export interface GrantCharacterCommand {
+  type: 'grantCharacter';
+  id: string;
+}
+
+/** Équipe un personnage possédé sur `slot` (il quitte son ancien emplacement). Refus : 'invalidSlot', 'notAvailable', 'occupied' (déjà là). */
+export interface EquipCharacterCommand {
+  type: 'equipCharacter';
+  id: string;
+  slot: number;
+}
+
+/** Libère l'emplacement `slot`. Refus : 'invalidSlot', 'empty'. */
+export interface UnequipCharacterCommand {
+  type: 'unequipCharacter';
+  slot: number;
+}
+
+/**
+ * Retire les valeurs des bonus d'un personnage dans les intervalles de sa
+ * rareté (types, rareté et métier inchangés) ; `verrou` : index du bonus gardé
+ * (coût plus élevé). Refus : 'notAvailable', 'invalidAmount' (verrou invalide),
+ * 'notEnoughPieces', 'notEnoughItems' (prises ou gemmes).
+ */
+export interface RerollCharacterCommand {
+  type: 'rerollCharacter';
+  id: string;
+  verrou?: number;
+}
+
 export type Command =
+  | GrantCharacterCommand
+  | EquipCharacterCommand
+  | UnequipCharacterCommand
+  | RerollCharacterCommand
   | UndoCommand
   | SetRecipeCommand
   | PasteBlueprintCommand
@@ -467,6 +600,7 @@ export type Command =
   | PlaceBeltsCommand
   | RotateCommand
   | PlaceSplitterCommand
+  | SetSplitterFilterCommand
   | PlaceTunnelCommand
   | UpgradeMachineCommand
   | ClearParcelCommand
@@ -498,7 +632,15 @@ export type Command =
   | BuyOfferCommand
   | SellDuplicateCommand
   | AdminMerchantCommand
-  | AdminEventCommand;
+  | AdminEventCommand
+  | GemClockCommand
+  | BuyDrillCommand
+  | UpgradeDrillCommand
+  | HarvestGemsCommand
+  | SellGemsCommand
+  | AdminGemsCommand
+  | LoadConsumableCommand
+  | DeliverGemOrderCommand;
 
 /** Raison d'un refus de commande. */
 export type CommandRejectReason =
@@ -517,6 +659,8 @@ export type CommandRejectReason =
   | 'tunnelTooLong'
   // Rotation
   | 'noRotation'
+  | 'unknownItem'
+  | 'invalidSlot'
   // F1.4
   | 'locked'
   // F2 (arbre des compétences)
