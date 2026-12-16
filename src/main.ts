@@ -41,6 +41,8 @@ import peche from '../data/peche.json';
 import pecheBalance from '../data/balance/peche.json';
 import personnages from '../data/personnages.json';
 import equipageBalance from '../data/balance/equipage.json';
+import boites from '../data/boites.json';
+import boitesBalance from '../data/balance/boites.json';
 import spriteLooks from '../data/sprites.json';
 import { skinEmojis } from './assets/emojiSkin';
 import { packIcon } from './assets/packImages';
@@ -158,7 +160,7 @@ async function main(): Promise<void> {
 
   const files = { eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, islandBalance, epaves, reperes, trouvailles, trouvaillesBalance, quetes };
   // Archipel : généré de data/ile.json (terrains de data/carte.json).
-  const mainData = buildGameData({ ...files, carte, projets, passages, convois, marchand, tresors, evenements, gemmes, gemmesBalance, peche, pecheBalance, personnages, equipageBalance });
+  const mainData = buildGameData({ ...files, carte, projets, passages, convois, marchand, tresors, evenements, gemmes, gemmesBalance, peche, pecheBalance, personnages, equipageBalance, boites, boitesBalance });
   // Îlot du naufrage (E6) : sa carte, ni projets, ni passages, ni convois, ni marchand.
   const isletResponse = await fetch(`${import.meta.env.BASE_URL}maps/ilot.tmj`);
   if (!isletResponse.ok) throw new Error(`FORGE : carte de l'îlot introuvable (${isletResponse.status})`);

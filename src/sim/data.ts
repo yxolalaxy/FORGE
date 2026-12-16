@@ -46,6 +46,7 @@ import { validateQuests } from './questsData';
 import { validateTresors } from './tresorsData';
 import { validateGemmes } from './gemmesData';
 import { validateEquipage } from './equipageData';
+import { validateBoites } from './boitesData';
 import { validateEvenements } from './evenementsData';
 import { validateConvoys, validateMerchant, validateIsland, validatePassages, validatePieces, validateProjects, validateReperes, validateTrouvailleBalance, validateTrouvailles, validateWrecks } from './islandData';
 import { computeItemValues } from './market';
@@ -965,6 +966,7 @@ export function buildGameData(files: GameDataFiles): GameData {
   // Port de pêche : ses prises ne prennent ni l'id d'un objet ni celui d'une gemme.
   const peche = validateGemmes(p, files.peche, files.pecheBalance, { reperes: reperes ?? [], items: new Set([...itemIds, ...(gemmes?.gemmes ?? []).map((g) => g.id)]) }, { f: 'peche.json', fb: 'balance/peche.json' });
   const equipage = validateEquipage(p, files.personnages, files.equipageBalance, pieceIds);
+  const boites = validateBoites(p, files.boites, files.boitesBalance);
   checkCrafterCapacities(p, recipes, balance.machines);
   for (const r of recipes) {
     if (r.research !== undefined && !research.some((x) => x.id === r.research)) p.add(`recipes.json « ${r.id} » : recherche inconnue « ${r.research} »`);
@@ -995,6 +997,10 @@ export function buildGameData(files: GameDataFiles): GameData {
   if (equipage !== undefined) {
     data.personnages = equipage.personnages;
     data.equipage = equipage.balance;
+  }
+  if (boites !== undefined) {
+    data.boites = boites.boites;
+    data.boitesBalance = boites.balance;
   }
   if (map !== undefined) data.map = map;
   return data;

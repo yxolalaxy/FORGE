@@ -11,6 +11,7 @@ import type { TresorsState } from './tresors';
 import type { EvenementsState } from './evenements';
 import type { GemState } from './gemmes';
 import type { CrewState } from './equipage';
+import type { BoxState } from './boites';
 import type { MachineState } from './machines';
 
 // ---------------------------------------------------------------------------
@@ -347,6 +348,8 @@ export interface WorldState {
   peche?: GemState;
   /** Équipage : personnages possédés et équipés. Absent : aucun (anciennes sauvegardes). */
   crew?: CrewState;
+  /** Boîtes : générateur et pitié. Absent avant la première ouverture. */
+  boites?: BoxState;
 }
 
 /** Petit monde non naturel : ses trois grilles sont des tableaux de longueur width · height. */

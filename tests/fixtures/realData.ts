@@ -39,6 +39,8 @@ import peche from '../../data/peche.json';
 import pecheBalance from '../../data/balance/peche.json';
 import personnages from '../../data/personnages.json';
 import equipageBalance from '../../data/balance/equipage.json';
+import boites from '../../data/boites.json';
+import boitesBalance from '../../data/balance/boites.json';
 import type { GameDataFiles } from '../../src/core/types';
 import { clone } from './gameData';
 
@@ -83,6 +85,8 @@ export function realFiles(keepSizes = false): GameDataFiles {
     pecheBalance,
     personnages,
     equipageBalance,
+    boites,
+    boitesBalance,
     island,
     islandBalance,
     carte,

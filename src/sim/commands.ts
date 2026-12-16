@@ -691,6 +691,13 @@ function run(world: WorldState, cmd: Command, data: Readonly<GameData>): Command
       world.revision += 1;
       return OK;
     }
+    case 'adminAddPieces': {
+      if (world.admin === undefined) return reject('adminDisabled');
+      const inventory = (world.pieces ??= {});
+      for (const piece of data.pieces ?? []) inventory[piece.id] = (inventory[piece.id] ?? 0) + Math.max(0, Math.floor(cmd.amount));
+      world.revision += 1;
+      return OK;
+    }
     case 'adminCompleteProjects': {
       if (world.admin === undefined) return reject('adminDisabled');
       if (!completeAllProjects(world, data)) return reject('empty');

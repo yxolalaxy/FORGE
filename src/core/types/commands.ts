@@ -408,6 +408,12 @@ export interface AdminAddFindsCommand {
   type: 'adminAddFinds';
 }
 
+/** Admin : +N de chaque pièce rare (pour tester les rerolls). Refus : 'adminDisabled'. */
+export interface AdminAddPiecesCommand {
+  type: 'adminAddPieces';
+  amount: number;
+}
+
 /** Admin : termine tous les projets. Refus : 'adminDisabled', 'empty'. */
 export interface AdminCompleteProjectsCommand {
   type: 'adminCompleteProjects';
@@ -623,6 +629,7 @@ export type Command =
   | PlaceStandCommand
   | DeliverProjectCommand
   | AdminAddFindsCommand
+  | AdminAddPiecesCommand
   | AdminCompleteProjectsCommand
   | AdminUnlockAllCommand
   | ConvoyClockCommand

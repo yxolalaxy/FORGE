@@ -266,6 +266,7 @@ function isWorld(w: unknown): w is WorldState {
   if (w.peche !== undefined && !isGems(w.peche)) delete w.peche;
   // Équipage illisible : il repart de zéro sans perdre la partie.
   if (w.crew !== undefined && !isCrew(w.crew)) delete w.crew;
+  if (w.boites !== undefined && !(isObj(w.boites) && isInt(w.boites.rng, 0, 0xffffffff) && isInt(w.boites.pitie, 0))) delete w.boites;
   if (w.gold !== undefined && !isInt(w.gold)) return false;
   if (w.grantedStartingGold !== undefined && typeof w.grantedStartingGold !== 'boolean') return false;
   if (!isMarketOrAbsent(w.market)) return false;

@@ -1,0 +1,7 @@
+[
+  {"id": "caisse-bois", "nom": "Caisse en bois", "icone": "📦", "couleur": "#a67c52", "poids": 60, "tirages": [2, 2], "delai": 10},
+  {"id": "coffret-fer", "nom": "Coffret de fer", "icone": "🧰", "couleur": "#8e99a4", "poids": 25, "tirages": [2, 3], "delai": 60},
+  {"id": "malle-argent", "nom": "Malle d'argent", "icone": "🧳", "couleur": "#c9d1d9", "poids": 10, "tirages": [3, 3], "delai": 300},
+  {"id": "coffre-dore", "nom": "Coffre doré", "icone": "👑", "couleur": "#e8a33d", "poids": 4, "tirages": [3, 4], "delai": 1800},
+  {"id": "reliquaire", "nom": "Reliquaire", "icone": "🏺", "couleur": "#a058d6", "poids": 1, "tirages": [4, 4], "delai": 7200}
+]

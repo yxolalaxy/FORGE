@@ -6,6 +6,7 @@ import type { TresorsDef } from './tresors';
 import type { EvenementsDef } from './evenements';
 import type { GemmesDef } from './gemmes';
 import type { CharacterDef, CrewBalance } from './equipage';
+import type { BoxBalance, BoxTierDef } from './boites';
 import type { EraId, ItemId, MachineId, RecipeId, ResearchId, ResourceId } from './base';
 import type { IslandDef, WreckDef, PieceDef, ConvoyDef, MerchantDef, PassageDef, ProjectDef, RepereDef, TrouvailleDef, TrouvailleBalance } from './island';
 
@@ -493,6 +494,10 @@ export interface GameData {
   personnages?: CharacterDef[];
   /** data/balance/equipage.json (facultatif, avec les personnages). */
   equipage?: CrewBalance;
+  /** data/boites.json (paliers, facultatif, avec l'équilibrage). */
+  boites?: BoxTierDef[];
+  /** data/balance/boites.json (facultatif, avec les paliers). */
+  boitesBalance?: BoxBalance;
   /** Îlot du naufrage : présent seulement dans les données du tutoriel. */
   tutoriel?: TutorialDef;
   /** data/passages.json (facultatif, grande île seulement). */
@@ -565,6 +570,9 @@ export interface GameDataFiles {
   /** data/personnages.json et data/balance/equipage.json (facultatifs, ensemble). */
   personnages?: unknown;
   equipageBalance?: unknown;
+  /** data/boites.json et data/balance/boites.json (facultatifs, ensemble). */
+  boites?: unknown;
+  boitesBalance?: unknown;
   /** data/passages.json (facultatif). */
   passages?: unknown;
   convois?: unknown;

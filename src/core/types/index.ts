@@ -31,3 +31,4 @@ export * from './tresors';
 export * from './evenements';
 export * from './gemmes';
 export * from './equipage';
+export * from './boites';
