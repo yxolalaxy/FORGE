@@ -4,7 +4,7 @@
  * Les taux affichés (`boxRates`) sont calculés depuis data/balance/boites.json.
  */
 import { BOX_CATEGORIES } from '../core/types';
-import type { BoxBalance, BoxCategory, BoxDrop, BoxState, BoxTierBalance, BoxTierDef, CommandRejectReason, GameData, WorldState } from '../core/types';
+import type { BoxView, BoxBalance, BoxCategory, BoxDrop, BoxState, BoxTierBalance, BoxTierDef, CommandRejectReason, GameData, WorldState } from '../core/types';
 import { grantCharacter } from './equipage';
 import { rngAdvance, rngValue } from './rng';
 
@@ -331,4 +331,33 @@ export function claimFreeBox(world: WorldState, data: Readonly<GameData>): Comma
   free.disponibles = 0;
   world.revision += 1;
   return null;
+}
+
+/** Vue de l'écran des boîtes : taux calculés depuis les données, jamais écrits à la main. */
+export function boxView(world: Readonly<WorldState>, data: Readonly<GameData>): BoxView {
+  const bal = data.boitesBalance;
+  const b = world.boites;
+  const free = b?.gratuit;
+  const paliers = (data.boites ?? []).map((t) => ({
+    id: t.id,
+    nom: t.nom,
+    icone: t.icone,
+    couleur: t.couleur,
+    delai: t.delai,
+    tirages: t.tirages,
+    possedees: b?.inventaire[t.id] ?? 0,
+    taux: boxRates(world, data, t.id)!,
+  }));
+  return {
+    paliers,
+    pitie: { actuelle: b?.pitie ?? 0, seuil: bal?.pitie.seuil ?? 0, garantie: bal?.pitie.garantie ?? 0 },
+    ouverture: b?.ouverture === undefined ? null : { palier: b.ouverture.palier, fin: b.ouverture.fin },
+    dernier: b?.dernier ?? null,
+    gratuit: {
+      disponibles: free?.disponibles ?? 0,
+      plafond: bal?.gratuite.plafond ?? 0,
+      palier: bal?.gratuite.palier ?? '',
+      prochaine: free === undefined || bal === undefined || free.disponibles >= bal.gratuite.plafond ? null : free.depuis + bal.gratuite.heures * HOUR_MS,
+    },
+  };
 }

@@ -113,3 +113,28 @@ export interface BoxState {
   /** Boîtes gratuites : heure de référence du minuteur et boîtes en attente. */
   gratuit?: { depuis: number; disponibles: number };
 }
+
+/** Un palier vu de l'écran des boîtes (calculé par la simulation). */
+export interface BoxTierView {
+  id: string;
+  nom: string;
+  icone: string;
+  couleur: string;
+  /** Délai d'ouverture en secondes. */
+  delai: number;
+  tirages: [number, number];
+  /** Boîtes possédées. */
+  possedees: number;
+  /** Taux d'obtention (0..1) de chaque catégorie, pitié actuelle comprise : source de l'affichage. */
+  taux: Record<BoxCategory, number>;
+}
+
+/** Ce que montre l'écran des boîtes (lecture seule). */
+export interface BoxView {
+  paliers: BoxTierView[];
+  pitie: { actuelle: number; seuil: number; garantie: number };
+  /** Ouverture en cours : heure de fin (ms). Le butin est déjà décidé mais n'est pas montré. */
+  ouverture: { palier: string; fin: number } | null;
+  dernier: { palier: string; drops: BoxDrop[] } | null;
+  gratuit: { disponibles: number; plafond: number; palier: string; /** Heure (ms) de la prochaine boîte ; null : rien à attendre. */ prochaine: number | null };
+}

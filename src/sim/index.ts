@@ -24,4 +24,5 @@ export { activeEvents, eventBanner, eventSpotAt } from './evenements';
 export { cacheAt, canOpenCache, canTell, fragmentCount, fragmentsText } from './tresors';
 export { activeQuests, canTalk, trackerText, stepQuests, talkAt, ackDialogue, hasPlan, isQuestDone } from './quests';
 export { mineOpen, mineView } from './gemmes';
+export { boxView } from './boites';
 export { crewBonus, crewView, grantCharacter, rerollCost } from './equipage';

@@ -4,7 +4,8 @@ import { BOX_CATEGORIES } from '../../src/core/types';
 import type { Command, GameData, GameDataFiles, WorldState } from '../../src/core/types';
 import { decodeSave, encodeSave } from '../../src/save/codec';
 import { rerollCost } from '../../src/sim/equipage';
-import { applyCommand, buildGameData, createWorld } from '../../src/sim/index';
+import { countdownText, delayText, dropText, ratePct } from '../../src/ui/boites';
+import { applyCommand, boxView, buildGameData, createWorld } from '../../src/sim/index';
 import { boxClock, boxRates, pickBoxTier, rollBox, takeBoxConsumable } from '../../src/sim/boites';
 import { realFiles } from '../fixtures/realData';
 
@@ -278,5 +279,44 @@ describe('boîtes — fragments de personnage', () => {
     expect(m.remise).toBe(bal.plafondRemisePct);
     const cheap = rerollCost(REAL, perso(), m, false);
     expect(cheap.poissons).toBeLessThan(full.poissons);
+  });
+});
+
+describe('boîtes — vue et textes de l’écran', () => {
+  it('la vue donne des taux issus des données et la pitié', () => {
+    const w = game();
+    const v = boxView(w, REAL);
+    expect(v.paliers.map((t) => t.id)).toEqual(TIERS);
+    for (const t of v.paliers) expect(BOX_CATEGORIES.reduce((n, k) => n + t.taux[k], 0)).toBeCloseTo(1, 9);
+    expect(v.pitie).toEqual({ actuelle: 0, seuil: REAL.boitesBalance!.pitie.seuil, garantie: REAL.boitesBalance!.pitie.garantie });
+    expect(v.ouverture).toBeNull();
+    expect(v.gratuit.prochaine).toBeNull();
+  });
+
+  it('la vue suit l’inventaire, l’ouverture et la prochaine boîte gratuite', () => {
+    const w = game();
+    run(w, { type: 'boxClock', now: T0 });
+    run(w, { type: 'grantBox', palier: 'reliquaire', count: 1 });
+    run(w, { type: 'openBox', palier: 'reliquaire', now: T0 });
+    const v = boxView(w, REAL);
+    expect(v.ouverture).toEqual({ palier: 'reliquaire', fin: T0 + REAL.boites!.find((t) => t.id === 'reliquaire')!.delai * 1000 });
+    expect(v.gratuit.disponibles).toBe(1);
+    expect(v.gratuit.prochaine).toBe(T0 + REAL.boitesBalance!.gratuite.heures * H);
+  });
+
+  it('formate les taux, les durées et le butin', () => {
+    expect(ratePct(0.0001)).toBe('0,01 %');
+    expect(ratePct(0.55)).toBe('55 %');
+    expect(ratePct(0.059)).toBe('5,9 %');
+    expect(ratePct(0)).toBe('0 %');
+    expect(countdownText(59_100)).toBe('1:00');
+    expect(countdownText(3_723_000)).toBe('1:02:03');
+    expect(delayText(0)).toBe('immédiat');
+    expect(delayText(300)).toBe('5 min');
+    expect(delayText(7200)).toBe('2 h');
+    expect(dropText({ categorie: 'or', quantite: 1500 }, REAL)).toMatch(/1.500 or|1\s?500 or/);
+    expect(dropText({ categorie: 'pieces', id: 'rivet', quantite: 2 }, REAL)).toContain('Rivet');
+    const c = REAL.personnages![0]!;
+    expect(dropText({ categorie: 'personnage', id: c.id, fragments: 2 }, REAL)).toContain(c.nom);
   });
 });

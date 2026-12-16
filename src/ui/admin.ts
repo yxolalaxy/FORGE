@@ -118,6 +118,7 @@ export function initAdminPanel(
   panel.appendChild(button('Honorer la commande', () => emit({ type: 'adminOrder', action: 'complete' })));
   panel.appendChild(button('Toutes les trouvailles (+1)', () => emit({ type: 'adminAddFinds' })));
   panel.appendChild(button('+50 pièces rares (rivets…)', () => emit({ type: 'adminAddPieces', amount: 50 })));
+  for (const t of data?.boites ?? []) panel.appendChild(button(`+1 ${t.icone} ${t.nom}`, () => emit({ type: 'grantBox', palier: t.id, count: 1 })));
   panel.appendChild(button('Finir les projets', () => emit({ type: 'adminCompleteProjects' })));
   // Équipage : donne le prochain personnage pas encore obtenu (en attendant les boîtes).
   if ((data?.personnages ?? []).length > 0) {

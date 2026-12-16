@@ -83,6 +83,7 @@ import {
   bridgeStatus,
   mineOpen,
   mineView,
+  boxView,
   crewView,
 } from './sim/index';
 import { ADMIN_SAVE_KEY, createAutosave, encodeSave, fromSaveCode, loadGame, SAVE_KEY, toSaveCode, type Autosave } from './save/index';
@@ -107,6 +108,7 @@ import { initTrouvailles } from './ui/trouvaille';
 import { initRepereBubble } from './ui/repere';
 import { initMaison } from './ui/maison';
 import { initEquipage } from './ui/equipage';
+import { initBoites } from './ui/boites';
 import { initQuests } from './ui/quetes';
 import { CONVOY_SHEET, initProjectPanel } from './ui/projet';
 import { initStandPanel } from './ui/stand';
@@ -414,6 +416,7 @@ async function main(): Promise<void> {
   // Sur l'îlot, les commandes clients se découvrent sur la Côte.
   const customers = inTutorial ? null : initOrders(host, market.hud, world, data, (cmd) => runner.enqueue(cmd), (text) => feedback.showMessage(text));
   const eventsBanner = initEventBanner(market.hud, () => eventBanner(world, data, Date.now()));
+  const boxScreen = data.boites === undefined ? null : initBoites(host, market.hud, () => boxView(world, data), data, (cmd) => runner.enqueue(cmd), () => world.revision);
   const undoButton = initUndoButton(market.hud, () => canUndo(world), () => runner.enqueue({ type: 'undo' }));
   const discoveryCards = initDiscovery(host, world, data);
   const flow = initFlowPanel(host, market.hud, world, data, (item) => discoveryCards.show(item));
@@ -618,6 +621,7 @@ async function main(): Promise<void> {
     mineScreen.update();
     portScreen?.update();
     crewScreen.update();
+    boxScreen?.update();
     flow.update();
     customers?.update();
     tutorial?.update();
