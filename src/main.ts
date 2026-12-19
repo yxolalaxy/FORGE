@@ -107,6 +107,7 @@ import { initOrders } from './ui/orders';
 import { initTrouvailles } from './ui/trouvaille';
 import { initRepereBubble } from './ui/repere';
 import { initMaison } from './ui/maison';
+import { configureArtwork } from './ui/artwork';
 import { initEquipage } from './ui/equipage';
 import { initBoites } from './ui/boites';
 import { initBoxPopups } from './ui/boxPopups';
@@ -161,6 +162,13 @@ async function main(): Promise<void> {
     throw new Error('FORGE : élément #app introuvable dans index.html');
   }
   const params = new URLSearchParams(location.search);
+  const png = (key: string): string => `${import.meta.env.BASE_URL}assets/forge_assets/png/${key}.png`;
+  configureArtwork({
+    crew: Object.fromEntries(Object.entries(spriteLooks.crew).map(([id, key]) => [id, png(key)])),
+    ui: Object.fromEntries(Object.entries(spriteLooks.ui).map(([name, key]) => [name, png(key)])),
+    frames: Object.fromEntries(Object.entries(spriteLooks.frames).map(([name, key]) => [name, png(key)])),
+    boxes: Object.fromEntries(Object.entries(spriteLooks.boxes).map(([id, files]) => [id, { closed: png(files[0] ?? ''), open: png(files[1] ?? files[0] ?? '') }])),
+  });
 
   const files = { eras, items, discovery, resources, machines, recipes, machineBalance, worldgen, beltBalance, research, researchBalance, marketBalance, energyBalance, economy, orders, news, pieces, island, islandBalance, epaves, reperes, trouvailles, trouvaillesBalance, quetes };
   // Archipel : généré de data/ile.json (terrains de data/carte.json).

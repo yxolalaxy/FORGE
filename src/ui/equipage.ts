@@ -7,6 +7,7 @@
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
 import type { Command, CrewBonusType, CrewBonusView, CrewCardView, CrewMetier, CrewRerollCost, CrewView, GameData } from '../core/types';
+import { crewImg, framedCrew, skinButton, uiImg, withImage } from './artwork';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 
 export interface EquipageHandle {
@@ -101,7 +102,10 @@ export function initEquipage(
   screen.dataset.forgeCrew = '';
   screen.setAttribute('role', 'dialog');
   screen.setAttribute('aria-label', "L'équipage");
-  const header = el('div', { padding: '10px 12px', textAlign: 'center', fontSize: '18px' }, "🍻 L'équipage");
+  const header = el('div', { padding: '10px 12px', textAlign: 'center', fontSize: '18px' }, "L'équipage");
+  if (uiImg('crew', 1)) withImage(header, uiImg('crew', 28));
+  else header.textContent = "🍻 L'équipage";
+  if (uiImg('crew', 1)) header.style.justifyContent = 'center';
   const slotsRow = el('div', { display: 'flex', gap: '8px', padding: '0 12px' });
   const totals = el('div', { padding: '6px 12px', textAlign: 'center', color: '#c9cdd6', fontWeight: '400' });
   const wallet = el('div', { padding: '0 12px 6px', textAlign: 'center', color: '#9aa0ab', fontWeight: '400' });
@@ -126,6 +130,7 @@ export function initEquipage(
     b.disabled = !enabled;
     // Recréés à chaque dessin : l'écouteur part avec le bouton.
     b.addEventListener('click', onPress);
+    if (enabled && style.background === undefined) skinButton(b);
     return b;
   };
   const close = (): void => {
@@ -138,7 +143,8 @@ export function initEquipage(
   const card = (v: CrewView, c: CrewCardView): HTMLElement => {
     const box = el('div', { border: `3px solid ${colorOf(c)}`, borderRadius: '12px', padding: '10px', background: '#262a33' });
     box.dataset.forgeCrewCard = c.def.id;
-    box.appendChild(el('div', { fontSize: '17px' }, `${c.def.emoji} ${c.def.nom}`));
+    const portrait = framedCrew(c.def.id, c.def.rarete, 72);
+    box.appendChild(withImage(el('div', { fontSize: '17px' }, `${portrait ? '' : `${c.def.emoji} `}${c.def.nom}`), portrait));
     box.appendChild(el('div', { color: colorOf(c) }, `${rarityName(c)} · ${METIERS[c.def.metier]}${c.slot === null ? '' : ` · équipé (${c.slot + 1})`}`));
     box.appendChild(el('div', { fontWeight: '400', color: '#c9cdd6', margin: '4px 0' }, c.def.histoire));
     const lock = locks.get(c.def.id);
@@ -178,7 +184,8 @@ export function initEquipage(
     slotsRow.replaceChildren(
       ...v.equipes.map((id, i) => {
         const c = id === null ? undefined : v.cartes.find((x) => x.def.id === id);
-        const slot = el('div', { flex: '1', minHeight: '56px', borderRadius: '10px', border: `2px ${c ? 'solid' : 'dashed'} ${c ? colorOf(c) : '#4a4f5c'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '4px' }, c ? `${c.def.emoji} ${c.def.nom}` : `Emplacement ${i + 1}`);
+        const slot = el('div', { flex: '1', minHeight: '56px', borderRadius: '10px', border: `2px ${c ? 'solid' : 'dashed'} ${c ? colorOf(c) : '#4a4f5c'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '4px' }, c ? `${crewImg(c.def.id, 1) ? '' : `${c.def.emoji} `}${c.def.nom}` : `Emplacement ${i + 1}`);
+        if (c) withImage(slot, crewImg(c.def.id, 40));
         slot.dataset.forgeCrewSlot = String(i);
         return slot;
       }),
@@ -193,7 +200,8 @@ export function initEquipage(
     if (missing.length > 0) {
       nodes.push(el('div', { marginTop: '8px', color: '#9aa0ab' }, `À rencontrer (${missing.length})`));
       for (const c of missing) {
-        const row = el('div', { opacity: '0.45', filter: 'grayscale(1)', border: '2px solid #3a3f4b', borderRadius: '10px', padding: '8px' }, `${c.def.emoji} ${c.def.nom} · ${rarityName(c)} · ${METIERS[c.def.metier]}`);
+        const row = el('div', { opacity: '0.45', filter: 'grayscale(1)', border: '2px solid #3a3f4b', borderRadius: '10px', padding: '8px' }, `${crewImg(c.def.id, 1) ? '' : `${c.def.emoji} `}${c.def.nom} · ${rarityName(c)} · ${METIERS[c.def.metier]}`);
+        withImage(row, crewImg(c.def.id, 40));
         row.dataset.forgeCrewMissing = c.def.id;
         nodes.push(row);
       }

@@ -7,7 +7,7 @@
  * Île : rien n'est créé en mer ni sous une parcelle cachée (brouillard opaque,
  * ./island.ts) ; les blocs sont refaits quand l'état d'une parcelle change.
  */
-import { Container, Graphics, Text, type Sprite } from 'pixi.js';
+import { Container, Graphics, Text, type Sprite, type Texture } from 'pixi.js';
 import {
   DEPOSIT_NONE,
   NATURE_BOULDER,
@@ -35,7 +35,7 @@ import { parseColor } from './color';
 import { isoX, isoY } from './iso';
 import { TILE_BLEED } from './isoPattern';
 import { type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
-import { grassKey, shoreKey } from './terrainLook';
+import { decorKey, dirtStoneKey, edgeMatter, FOAM_KEYS, grassKey, isStoneTile, lilyKey, riverTile, shoreKey, transitionKey } from './terrainLook';
 
 const CHUNK = 16;
 /** Débord des objets hauts autour de leur case (px monde). */
@@ -213,13 +213,20 @@ interface Decor {
 interface Chunk {
   ground: Container;
   decor: Decor[];
+  /** Écume animée de ce bloc. */
+  foam: Sprite[];
 }
+
+/** Durée d'une image d'écume. */
+const FOAM_FRAME_MS = 260;
 
 export interface SceneryView {
   readonly ground: Container;
   /** Rectangle visible en pixels écran monde (projetés). */
   setView(minX: number, minY: number, maxX: number, maxY: number): void;
   sync(): void;
+  /** Anime l'écume des côtes (horloge en ms). */
+  animate(now: number): void;
   destroy(): void;
 }
 
@@ -269,8 +276,8 @@ export function createSceneryView(
     return { ground: 'tiles/dirt', object: undefined, tint: parseColor(def?.color, 0xffffff) };
   });
 
-  /** Eau pour les rivages : mer, rivière ou lac. */
-  const wet = (x: number, y: number): boolean => {
+  /** Eau brute : mer, rivière ou lac. */
+  const rawWet = (x: number, y: number): boolean => {
     if (island) {
       const p = island.parcelAt(x, y);
       if (p < 0 || island.layout.parcels[p]!.mer) return true;
@@ -278,20 +285,33 @@ export function createSceneryView(
     return terrain.natureAt(x, y) === NATURE_WATER;
   };
 
+  /** Case de rivière étroite dessinée par une image du pack (droite ou coude), sinon `null`. */
+  const riverAt = (x: number, y: number): ReturnType<typeof riverTile> => {
+    if (!island || terrain.natureAt(x, y) !== NATURE_WATER || terrain.groundAt?.(x, y) !== 'tiles/water_shallow') return null;
+    const p = island.parcelAt(x, y);
+    if (p < 0 || island.layout.parcels[p]!.mer || island.bridgeAt(x, y) || isStump(world, data, x, y)) return null;
+    const river = riverTile((dx, dy) => rawWet(x + dx, y + dy));
+    return river !== null && sprites.has(river.key) ? river : null;
+  };
+
+  /** Eau pour les rivages : une rivière dessinée porte déjà ses berges. */
+  const wet = (x: number, y: number): boolean => rawWet(x, y) && riverAt(x, y) === null;
+
   const hidden = (d: Decor): boolean =>
     (world.tiles[d.y * width + d.x] ?? TILE_EMPTY) !== TILE_EMPTY ||
     (d.nature && terrain.natureAt(d.x, d.y) === NATURE_NONE);
 
   const groundSprite = (parent: Container, name: SpriteName, x: number, y: number): Sprite => {
     const s = sprites.make(name);
-    s.scale.set(s.scale.x * TILE_BLEED, s.scale.y * TILE_BLEED);
+    // Les tuiles de la série 2 (136 px de large) portent déjà leur débord.
+    if (s.texture.width < 130) s.scale.set(s.scale.x * TILE_BLEED, s.scale.y * TILE_BLEED);
     s.position.set(isoX((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE), isoY((x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE));
     parent.addChild(s);
     return s;
   };
 
   const build = (cx: number, cy: number): Chunk => {
-    const chunk: Chunk = { ground: new Container(), decor: [] };
+    const chunk: Chunk = { ground: new Container(), decor: [], foam: [] };
     const water: Array<{ sprite: Sprite; x: number; y: number }> = [];
     const x0 = cx * CHUNK;
     const y0 = cy * CHUNK;
@@ -309,9 +329,21 @@ export function createSceneryView(
         const soil = terrain.groundAt?.(x, y) ?? null;
         const grassy = soil === null || soil === 'tiles/grass' || soil === 'tiles/grass_2';
         if (soil !== null && nature !== NATURE_WATER) groundSprite(chunk.ground, soil === 'tiles/grass' ? grassKey(x, y) : soil, x, y);
+        if (soil === 'tiles/dirt' && deposit === DEPOSIT_NONE && nature !== NATURE_WATER) {
+          const stone = dirtStoneKey((dx, dy) => isStoneTile(terrain.groundAt?.(x + dx, y + dy) ?? null));
+          if (stone !== null && sprites.has(stone)) groundSprite(chunk.ground, stone, x, y);
+        }
         if (grassy && deposit === DEPOSIT_NONE && nature !== NATURE_WATER && !island?.bridgeAt(x, y)) {
           const shore = shoreKey((dx, dy) => wet(x + dx, y + dy));
           if (shore !== null) groundSprite(chunk.ground, shore, x, y);
+          else if (soil === 'tiles/grass') {
+            const edge = transitionKey((dx, dy) => edgeMatter(terrain.groundAt?.(x + dx, y + dy) ?? null));
+            if (edge !== null && sprites.has(edge)) groundSprite(chunk.ground, edge, x, y);
+          }
+          if (soil === 'tiles/grass' && nature === NATURE_NONE && !island?.geyserAt(x, y)) {
+            const key = decorKey(x, y, shore !== null);
+            if (key !== null && sprites.has(key)) name = key;
+          }
         }
         if (deposit !== DEPOSIT_NONE) {
           const look = deposits[deposit - 1];
@@ -323,7 +355,23 @@ export function createSceneryView(
           if (sprites.has(key)) chunk.ground.addChild(packImage(sprites, key, x, y, 1, 1));
         }
         if (nature === NATURE_WATER) {
-          water.push({ sprite: groundSprite(chunk.ground, soil ?? 'tiles/water_shallow', x, y), x, y });
+          const river = riverAt(x, y);
+          const base = groundSprite(chunk.ground, river?.key ?? soil ?? 'tiles/water_shallow', x, y);
+          if (river?.flip) base.scale.x = -base.scale.x;
+          water.push({ sprite: base, x, y });
+          // Écume : eau peu profonde qui touche la terre, une case sur deux.
+          if (river === null && soil === 'tiles/water_shallow' && !island?.bridgeAt(x, y) && sprites.has(FOAM_KEYS[0]) && (x * 7 + y * 13) % 2 === 0 && [[0, -1], [-1, 0], [1, 0], [0, 1]].some(([dx, dy]) => !rawWet(x + dx!, y + dy!))) {
+            const foam = groundSprite(chunk.ground, FOAM_KEYS[0]!, x, y);
+            foam.anchor.set(0.5, 33 / 34);
+            chunk.foam.push(foam);
+          }
+          const lily = soil === 'tiles/water_shallow' ? lilyKey(x, y) : null;
+          if (lily !== null && sprites.has(lily) && !island?.bridgeAt(x, y)) {
+            const pad = groundSprite(chunk.ground, lily, x, y);
+            pad.scale.set(pad.scale.x * 0.6, pad.scale.y * 0.6);
+            pad.position.y -= TILE_SIZE / 4;
+            water.push({ sprite: pad, x, y });
+          }
           // Tablier d'un pont ouvert, ou moignon d'un pont fermé : par-dessus l'eau.
           if (island?.bridgeAt(x, y) || isStump(world, data, x, y)) chunk.ground.addChild(deck(x, y));
           continue;
@@ -408,6 +456,18 @@ export function createSceneryView(
     return chunk;
   };
 
+  const foamFrames = FOAM_KEYS.filter((k) => sprites.has(k)).map((k) => sprites.texture(k));
+  let foamFrame = -1;
+  const animate = (now: number): void => {
+    if (foamFrames.length === 0) return;
+    const frame = Math.floor(now / FOAM_FRAME_MS) % foamFrames.length;
+    if (frame === foamFrame) return;
+    foamFrame = frame;
+    for (const chunk of chunks.values()) {
+      for (let i = 0; i < chunk.foam.length; i += 1) (chunk.foam[i] as Sprite).texture = foamFrames[(frame + i) % foamFrames.length] as Texture;
+    }
+  };
+
   const drop = (chunk: Chunk): void => {
     for (const d of chunk.decor) d.sprite.destroy({ children: true });
     chunk.ground.destroy({ children: true });
@@ -487,6 +547,7 @@ export function createSceneryView(
     ground,
     setView,
     sync,
+    animate,
     destroy(): void {
       for (const chunk of chunks.values()) drop(chunk);
       chunks.clear();

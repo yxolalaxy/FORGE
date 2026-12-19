@@ -7,6 +7,7 @@
  */
 import { BOX_CATEGORIES } from '../core/types';
 import type { BoxCategory, BoxDrop, BoxView, Command, GameData } from '../core/types';
+import { boxImg, glowImg, iconText, skinButton, withImage } from './artwork';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 
 export interface BoitesHandle {
@@ -148,6 +149,7 @@ export function initBoites(
     b.type = 'button';
     b.disabled = !enabled;
     b.addEventListener('click', onPress);
+    if (enabled && style.background === undefined) skinButton(b);
     return b;
   };
   const close = (): void => {
@@ -164,8 +166,10 @@ export function initBoites(
   host.appendChild(rollBar);
 
   // Bouton dans la colonne d'indicateurs.
-  const hudButton = button('🎁 Boîtes', { padding: '0 14px', border: '2px solid #3d2a14', background: '#f3e3c3' }, () => handle.open());
+  const hudButton = button('', { padding: '0 14px', border: '2px solid #3d2a14', background: '#f3e3c3' }, () => handle.open());
   hudButton.dataset.forgeBoxesButton = '';
+  const hudLabel = (n: number): void => iconText(hudButton, 'box', `Boîtes${n > 0 ? ` (${n})` : ''}`, '🎁 ', 24);
+  hudLabel(0);
   hud.appendChild(hudButton);
   let badge = '';
 
@@ -179,7 +183,7 @@ export function initBoites(
     const t = tierOf(v, id)!;
     const box = el('div', { border: `3px solid ${t.couleur}`, borderRadius: '12px', padding: '10px', background: '#262a33' });
     box.dataset.forgeBoxRates = id;
-    box.appendChild(el('div', { fontSize: '16px', marginBottom: '4px' }, `${t.icone} ${t.nom} : taux de drop`));
+    box.appendChild(withImage(el('div', { fontSize: '16px', marginBottom: '4px' }, `${boxImg(id, false, 1) ? '' : `${t.icone} `}${t.nom} : taux de drop`), boxImg(id, false, 40)));
     box.appendChild(el('div', { fontWeight: '400', color: '#9aa0ab', marginBottom: '6px' }, `${t.tirages[0] === t.tirages[1] ? t.tirages[0] : `${t.tirages[0]} à ${t.tirages[1]}`} tirages par boîte`));
     for (const k of BOX_CATEGORIES) {
       const row = el('div', { display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontWeight: '400' });
@@ -205,7 +209,16 @@ export function initBoites(
     const t = tierOf(v, r.palier);
     const box = el('div', { border: `3px solid ${t?.couleur ?? '#e8a33d'}`, borderRadius: '12px', padding: '14px', background: '#262a33', textAlign: 'center' });
     box.dataset.forgeBoxReveal = '';
-    box.appendChild(el('div', { fontSize: '48px' }, t?.icone ?? '🎁'));
+    const openImg = boxImg(r.palier, true, 112);
+    if (openImg) {
+      const holder = el('div', { textAlign: 'center', position: 'relative', height: '112px' });
+      const glow = glowImg(200);
+      if (glow) holder.appendChild(glow);
+      openImg.style.position = 'relative';
+      holder.appendChild(openImg);
+      box.appendChild(holder);
+    }
+    else box.appendChild(el('div', { fontSize: '48px' }, t?.icone ?? '🎁'));
     box.appendChild(el('div', { fontSize: '17px', marginBottom: '8px' }, `${t?.nom ?? 'Boîte'} ouverte !`));
     r.drops.forEach((d, i) => {
       // Les lots apparaissent l'un après l'autre.
@@ -229,7 +242,16 @@ export function initBoites(
     box.dataset.forgeBoxOpening = '';
     box.appendChild(el('div', { textAlign: 'center', fontSize: '16px' }, `${t?.nom ?? 'Boîte'} : ouverture en cours`));
     box.append(chest, timer);
-    chest.textContent = t?.icone ?? '🎁';
+    const chestImg = boxImg(o.palier, false, 128);
+    if (chestImg) {
+      const glow = glowImg(220);
+      const holder = el('div', { position: 'relative', display: 'inline-block', width: '128px', height: '128px' });
+      if (glow) holder.appendChild(glow);
+      holder.appendChild(chestImg);
+      chestImg.style.position = 'relative';
+      chest.replaceChildren(holder);
+    }
+    else chest.textContent = t?.icone ?? '🎁';
     box.appendChild(el('div', { textAlign: 'center', fontWeight: '400', color: '#9aa0ab', marginTop: '6px' }, 'Le contenu est déjà décidé. Tu peux fermer le jeu : il sera donné à la fin.'));
     return box;
   };
@@ -268,14 +290,14 @@ export function initBoites(
     const free = el('div', { border: '2px solid #3a3f4b', borderRadius: '12px', padding: '10px', background: '#262a33' });
     free.dataset.forgeBoxFree = '';
     const gt = tierOf(v, g.palier);
-    free.appendChild(el('div', {}, `${gt?.icone ?? '🎁'} Boîte gratuite : ${g.disponibles} / ${g.plafond} en attente`));
+    free.appendChild(withImage(el('div', {}, `${boxImg(g.palier, false, 1) ? '' : `${gt?.icone ?? '🎁'} `}Boîte gratuite : ${g.disponibles} / ${g.plafond} en attente`), boxImg(g.palier, false, 40)));
     free.appendChild(button(g.disponibles > 0 ? `Prendre ${g.disponibles} boîte${g.disponibles > 1 ? 's' : ''}` : 'Rien à prendre', { width: '100%', marginTop: '6px' }, () => emit({ type: 'claimFreeBox' }), g.disponibles > 0));
     nodes.push(free);
     // Inventaire.
     for (const t of v.paliers) {
       const row = el('div', { border: `3px solid ${t.couleur}`, borderRadius: '12px', padding: '10px', background: '#262a33', opacity: t.possedees > 0 ? '1' : '0.6' });
       row.dataset.forgeBoxTier = t.id;
-      row.appendChild(el('div', { fontSize: '17px' }, `${t.icone} ${t.nom} × ${t.possedees}`));
+      row.appendChild(withImage(el('div', { fontSize: '17px' }, `${boxImg(t.id, false, 1) ? '' : `${t.icone} `}${t.nom} × ${t.possedees}`), boxImg(t.id, false, 48)));
       row.appendChild(el('div', { fontWeight: '400', color: '#9aa0ab' }, `Ouverture : ${delayText(t.delai)}`));
       const actions = el('div', { display: 'flex', gap: '6px', marginTop: '6px' });
       const openBtn = button('Ouvrir', { flex: '1 1 0' }, () => emit({ type: 'openBox', palier: t.id, now: now() }), t.possedees > 0 && v.ouverture === null);
@@ -320,10 +342,10 @@ export function initBoites(
     update: () => {
       const v = view();
       const n = v.paliers.reduce((s, p) => s + p.possedees, 0) + v.gratuit.disponibles;
-      const next = `🎁 Boîtes${n > 0 ? ` (${n})` : ''}`;
+      const next = `Boîtes${n > 0 ? ` (${n})` : ''}`;
       if (next !== badge) {
         badge = next;
-        hudButton.textContent = next;
+        hudLabel(n);
       }
       if (!visible || rolling) return;
       if (revision() !== shown || (v.ouverture === null && reveal === null && JSON.stringify(v.dernier) !== seen)) refresh();

@@ -2,6 +2,7 @@
  * Bouton « Annuler », dans la colonne d'indicateurs, visible dès qu'il y a
  * quelque chose à défaire. N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
+import { iconText } from './artwork';
 import { TOUCH_TARGET_PX } from './layout';
 
 export interface UndoButtonHandle {
@@ -13,7 +14,7 @@ export function initUndoButton(hud: HTMLElement, canUndo: () => boolean, onUndo:
   const b = document.createElement('button');
   b.type = 'button';
   b.dataset.forgeUndo = '';
-  b.textContent = '↶ Annuler';
+  iconText(b, 'undo', 'Annuler', '↶ ');
   Object.assign(b.style, {
     minWidth: `${TOUCH_TARGET_PX}px`,
     minHeight: `${TOUCH_TARGET_PX}px`,

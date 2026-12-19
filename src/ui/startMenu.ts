@@ -3,6 +3,7 @@
  * Options, Crédits. N'écrit rien lui-même : tout passe par les actions reçues.
  * N'importe ni pixi.js, ni src/render/, ni src/sim/.
  */
+import { iconText } from './artwork';
 import { TOUCH_TARGET_PX, Z_SCREEN } from './layout';
 
 export interface StartMenuActions {
@@ -83,10 +84,13 @@ export function initStartMenu(host: HTMLElement, actions: StartMenuActions): Sta
     el.style.whiteSpace = 'pre-line';
     return el;
   };
+  const MENU_ICONS: Readonly<Record<string, string>> = { 'Nouvelle partie': 'newgame', Options: 'settings', 'Exporter ma partie (code)': 'export', 'Importer un code': 'scroll' };
   const button = (label: string, onPress: () => void, background = '#8a5f36'): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = label;
+    const icon = MENU_ICONS[label];
+    if (icon === undefined) b.textContent = label;
+    else iconText(b, icon, label, '');
     Object.assign(b.style, {
       minHeight: `${TOUCH_TARGET_PX + 8}px`,
       flexShrink: '0',

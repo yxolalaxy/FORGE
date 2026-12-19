@@ -6,6 +6,7 @@
  */
 import { machineCovers } from '../core/types';
 import type { GameData, PowerQuery, TileCoord, WorldState } from '../core/types';
+import { iconText } from './artwork';
 import { TOOL_BUTTON_HEIGHT_PX, TOOLBAR_HEIGHT_PX, TOOLBAR_PADDING_PX, TOUCH_TARGET_PX, Z_TOOLBAR } from './layout';
 import { formatGold } from './market';
 
@@ -167,7 +168,8 @@ export function initEnergyView(
   quit.style.background = '#e8a33d';
   bar.appendChild(quit);
 
-  const toggle = button('⚡ Vue énergie', () => setMode('inspect'));
+  const toggle = button('', () => setMode('inspect'));
+  iconText(toggle, 'energy_view', 'Vue énergie', '⚡ ');
   toggle.style.background = '#e8a33d';
   hud.appendChild(toggle);
   host.appendChild(card);

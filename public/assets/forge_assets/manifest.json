@@ -8,6 +8,186 @@
  "notes": "PNG exportés @2x. size_1x/anchor_1x en pixels du jeu (@1x). anchor_1x = position du coin sud de l'emprise dans l'image.",
  "assets": [
   {
+   "key": "boxes/box_caisse_bois",
+   "id": "box_caisse_bois",
+   "category": "boxes",
+   "file": "png/boxes/box_caisse_bois.png",
+   "caption": "Caisse en bois fermé(e) (niveau 1/5) : caisse en planches de bois clair cerclée de bois foncé ; aucune lueur",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 1,
+   "glow": "none",
+   "state": "closed"
+  },
+  {
+   "key": "boxes/box_caisse_bois_open",
+   "id": "box_caisse_bois_open",
+   "category": "boxes",
+   "file": "png/boxes/box_caisse_bois_open.png",
+   "caption": "Caisse en bois ouvert(e) (niveau 1/5) : caisse en planches de bois clair cerclée de bois foncé, couvercle relevé, intérieur garni de paille, pas de lumière",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 1,
+   "glow": "none",
+   "state": "open"
+  },
+  {
+   "key": "boxes/box_coffre_dore",
+   "id": "box_coffre_dore",
+   "category": "boxes",
+   "file": "png/boxes/box_coffre_dore.png",
+   "caption": "Coffre doré fermé(e) (niveau 4/5) : coffre en bois rouge sombre à ferrures dorées, couvercle bombé, rubis et saphir ; lueur dorée",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 4,
+   "glow": "gold",
+   "state": "closed"
+  },
+  {
+   "key": "boxes/box_coffre_dore_open",
+   "id": "box_coffre_dore_open",
+   "category": "boxes",
+   "file": "png/boxes/box_coffre_dore_open.png",
+   "caption": "Coffre doré ouvert(e) (niveau 4/5) : coffre en bois rouge sombre à ferrures dorées, couvercle bombé, rubis et saphir, couvercle relevé, pièces et gemmes à l'intérieur, rayons de lueur dorée qui s'échappent",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 4,
+   "glow": "gold",
+   "state": "open"
+  },
+  {
+   "key": "boxes/box_coffret_fer",
+   "id": "box_coffret_fer",
+   "category": "boxes",
+   "file": "png/boxes/box_coffret_fer.png",
+   "caption": "Coffret en fer fermé(e) (niveau 2/5) : petit coffret en fer gris foncé riveté, couvercle bombé ; lueur verte",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 2,
+   "glow": "green",
+   "state": "closed"
+  },
+  {
+   "key": "boxes/box_coffret_fer_open",
+   "id": "box_coffret_fer_open",
+   "category": "boxes",
+   "file": "png/boxes/box_coffret_fer_open.png",
+   "caption": "Coffret en fer ouvert(e) (niveau 2/5) : petit coffret en fer gris foncé riveté, couvercle bombé, couvercle relevé, pièces et gemmes à l'intérieur, rayons de lueur verte qui s'échappent",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 2,
+   "glow": "green",
+   "state": "open"
+  },
+  {
+   "key": "boxes/box_malle_argent",
+   "id": "box_malle_argent",
+   "category": "boxes",
+   "file": "png/boxes/box_malle_argent.png",
+   "caption": "Malle d'argent fermé(e) (niveau 3/5) : malle argentée bleutée à couvercle bombé, sangles de cuir et rivets ; lueur bleue",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 3,
+   "glow": "blue",
+   "state": "closed"
+  },
+  {
+   "key": "boxes/box_malle_argent_open",
+   "id": "box_malle_argent_open",
+   "category": "boxes",
+   "file": "png/boxes/box_malle_argent_open.png",
+   "caption": "Malle d'argent ouvert(e) (niveau 3/5) : malle argentée bleutée à couvercle bombé, sangles de cuir et rivets, couvercle relevé, pièces et gemmes à l'intérieur, rayons de lueur bleue qui s'échappent",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 3,
+   "glow": "blue",
+   "state": "open"
+  },
+  {
+   "key": "boxes/box_reliquaire",
+   "id": "box_reliquaire",
+   "category": "boxes",
+   "file": "png/boxes/box_reliquaire.png",
+   "caption": "Reliquaire fermé(e) (niveau 5/5) : reliquaire violet orné d'or, toit pyramidal doré, gemmes violettes et vertes ; lueur violette",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 5,
+   "glow": "violet",
+   "state": "closed"
+  },
+  {
+   "key": "boxes/box_reliquaire_open",
+   "id": "box_reliquaire_open",
+   "category": "boxes",
+   "file": "png/boxes/box_reliquaire_open.png",
+   "caption": "Reliquaire ouvert(e) (niveau 5/5) : reliquaire violet orné d'or, toit pyramidal doré, gemmes violettes et vertes, couvercle relevé, pièces et gemmes à l'intérieur, rayons de lueur violette qui s'échappent",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "tier": 5,
+   "glow": "violet",
+   "state": "open"
+  },
+  {
+   "key": "characters/char_ada",
+   "id": "char_ada",
+   "category": "characters",
+   "file": "png/characters/char_ada.png",
+   "caption": "Ada, l'ingénieure (équipage usine, légendaire) : jeune femme rayonnante, chignon roux, lunettes d'aviateur en laiton relevées sur le front, broche en engrenage, rouleau de plans de machine à vapeur bleus sous le bras",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "usine",
+   "rarity": "legendaire"
+  },
+  {
+   "key": "characters/char_anselme",
+   "id": "char_anselme",
+   "category": "characters",
+   "file": "png/characters/char_anselme.png",
+   "caption": "Anselme, le négociant (équipage usine, rare) : homme d'âge mûr au sourire rusé, haut-de-forme, moustache recourbée, monocle doré, redingote verte et chaîne de montre en or",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "usine",
+   "rarity": "rare"
+  },
+  {
    "key": "characters/char_architect",
    "id": "char_architect",
    "category": "characters",
@@ -30,6 +210,21 @@
    "anchor_note": "pieds au centre de la tuile"
   },
   {
+   "key": "characters/char_bastien",
+   "id": "char_bastien",
+   "category": "characters",
+   "file": "png/characters/char_bastien.png",
+   "caption": "Bastien, le graisseur (équipage usine, commun) : jeune homme jovial au grand sourire, casquette plate grise, trace de graisse sur la joue, bleu de travail à bretelles, burette d'huile en laiton à la main",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "usine",
+   "rarity": "commun"
+  },
+  {
    "key": "characters/char_blacksmith",
    "id": "char_blacksmith",
    "category": "characters",
@@ -50,6 +245,21 @@
    ],
    "margin_below_south_1x": 4,
    "anchor_note": "pieds au centre de la tuile"
+  },
+  {
+   "key": "characters/char_brume",
+   "id": "char_brume",
+   "category": "characters",
+   "file": "png/characters/char_brume.png",
+   "caption": "Brume, la capitaine (équipage port, épique) : femme capitaine au regard perçant et au demi-sourire assuré, cheveux gris argent, tricorne noir à galon doré, cicatrice sur la joue, long manteau bleu marine à boutons dorés",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "port",
+   "rarity": "epique"
   },
   {
    "key": "characters/char_captain",
@@ -162,6 +372,51 @@
    "anchor_note": "pieds au centre de la tuile"
   },
   {
+   "key": "characters/char_ines",
+   "id": "char_ines",
+   "category": "characters",
+   "file": "png/characters/char_ines.png",
+   "caption": "Inès, la cordière (équipage mine, commun) : jeune femme concentrée, longue tresse noire sur l'épaule, foulard vert, gros rouleau de corde de chanvre en bandoulière",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "mine",
+   "rarity": "commun"
+  },
+  {
+   "key": "characters/char_lazare",
+   "id": "char_lazare",
+   "category": "characters",
+   "file": "png/characters/char_lazare.png",
+   "caption": "Lazare, l'orfèvre (équipage mine, épique) : homme élégant et fier, barbe taillée en pointe, loupe d'horloger sur l'œil, gilet violet brodé, bague en or sertie d'une gemme qu'il examine",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "mine",
+   "rarity": "epique"
+  },
+  {
+   "key": "characters/char_margot",
+   "id": "char_margot",
+   "category": "characters",
+   "file": "png/characters/char_margot.png",
+   "caption": "Margot, la contremaîtresse (équipage usine, commun) : femme énergique au regard décidé et sourcil levé, cheveux châtains noués sous un bandana rouge, gilet de cuir, sifflet au cou",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "usine",
+   "rarity": "commun"
+  },
+  {
    "key": "characters/char_merchant",
    "id": "char_merchant",
    "category": "characters",
@@ -206,6 +461,51 @@
    "anchor_note": "pieds au centre de la tuile"
   },
   {
+   "key": "characters/char_oceane",
+   "id": "char_oceane",
+   "category": "characters",
+   "file": "png/characters/char_oceane.png",
+   "caption": "Océane, la sirène (équipage port, légendaire) : sirène au sourire serein, longs cheveux ondulés turquoise, écailles nacrées sur les épaules, collier de coquillages et perle, étoile de mer dans les cheveux",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "port",
+   "rarity": "legendaire"
+  },
+  {
+   "key": "characters/char_pic",
+   "id": "char_pic",
+   "category": "characters",
+   "file": "png/characters/char_pic.png",
+   "caption": "Pic, le mineur (équipage mine, commun) : homme costaud au rire franc, casque de mineur avec lampe allumée, visage taché de suie, barbe de trois jours, pioche sur l'épaule",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "mine",
+   "rarity": "commun"
+  },
+  {
+   "key": "characters/char_rosa",
+   "id": "char_rosa",
+   "category": "characters",
+   "file": "png/characters/char_rosa.png",
+   "caption": "Rosa, l'écailleuse (équipage port, commun) : femme ronde et joyeuse qui éclate de rire, foulard à pois rouge, joues roses, tablier, poisson argenté tenu à la main",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "port",
+   "rarity": "commun"
+  },
+  {
    "key": "characters/char_scholar",
    "id": "char_scholar",
    "category": "characters",
@@ -226,6 +526,36 @@
    ],
    "margin_below_south_1x": 4,
    "anchor_note": "pieds au centre de la tuile"
+  },
+  {
+   "key": "characters/char_tim",
+   "id": "char_tim",
+   "category": "characters",
+   "file": "png/characters/char_tim.png",
+   "caption": "Tim, le mousse (équipage port, commun) : jeune garçon espiègle au grand sourire, taches de rousseur, bandana bleu, marinière rayée bleu et blanc",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "port",
+   "rarity": "commun"
+  },
+  {
+   "key": "characters/char_vieux_filon",
+   "id": "char_vieux_filon",
+   "category": "characters",
+   "file": "png/characters/char_vieux_filon.png",
+   "caption": "Le Vieux Filon, vieux sage de la mine (équipage mine, légendaire) : vieillard bienveillant aux yeux plissés, très longue barbe blanche, sourcils broussailleux, capuche brune, cristal lumineux bleu dans la main",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "kind_note": "portrait buste",
+   "crew": "mine",
+   "rarity": "legendaire"
   },
   {
    "key": "collection/coll_amber",
@@ -588,6 +918,420 @@
    "resource": "pierre"
   },
   {
+   "key": "fx/box_glow",
+   "id": "box_glow",
+   "category": "fx",
+   "file": "png/fx/box_glow.png",
+   "caption": "Lueur de boîte 128×128 : halo radial blanc-doré avec rayons de lumière, à superposer derrière une boîte ouverte et à teinter par le code (vert, bleu, doré, violet)",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "fx/chimney_smoke_f0",
+   "id": "chimney_smoke_f0",
+   "category": "fx",
+   "file": "png/fx/chimney_smoke_f0.png",
+   "caption": "Fumée de cheminée, image 1/6 (boucle f0→f5) : bouffées grises qui montent, grossissent et s'estompent ; canevas 32×64, base de la fumée en bas au centre",
+   "size_1x": [
+    32,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "chimney_smoke",
+   "frame": 0,
+   "frames": 6
+  },
+  {
+   "key": "fx/chimney_smoke_f1",
+   "id": "chimney_smoke_f1",
+   "category": "fx",
+   "file": "png/fx/chimney_smoke_f1.png",
+   "caption": "Fumée de cheminée, image 2/6 (boucle f0→f5) : bouffées grises qui montent, grossissent et s'estompent ; canevas 32×64, base de la fumée en bas au centre",
+   "size_1x": [
+    32,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "chimney_smoke",
+   "frame": 1,
+   "frames": 6
+  },
+  {
+   "key": "fx/chimney_smoke_f2",
+   "id": "chimney_smoke_f2",
+   "category": "fx",
+   "file": "png/fx/chimney_smoke_f2.png",
+   "caption": "Fumée de cheminée, image 3/6 (boucle f0→f5) : bouffées grises qui montent, grossissent et s'estompent ; canevas 32×64, base de la fumée en bas au centre",
+   "size_1x": [
+    32,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "chimney_smoke",
+   "frame": 2,
+   "frames": 6
+  },
+  {
+   "key": "fx/chimney_smoke_f3",
+   "id": "chimney_smoke_f3",
+   "category": "fx",
+   "file": "png/fx/chimney_smoke_f3.png",
+   "caption": "Fumée de cheminée, image 4/6 (boucle f0→f5) : bouffées grises qui montent, grossissent et s'estompent ; canevas 32×64, base de la fumée en bas au centre",
+   "size_1x": [
+    32,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "chimney_smoke",
+   "frame": 3,
+   "frames": 6
+  },
+  {
+   "key": "fx/chimney_smoke_f4",
+   "id": "chimney_smoke_f4",
+   "category": "fx",
+   "file": "png/fx/chimney_smoke_f4.png",
+   "caption": "Fumée de cheminée, image 5/6 (boucle f0→f5) : bouffées grises qui montent, grossissent et s'estompent ; canevas 32×64, base de la fumée en bas au centre",
+   "size_1x": [
+    32,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "chimney_smoke",
+   "frame": 4,
+   "frames": 6
+  },
+  {
+   "key": "fx/chimney_smoke_f5",
+   "id": "chimney_smoke_f5",
+   "category": "fx",
+   "file": "png/fx/chimney_smoke_f5.png",
+   "caption": "Fumée de cheminée, image 6/6 (boucle f0→f5) : bouffées grises qui montent, grossissent et s'estompent ; canevas 32×64, base de la fumée en bas au centre",
+   "size_1x": [
+    32,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "chimney_smoke",
+   "frame": 5,
+   "frames": 6
+  },
+  {
+   "key": "fx/foam_f0",
+   "id": "foam_f0",
+   "category": "fx",
+   "file": "png/fx/foam_f0.png",
+   "caption": "Écume animée, image 1/4 (boucle f0→f3) : petites crêtes d'écume blanche, calque transparent 68×34 à superposer sur une tuile d'eau (même ancrage que les tuiles)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "anim": "foam",
+   "frame": 0,
+   "frames": 4
+  },
+  {
+   "key": "fx/foam_f1",
+   "id": "foam_f1",
+   "category": "fx",
+   "file": "png/fx/foam_f1.png",
+   "caption": "Écume animée, image 2/4 (boucle f0→f3) : petites crêtes d'écume blanche, calque transparent 68×34 à superposer sur une tuile d'eau (même ancrage que les tuiles)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "anim": "foam",
+   "frame": 1,
+   "frames": 4
+  },
+  {
+   "key": "fx/foam_f2",
+   "id": "foam_f2",
+   "category": "fx",
+   "file": "png/fx/foam_f2.png",
+   "caption": "Écume animée, image 3/4 (boucle f0→f3) : petites crêtes d'écume blanche, calque transparent 68×34 à superposer sur une tuile d'eau (même ancrage que les tuiles)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "anim": "foam",
+   "frame": 2,
+   "frames": 4
+  },
+  {
+   "key": "fx/foam_f3",
+   "id": "foam_f3",
+   "category": "fx",
+   "file": "png/fx/foam_f3.png",
+   "caption": "Écume animée, image 4/4 (boucle f0→f3) : petites crêtes d'écume blanche, calque transparent 68×34 à superposer sur une tuile d'eau (même ancrage que les tuiles)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "anim": "foam",
+   "frame": 3,
+   "frames": 4
+  },
+  {
+   "key": "fx/forge_sparks_f0",
+   "id": "forge_sparks_f0",
+   "category": "fx",
+   "file": "png/fx/forge_sparks_f0.png",
+   "caption": "Étincelles de forge, image 1/4 (boucle) : gerbe d'étincelles jaunes et orange qui jaillissent vers le haut depuis le bas-centre ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "forge_sparks",
+   "frame": 0,
+   "frames": 4
+  },
+  {
+   "key": "fx/forge_sparks_f1",
+   "id": "forge_sparks_f1",
+   "category": "fx",
+   "file": "png/fx/forge_sparks_f1.png",
+   "caption": "Étincelles de forge, image 2/4 (boucle) : gerbe d'étincelles jaunes et orange qui jaillissent vers le haut depuis le bas-centre ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "forge_sparks",
+   "frame": 1,
+   "frames": 4
+  },
+  {
+   "key": "fx/forge_sparks_f2",
+   "id": "forge_sparks_f2",
+   "category": "fx",
+   "file": "png/fx/forge_sparks_f2.png",
+   "caption": "Étincelles de forge, image 3/4 (boucle) : gerbe d'étincelles jaunes et orange qui jaillissent vers le haut depuis le bas-centre ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "forge_sparks",
+   "frame": 2,
+   "frames": 4
+  },
+  {
+   "key": "fx/forge_sparks_f3",
+   "id": "forge_sparks_f3",
+   "category": "fx",
+   "file": "png/fx/forge_sparks_f3.png",
+   "caption": "Étincelles de forge, image 4/4 (boucle) : gerbe d'étincelles jaunes et orange qui jaillissent vers le haut depuis le bas-centre ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "forge_sparks",
+   "frame": 3,
+   "frames": 4
+  },
+  {
+   "key": "fx/gold_glint_f0",
+   "id": "gold_glint_f0",
+   "category": "fx",
+   "file": "png/fx/gold_glint_f0.png",
+   "caption": "Éclat doré, image 1/4 (boucle) : étoile scintillante dorée qui apparaît, grandit, tourne et disparaît ; canevas 32×32",
+   "size_1x": [
+    32,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "gold_glint",
+   "frame": 0,
+   "frames": 4
+  },
+  {
+   "key": "fx/gold_glint_f1",
+   "id": "gold_glint_f1",
+   "category": "fx",
+   "file": "png/fx/gold_glint_f1.png",
+   "caption": "Éclat doré, image 2/4 (boucle) : étoile scintillante dorée qui apparaît, grandit, tourne et disparaît ; canevas 32×32",
+   "size_1x": [
+    32,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "gold_glint",
+   "frame": 1,
+   "frames": 4
+  },
+  {
+   "key": "fx/gold_glint_f2",
+   "id": "gold_glint_f2",
+   "category": "fx",
+   "file": "png/fx/gold_glint_f2.png",
+   "caption": "Éclat doré, image 3/4 (boucle) : étoile scintillante dorée qui apparaît, grandit, tourne et disparaît ; canevas 32×32",
+   "size_1x": [
+    32,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "gold_glint",
+   "frame": 2,
+   "frames": 4
+  },
+  {
+   "key": "fx/gold_glint_f3",
+   "id": "gold_glint_f3",
+   "category": "fx",
+   "file": "png/fx/gold_glint_f3.png",
+   "caption": "Éclat doré, image 4/4 (boucle) : étoile scintillante dorée qui apparaît, grandit, tourne et disparaît ; canevas 32×32",
+   "size_1x": [
+    32,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "gold_glint",
+   "frame": 3,
+   "frames": 4
+  },
+  {
+   "key": "fx/steam_f0",
+   "id": "steam_f0",
+   "category": "fx",
+   "file": "png/fx/steam_f0.png",
+   "caption": "Vapeur, image 1/4 (boucle) : bouffées blanches qui s'élèvent et s'élargissent ; canevas 48×64, source en bas au centre (geyser, machines)",
+   "size_1x": [
+    48,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "steam",
+   "frame": 0,
+   "frames": 4
+  },
+  {
+   "key": "fx/steam_f1",
+   "id": "steam_f1",
+   "category": "fx",
+   "file": "png/fx/steam_f1.png",
+   "caption": "Vapeur, image 2/4 (boucle) : bouffées blanches qui s'élèvent et s'élargissent ; canevas 48×64, source en bas au centre (geyser, machines)",
+   "size_1x": [
+    48,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "steam",
+   "frame": 1,
+   "frames": 4
+  },
+  {
+   "key": "fx/steam_f2",
+   "id": "steam_f2",
+   "category": "fx",
+   "file": "png/fx/steam_f2.png",
+   "caption": "Vapeur, image 3/4 (boucle) : bouffées blanches qui s'élèvent et s'élargissent ; canevas 48×64, source en bas au centre (geyser, machines)",
+   "size_1x": [
+    48,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "steam",
+   "frame": 2,
+   "frames": 4
+  },
+  {
+   "key": "fx/steam_f3",
+   "id": "steam_f3",
+   "category": "fx",
+   "file": "png/fx/steam_f3.png",
+   "caption": "Vapeur, image 4/4 (boucle) : bouffées blanches qui s'élèvent et s'élargissent ; canevas 48×64, source en bas au centre (geyser, machines)",
+   "size_1x": [
+    48,
+    64
+   ],
+   "png_scale": 2,
+   "anim": "steam",
+   "frame": 3,
+   "frames": 4
+  },
+  {
+   "key": "fx/stone_dust_f0",
+   "id": "stone_dust_f0",
+   "category": "fx",
+   "file": "png/fx/stone_dust_f0.png",
+   "caption": "Poussière de pierre, image 1/4 (séquence d'impact, non bouclée) : nuage de poussière beige qui s'étend et se dissipe, éclats de gravier ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "stone_dust",
+   "frame": 0,
+   "frames": 4
+  },
+  {
+   "key": "fx/stone_dust_f1",
+   "id": "stone_dust_f1",
+   "category": "fx",
+   "file": "png/fx/stone_dust_f1.png",
+   "caption": "Poussière de pierre, image 2/4 (séquence d'impact, non bouclée) : nuage de poussière beige qui s'étend et se dissipe, éclats de gravier ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "stone_dust",
+   "frame": 1,
+   "frames": 4
+  },
+  {
+   "key": "fx/stone_dust_f2",
+   "id": "stone_dust_f2",
+   "category": "fx",
+   "file": "png/fx/stone_dust_f2.png",
+   "caption": "Poussière de pierre, image 3/4 (séquence d'impact, non bouclée) : nuage de poussière beige qui s'étend et se dissipe, éclats de gravier ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "stone_dust",
+   "frame": 2,
+   "frames": 4
+  },
+  {
+   "key": "fx/stone_dust_f3",
+   "id": "stone_dust_f3",
+   "category": "fx",
+   "file": "png/fx/stone_dust_f3.png",
+   "caption": "Poussière de pierre, image 4/4 (séquence d'impact, non bouclée) : nuage de poussière beige qui s'étend et se dissipe, éclats de gravier ; canevas 48×48",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2,
+   "anim": "stone_dust",
+   "frame": 3,
+   "frames": 4
+  },
+  {
+   "key": "fx/waterfall",
+   "id": "waterfall",
+   "category": "fx",
+   "file": "png/fx/waterfall.png",
+   "caption": "Cascade : chute d'eau turquoise verticale avec stries blanches et nuage d'écume en bas, 64×96, à poser contre un bord de falaise",
+   "size_1x": [
+    64,
+    96
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/amphora",
    "id": "amphora",
    "category": "icons",
@@ -648,11 +1392,11 @@
    "png_scale": 2
   },
   {
-   "key": "icons/book",
-   "id": "book",
+   "key": "icons/boiler",
+   "id": "boiler",
    "category": "icons",
-   "file": "png/icons/book.png",
-   "caption": "Livre ouvert à couverture rouge",
+   "file": "png/icons/boiler.png",
+   "caption": "Chaudière : chaudière cylindrique horizontale en tôle rivetée bleu-gris, cheminée et manomètre en laiton",
    "size_1x": [
     64,
     64
@@ -732,18 +1476,6 @@
    "png_scale": 2
   },
   {
-   "key": "icons/check",
-   "id": "check",
-   "category": "icons",
-   "file": "png/icons/check.png",
-   "caption": "Coche verte",
-   "size_1x": [
-    64,
-    64
-   ],
-   "png_scale": 2
-  },
-  {
    "key": "icons/clay",
    "id": "clay",
    "category": "icons",
@@ -768,11 +1500,11 @@
    "png_scale": 2
   },
   {
-   "key": "icons/coin",
-   "id": "coin",
+   "key": "icons/coke",
+   "id": "coke",
    "category": "icons",
-   "file": "png/icons/coin.png",
-   "caption": "Pièce d'or : disque doré frappé d'un losange",
+   "file": "png/icons/coke.png",
+   "caption": "Coke : morceaux de coke gris argenté, poreux et criblés de petits trous",
    "size_1x": [
     64,
     64
@@ -816,6 +1548,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/crate",
+   "id": "crate",
+   "category": "icons",
+   "file": "png/icons/crate.png",
+   "caption": "Cagette : cagette en lattes de bois clair ajourées, vue en trois-quarts, vide",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/cut_stone",
    "id": "cut_stone",
    "category": "icons",
@@ -828,35 +1572,11 @@
    "png_scale": 2
   },
   {
-   "key": "icons/energy",
-   "id": "energy",
-   "category": "icons",
-   "file": "png/icons/energy.png",
-   "caption": "Énergie : éclair jaune",
-   "size_1x": [
-    64,
-    64
-   ],
-   "png_scale": 2
-  },
-  {
    "key": "icons/fired_brick",
    "id": "fired_brick",
    "category": "icons",
    "file": "png/icons/fired_brick.png",
    "caption": "Brique cuite : brique rouge-orangé nette aux arêtes vives",
-   "size_1x": [
-    64,
-    64
-   ],
-   "png_scale": 2
-  },
-  {
-   "key": "icons/flame",
-   "id": "flame",
-   "category": "icons",
-   "file": "png/icons/flame.png",
-   "caption": "Flamme orange à cœur jaune",
    "size_1x": [
     64,
     64
@@ -888,11 +1608,23 @@
    "png_scale": 2
   },
   {
-   "key": "icons/hammer",
-   "id": "hammer",
+   "key": "icons/hard_coal",
+   "id": "hard_coal",
    "category": "icons",
-   "file": "png/icons/hammer.png",
-   "caption": "Marteau à manche en bois",
+   "file": "png/icons/hard_coal.png",
+   "caption": "Houille : morceaux de charbon minéral noir anthracite anguleux et brillants, reflets bleutés (différent du charbon de bois)",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/hardened_steel",
+   "id": "hardened_steel",
+   "category": "icons",
+   "file": "png/icons/hardened_steel.png",
+   "caption": "Acier trempé : lingot d'acier sombre aux reflets de trempe bleu et violet",
    "size_1x": [
     64,
     64
@@ -984,6 +1716,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/lightbulb",
+   "id": "lightbulb",
+   "category": "icons",
+   "file": "png/icons/lightbulb.png",
+   "caption": "Ampoule : ampoule en verre allumée avec filament orange, culot à vis en laiton, rayons de lumière",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/lime",
    "id": "lime",
    "category": "icons",
@@ -1000,7 +1744,7 @@
    "id": "lock",
    "category": "icons",
    "file": "png/icons/lock.png",
-   "caption": "Verrou : cadenas fermé en laiton",
+   "caption": "Serrure : cadenas en fer gris avec anse arrondie et trou de serrure",
    "size_1x": [
     64,
     64
@@ -1056,23 +1800,11 @@
    "png_scale": 2
   },
   {
-   "key": "icons/newspaper",
-   "id": "newspaper",
+   "key": "icons/oil",
+   "id": "oil",
    "category": "icons",
-   "file": "png/icons/newspaper.png",
-   "caption": "Journal : feuille imprimée avec titre et colonnes",
-   "size_1x": [
-    64,
-    64
-   ],
-   "png_scale": 2
-  },
-  {
-   "key": "icons/orders",
-   "id": "orders",
-   "category": "icons",
-   "file": "png/icons/orders.png",
-   "caption": "Commandes : écritoire avec feuille et pince en métal",
+   "file": "png/icons/oil.png",
+   "caption": "Pétrole : baril métallique noir cerclé avec une goutte de pétrole noire et brillante devant",
    "size_1x": [
     64,
     64
@@ -1097,6 +1829,30 @@
    "category": "icons",
    "file": "png/icons/peg.png",
    "caption": "Cheville : deux chevilles en bois cylindriques, une debout et une couchée",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/pipe",
+   "id": "pipe",
+   "category": "icons",
+   "file": "png/icons/pipe.png",
+   "caption": "Tuyau : tuyau de fer gris coudé à 90°, brides boulonnées aux deux extrémités",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/piston",
+   "id": "piston",
+   "category": "icons",
+   "file": "png/icons/piston.png",
+   "caption": "Piston : tête de piston cylindrique en acier avec segments, bielle articulée en dessous",
    "size_1x": [
     64,
     64
@@ -1140,6 +1896,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/rail",
+   "id": "rail",
+   "category": "icons",
+   "file": "png/icons/rail.png",
+   "caption": "Rail : tronçon de voie ferrée, deux rails d'acier posés sur trois traverses en bois, vue isométrique",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/rimmed_wheel",
    "id": "rimmed_wheel",
    "category": "icons",
@@ -1152,11 +1920,11 @@
    "png_scale": 2
   },
   {
-   "key": "icons/river",
-   "id": "river",
+   "key": "icons/rivet_box",
+   "id": "rivet_box",
    "category": "icons",
-   "file": "png/icons/river.png",
-   "caption": "Eau : grosse goutte bleue",
+   "file": "png/icons/rivet_box.png",
+   "caption": "Boîte de rivets : petite boîte en bois ouverte remplie de rivets en acier à tête ronde",
    "size_1x": [
     64,
     64
@@ -1188,6 +1956,18 @@
    "png_scale": 2
   },
   {
+   "key": "icons/sheet_metal",
+   "id": "sheet_metal",
+   "category": "icons",
+   "file": "png/icons/sheet_metal.png",
+   "caption": "Tôle : pile de trois plaques de tôle d'acier fines et brillantes, légèrement décalées",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "icons/slag",
    "id": "slag",
    "category": "icons",
@@ -1200,11 +1980,11 @@
    "png_scale": 2
   },
   {
-   "key": "icons/stats",
-   "id": "stats",
+   "key": "icons/steam_motor",
+   "id": "steam_motor",
    "category": "icons",
-   "file": "png/icons/stats.png",
-   "caption": "Statistiques : trois barres de couleur",
+   "file": "png/icons/steam_motor.png",
+   "caption": "Moteur à vapeur : petit moteur compact, cylindre bleu-gris, volant d'inertie à rayons, tuyau en laiton",
    "size_1x": [
     64,
     64
@@ -1236,18 +2016,6 @@
    "png_scale": 2
   },
   {
-   "key": "icons/tag",
-   "id": "tag",
-   "category": "icons",
-   "file": "png/icons/tag.png",
-   "caption": "Étiquette de prix en carton",
-   "size_1x": [
-    64,
-    64
-   ],
-   "png_scale": 2
-  },
-  {
    "key": "icons/tin",
    "id": "tin",
    "category": "icons",
@@ -1260,23 +2028,11 @@
    "png_scale": 2
   },
   {
-   "key": "icons/unknown",
-   "id": "unknown",
+   "key": "icons/wagon",
+   "id": "wagon",
    "category": "icons",
-   "file": "png/icons/unknown.png",
-   "caption": "Inconnu : point d'interrogation crème",
-   "size_1x": [
-    64,
-    64
-   ],
-   "png_scale": 2
-  },
-  {
-   "key": "icons/warning",
-   "id": "warning",
-   "category": "icons",
-   "file": "png/icons/warning.png",
-   "caption": "Avertissement : triangle jaune et point d'exclamation",
+   "file": "png/icons/wagon.png",
+   "caption": "Wagon : wagonnet de mine en fer riveté sur quatre petites roues, rempli de minerai",
    "size_1x": [
     64,
     64
@@ -1400,27 +2156,6 @@
    "anchor_1x": [
     66,
     100
-   ],
-   "margin_below_south_1x": 10
-  },
-  {
-   "key": "landmarks/boat",
-   "id": "boat",
-   "category": "landmarks",
-   "file": "png/landmarks/boat.png",
-   "caption": "Bateau du convoi : voilier en bois, mât et voile crème",
-   "size_1x": [
-    100,
-    94
-   ],
-   "png_scale": 2,
-   "footprint_tiles": [
-    2,
-    1
-   ],
-   "anchor_1x": [
-    66,
-    84
    ],
    "margin_below_south_1x": 10
   },
@@ -1619,6 +2354,27 @@
    "margin_below_south_1x": 10
   },
   {
+   "key": "landmarks/charcoal_mound",
+   "id": "charcoal_mound",
+   "category": "landmarks",
+   "file": "png/landmarks/charcoal_mound.png",
+   "caption": "Meule du charbonnier : grand dôme de terre et de mottes d'herbe qui fume par plusieurs trous, piles de bûches autour, pelle et râteau plantés",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
    "key": "landmarks/crier_board",
    "id": "crier_board",
    "category": "landmarks",
@@ -1640,23 +2396,86 @@
    "margin_below_south_1x": 10
   },
   {
-   "key": "landmarks/empty_camp",
-   "id": "empty_camp",
+   "key": "landmarks/factory_building",
+   "id": "factory_building",
    "category": "landmarks",
-   "file": "png/landmarks/empty_camp.png",
-   "caption": "Campement vide : piquets de tente nus, feu éteint et caisse",
+   "file": "png/landmarks/factory_building.png",
+   "caption": "Fabrique : grand bâtiment en briques rouges sur deux niveaux, rangées de fenêtres cintrées éclairées, toit en tôle, haute cheminée cerclée qui fume, enseigne au-dessus de la porte",
    "size_1x": [
-    132,
-    76
+    192,
+    192
    ],
    "png_scale": 2,
    "footprint_tiles": [
-    2,
-    2
+    3,
+    3
    ],
    "anchor_1x": [
-    66,
-    66
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/flooded_well",
+   "id": "flooded_well",
+   "category": "landmarks",
+   "file": "png/landmarks/flooded_well.png",
+   "caption": "Puits noyé : margelle ronde en pierres moussues remplie d'eau jusqu'au bord qui déborde, potence en bois cassée penchée, seau renversé, flaques",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/geyser",
+   "id": "geyser",
+   "category": "landmarks",
+   "file": "png/landmarks/geyser.png",
+   "caption": "Geyser : cratère de roches grises et orangées avec dépôts minéraux, haute colonne de vapeur blanche jaillissante, petite flaque turquoise bouillonnante (voir fx/steam_f0..f3 pour l'animation)",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/hermit_hut",
+   "id": "hermit_hut",
+   "category": "landmarks",
+   "file": "png/landmarks/hermit_hut.png",
+   "caption": "Cabane de l'ermite : petite cabane basse en pierres sèches et bois, toit entièrement recouvert de mousse verte, lanterne, fagots, isolée sur un rocher",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
    ],
    "margin_below_south_1x": 10
   },
@@ -1725,48 +2544,6 @@
    "margin_below_south_1x": 10
   },
   {
-   "key": "landmarks/islet",
-   "id": "islet",
-   "category": "landmarks",
-   "file": "png/landmarks/islet.png",
-   "caption": "Îlot : petit banc de sable entouré d'eau claire, un palmier et un coffre",
-   "size_1x": [
-    196,
-    116
-   ],
-   "png_scale": 2,
-   "footprint_tiles": [
-    3,
-    3
-   ],
-   "anchor_1x": [
-    98,
-    106
-   ],
-   "margin_below_south_1x": 10
-  },
-  {
-   "key": "landmarks/launch_pad",
-   "id": "launch_pad",
-   "category": "landmarks",
-   "file": "png/landmarks/launch_pad.png",
-   "caption": "Pas de tir : socle en béton, tour métallique à bras et fusée à coiffe et ailerons",
-   "size_1x": [
-    260,
-    287
-   ],
-   "png_scale": 2,
-   "footprint_tiles": [
-    4,
-    4
-   ],
-   "anchor_1x": [
-    130,
-    277
-   ],
-   "margin_below_south_1x": 10
-  },
-  {
    "key": "landmarks/lighthouse",
    "id": "lighthouse",
    "category": "landmarks",
@@ -1784,6 +2561,48 @@
    "anchor_1x": [
     66,
     132
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/lime_kiln",
+   "id": "lime_kiln",
+   "category": "landmarks",
+   "file": "png/landmarks/lime_kiln.png",
+   "caption": "Four à chaux : grand four en pierre en forme de dôme tronqué, ouverture voûtée rougeoyante à la base, fumée blanche au sommet, sacs de chaux et tas de pierres calcaires",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/lumberjack_hut",
+   "id": "lumberjack_hut",
+   "category": "landmarks",
+   "file": "png/landmarks/lumberjack_hut.png",
+   "caption": "Cabane du bûcheron : cabane en rondins à toit de bardeaux, grande pile de bûches fendues contre le mur, hache plantée dans un billot, scie à deux mains",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
    ],
    "margin_below_south_1x": 10
   },
@@ -1916,23 +2735,23 @@
    "margin_below_south_1x": 10
   },
   {
-   "key": "landmarks/ruin",
-   "id": "ruin",
+   "key": "landmarks/potter_house",
+   "id": "potter_house",
    "category": "landmarks",
-   "file": "png/landmarks/ruin.png",
-   "caption": "Ruine : pans de murs en pierre effondrés, colonne brisée et gravats",
+   "file": "png/landmarks/potter_house.png",
+   "caption": "Maison de la potière : maison en torchis ocre à toit de tuiles rouges, petit four à poterie en dôme à côté, rangée d'amphores et de pots devant la porte",
    "size_1x": [
-    132,
-    104
+    192,
+    192
    ],
    "png_scale": 2,
    "footprint_tiles": [
-    2,
-    2
+    3,
+    3
    ],
    "anchor_1x": [
-    66,
-    94
+    96,
+    182
    ],
    "margin_below_south_1x": 10
   },
@@ -1958,6 +2777,48 @@
    "margin_below_south_1x": 10
   },
   {
+   "key": "landmarks/stonecutter_quarry",
+   "id": "stonecutter_quarry",
+   "category": "landmarks",
+   "file": "png/landmarks/stonecutter_quarry.png",
+   "caption": "Carrière du tailleur : paroi rocheuse claire taillée en gradins, blocs de pierre rectangulaires découpés posés au sol, chèvre de levage en bois avec poulie, outils",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/toolmaker_hut",
+   "id": "toolmaker_hut",
+   "category": "landmarks",
+   "file": "png/landmarks/toolmaker_hut.png",
+   "caption": "Cabane de l'outilleur : atelier en planches à toit de tuiles, râtelier d'outils accrochés au mur (marteau, scie, pince, clé), meule à aiguiser à pédale devant",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
    "key": "landmarks/watermill",
    "id": "watermill",
    "category": "landmarks",
@@ -1977,6 +2838,49 @@
     90
    ],
    "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/wheelwright_shop",
+   "id": "wheelwright_shop",
+   "category": "landmarks",
+   "file": "png/landmarks/wheelwright_shop.png",
+   "caption": "Charronnerie : grand atelier en briques et bois avec immense porte cochère ouverte, roues de charrette appuyées en façade, charrette en réparation devant",
+   "size_1x": [
+    192,
+    192
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    96,
+    182
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "machines/aerial_cable",
+   "id": "aerial_cable",
+   "category": "machines",
+   "file": "png/machines/aerial_cable.png",
+   "caption": "Téléphérique de charge (ère suivante) : pylône en treillis de fer avec grande poulie en haut, câbles tendus qui partent en diagonale, benne suspendue, moteur au pied",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "era": "next"
   },
   {
    "key": "machines/blast_furnace",
@@ -2021,6 +2925,28 @@
    "margin_below_south_1x": 10
   },
   {
+   "key": "machines/brick_factory",
+   "id": "brick_factory",
+   "category": "machines",
+   "file": "png/machines/brick_factory.png",
+   "caption": "Briqueterie (ère suivante) : bâtiment en briques avec four tunnel, haute cheminée cerclée, tapis de briques crues, palettes de briques rouges empilées",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "era": "next"
+  },
+  {
    "key": "machines/coal_power_plant",
    "id": "coal_power_plant",
    "category": "machines",
@@ -2038,6 +2964,27 @@
    "anchor_1x": [
     66,
     114
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "machines/coke_oven",
+   "id": "coke_oven",
+   "category": "machines",
+   "file": "png/machines/coke_oven.png",
+   "caption": "Four à coke : deux fours ronds en briques en forme de ruche accolés sur un socle en pierre, portes rougeoyantes, cheminée basse en briques, tas de coke gris",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
    ],
    "margin_below_south_1x": 10
   },
@@ -2082,6 +3029,28 @@
     57
    ],
    "margin_below_south_1x": 10
+  },
+  {
+   "key": "machines/drilling_tower",
+   "id": "drilling_tower",
+   "category": "machines",
+   "file": "png/machines/drilling_tower.png",
+   "caption": "Tour de forage (ère suivante) : derrick pétrolier en treillis de fer riveté, plateforme, chevalet de pompage à balancier, tonneaux de pétrole noirs",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "era": "next"
   },
   {
    "key": "machines/electric_extractor",
@@ -2211,6 +3180,28 @@
    "state": "off"
   },
   {
+   "key": "machines/generator",
+   "id": "generator",
+   "category": "machines",
+   "file": "png/machines/generator.png",
+   "caption": "Générateur (ère suivante) : dynamo à carter vert foncé et bobinages de cuivre apparents, volant entraîné par courroie, câbles noirs, voyant électrique jaune",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "era": "next"
+  },
+  {
    "key": "machines/geothermal_plant",
    "id": "geothermal_plant",
    "category": "machines",
@@ -2251,6 +3242,28 @@
     86
    ],
    "margin_below_south_1x": 10
+  },
+  {
+   "key": "machines/locomotive",
+   "id": "locomotive",
+   "category": "machines",
+   "file": "png/machines/locomotive.png",
+   "caption": "Locomotive (ère suivante) : petite locomotive à vapeur verte et noire sur rails, chaudière cerclée de laiton, cheminée fumante, cabine, roues rouges",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    1
+   ],
+   "anchor_1x": [
+    80,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "era": "next"
   },
   {
    "key": "machines/market_stall",
@@ -2400,6 +3413,28 @@
    "margin_below_south_1x": 10
   },
   {
+   "key": "machines/turbine",
+   "id": "turbine",
+   "category": "machines",
+   "file": "png/machines/turbine.png",
+   "caption": "Turbine à vapeur (ère suivante) : carter cylindrique horizontal en acier à ailettes, tuyau d'arrivée de vapeur en cuivre, manomètres en laiton, socle riveté",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    1
+   ],
+   "anchor_1x": [
+    80,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "era": "next"
+  },
+  {
    "key": "machines/vat",
    "id": "vat",
    "category": "machines",
@@ -2459,6 +3494,27 @@
    "anchor_1x": [
     34,
     68
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "machines/wheelwright",
+   "id": "wheelwright",
+   "category": "machines",
+   "file": "png/machines/wheelwright.png",
+   "caption": "Atelier de charron : pan de mur en planches avec roues en bois appuyées contre, établi avec une roue en cours de montage sur un axe, tas de rayons",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
    ],
    "margin_below_south_1x": 10
   },
@@ -2547,6 +3603,48 @@
    "margin_below_south_1x": 10
   },
   {
+   "key": "nature/barrel",
+   "id": "barrel",
+   "category": "nature",
+   "file": "png/nature/barrel.png",
+   "caption": "Tonneau : tonneau en bois cerclé de fer, debout",
+   "size_1x": [
+    68,
+    30
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    26
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/berry_bush",
+   "id": "berry_bush",
+   "category": "nature",
+   "file": "png/nature/berry_bush.png",
+   "caption": "Buisson à baies : buisson vert foncé rond couvert de petites baies rouges et bleues",
+   "size_1x": [
+    68,
+    35
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    31
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
    "key": "nature/boulder",
    "id": "boulder",
    "category": "nature",
@@ -2590,6 +3688,111 @@
    "margin_below_south_1x": 4
   },
   {
+   "key": "nature/cairn",
+   "id": "cairn",
+   "category": "nature",
+   "file": "png/nature/cairn.png",
+   "caption": "Cairn : petit empilement de pierres plates grises de taille décroissante, repère de chemin",
+   "size_1x": [
+    68,
+    40
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    36
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/crate_stack",
+   "id": "crate_stack",
+   "category": "nature",
+   "file": "png/nature/crate_stack.png",
+   "caption": "Pile de caisses : trois caisses en bois clair empilées (deux en bas, une au-dessus)",
+   "size_1x": [
+    68,
+    48
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    44
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/fallen_log",
+   "id": "fallen_log",
+   "category": "nature",
+   "file": "png/nature/fallen_log.png",
+   "caption": "Tronc couché : gros tronc d'arbre mort couché au sol, écorce brune, mousse et petit champignon dessus",
+   "size_1x": [
+    68,
+    40
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    36
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/fence",
+   "id": "fence",
+   "category": "nature",
+   "file": "png/nature/fence.png",
+   "caption": "Clôture : segment de barrière en bois (deux poteaux, deux lisses horizontales) le long de l'axe x (nord-ouest → sud-est), raccordable",
+   "size_1x": [
+    68,
+    42
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    38
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/fern",
+   "id": "fern",
+   "category": "nature",
+   "file": "png/nature/fern.png",
+   "caption": "Fougère : touffe de grandes feuilles de fougère vert vif qui s'écartent en éventail",
+   "size_1x": [
+    68,
+    36
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    32
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
    "key": "nature/flowers",
    "id": "flowers",
    "category": "nature",
@@ -2607,6 +3810,153 @@
    "anchor_1x": [
     34,
     32
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/gate",
+   "id": "gate",
+   "category": "nature",
+   "file": "png/nature/gate.png",
+   "caption": "Portail : petit portillon en bois à barreaux avec croisillon, entre deux poteaux, le long de l'axe x",
+   "size_1x": [
+    68,
+    47
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    43
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/grain_sacks",
+   "id": "grain_sacks",
+   "category": "nature",
+   "file": "png/nature/grain_sacks.png",
+   "caption": "Sacs de grain : trois gros sacs de toile beige ficelés, empilés en pyramide",
+   "size_1x": [
+    68,
+    43
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    39
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/lamp_post",
+   "id": "lamp_post",
+   "category": "nature",
+   "file": "png/nature/lamp_post.png",
+   "caption": "Lampadaire : réverbère en fonte noire avec lanterne vitrée allumée en haut",
+   "size_1x": [
+    68,
+    70
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    66
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/lily_pad",
+   "id": "lily_pad",
+   "category": "nature",
+   "file": "png/nature/lily_pad.png",
+   "caption": "Nénuphars : trois feuilles de nénuphar vertes flottantes à encoche et une fleur rose, à poser sur une tuile d'eau",
+   "size_1x": [
+    68,
+    28
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    24
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/mossy_rock",
+   "id": "mossy_rock",
+   "category": "nature",
+   "file": "png/nature/mossy_rock.png",
+   "caption": "Rocher moussu : rocher gris moyen arrondi recouvert d'une épaisse couche de mousse verte sur le dessus et un côté",
+   "size_1x": [
+    68,
+    41
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    37
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/mushrooms",
+   "id": "mushrooms",
+   "category": "nature",
+   "file": "png/nature/mushrooms.png",
+   "caption": "Champignons : groupe de trois champignons à chapeau rouge à pois blancs et deux petits bruns",
+   "size_1x": [
+    68,
+    33
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    29
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/reeds",
+   "id": "reeds",
+   "category": "nature",
+   "file": "png/nature/reeds.png",
+   "caption": "Roseaux : bouquet de hautes tiges vertes et brunes avec épis de massette marron, pour les bords d'eau",
+   "size_1x": [
+    68,
+    46
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    42
    ],
    "margin_below_south_1x": 4
   },
@@ -2632,6 +3982,87 @@
    "margin_below_south_1x": 4
   },
   {
+   "key": "nature/seagull_f0",
+   "id": "seagull_f0",
+   "category": "nature",
+   "file": "png/nature/seagull_f0.png",
+   "caption": "Mouette en vol vue de face, image 1/4 du battement d'ailes (boucle f0→f3), canevas 48×32, à déplacer au-dessus de la mer",
+   "size_1x": [
+    48,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "seagull",
+   "frame": 0,
+   "frames": 4
+  },
+  {
+   "key": "nature/seagull_f1",
+   "id": "seagull_f1",
+   "category": "nature",
+   "file": "png/nature/seagull_f1.png",
+   "caption": "Mouette en vol vue de face, image 2/4 du battement d'ailes (boucle f0→f3), canevas 48×32, à déplacer au-dessus de la mer",
+   "size_1x": [
+    48,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "seagull",
+   "frame": 1,
+   "frames": 4
+  },
+  {
+   "key": "nature/seagull_f2",
+   "id": "seagull_f2",
+   "category": "nature",
+   "file": "png/nature/seagull_f2.png",
+   "caption": "Mouette en vol vue de face, image 3/4 du battement d'ailes (boucle f0→f3), canevas 48×32, à déplacer au-dessus de la mer",
+   "size_1x": [
+    48,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "seagull",
+   "frame": 2,
+   "frames": 4
+  },
+  {
+   "key": "nature/seagull_f3",
+   "id": "seagull_f3",
+   "category": "nature",
+   "file": "png/nature/seagull_f3.png",
+   "caption": "Mouette en vol vue de face, image 4/4 du battement d'ailes (boucle f0→f3), canevas 48×32, à déplacer au-dessus de la mer",
+   "size_1x": [
+    48,
+    32
+   ],
+   "png_scale": 2,
+   "anim": "seagull",
+   "frame": 3,
+   "frames": 4
+  },
+  {
+   "key": "nature/signpost",
+   "id": "signpost",
+   "category": "nature",
+   "file": "png/nature/signpost.png",
+   "caption": "Poteau indicateur : poteau en bois avec trois planchettes-flèches pointant dans des directions différentes, sans texte",
+   "size_1x": [
+    68,
+    51
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    47
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
    "key": "nature/stump",
    "id": "stump",
    "category": "nature",
@@ -2649,6 +4080,27 @@
    "anchor_1x": [
     34,
     28
+   ],
+   "margin_below_south_1x": 4
+  },
+  {
+   "key": "nature/torch",
+   "id": "torch",
+   "category": "nature",
+   "file": "png/nature/torch.png",
+   "caption": "Torche : torche en bois plantée dans le sol, flamme orange vive",
+   "size_1x": [
+    68,
+    53
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    49
    ],
    "margin_below_south_1x": 4
   },
@@ -2697,6 +4149,422 @@
    "blocks": true
   },
   {
+   "key": "sites/diamond_drill",
+   "id": "diamond_drill",
+   "category": "sites",
+   "file": "png/sites/diamond_drill.png",
+   "caption": "Foreuse à pointe de diamant : tour fine en acier poli et laiton, tête de forage à diamants bleu-blanc lumineux qui tourne, étincelles, câbles",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "stage": 4
+  },
+  {
+   "key": "sites/electric_drill",
+   "id": "electric_drill",
+   "category": "sites",
+   "file": "png/sites/electric_drill.png",
+   "caption": "Foreuse électrique : tour de forage en acier gris sur socle à bandes jaunes et noires, moteur électrique, câbles noirs serpentant au sol, voyants bleus",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "stage": 3
+  },
+  {
+   "key": "sites/fish_espadon",
+   "id": "fish_espadon",
+   "category": "sites",
+   "file": "png/sites/fish_espadon.png",
+   "caption": "Espadon : poisson gris-bleu allongé avec un long rostre pointu en épée, haute nageoire dorsale, vue de côté",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/fish_homard",
+   "id": "fish_homard",
+   "category": "sites",
+   "file": "png/sites/fish_homard.png",
+   "caption": "Homard : homard rouge-brun vu de dessus, deux grosses pinces, antennes, queue en éventail",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/fish_maquereau",
+   "id": "fish_maquereau",
+   "category": "sites",
+   "file": "png/sites/fish_maquereau.png",
+   "caption": "Maquereau : poisson fuselé vert-bleu à rayures sombres ondulées sur le dos, ventre argenté, vue de côté",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/fish_perle",
+   "id": "fish_perle",
+   "category": "sites",
+   "file": "png/sites/fish_perle.png",
+   "caption": "Huître perlière : huître grise entrouverte, intérieur nacré, perle blanche brillante au centre",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/fish_sardine",
+   "id": "fish_sardine",
+   "category": "sites",
+   "file": "png/sites/fish_sardine.png",
+   "caption": "Sardine : petit poisson fin et argenté, dos bleu-gris, vue de côté",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/fish_thon",
+   "id": "fish_thon",
+   "category": "sites",
+   "file": "png/sites/fish_thon.png",
+   "caption": "Thon : poisson massif bleu nuit, ventre argenté, petites pinnules jaunes vers la queue, vue de côté",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/gem_amethyste",
+   "id": "gem_amethyste",
+   "category": "sites",
+   "file": "png/sites/gem_amethyste.png",
+   "caption": "Améthyste : pierre violette taillée en brillant, facettes et reflet blanc",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/gem_diamant",
+   "id": "gem_diamant",
+   "category": "sites",
+   "file": "png/sites/gem_diamant.png",
+   "caption": "Diamant : pierre blanche cristalline taillée en brillant, reflets bleutés et étincelles",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/gem_emeraude",
+   "id": "gem_emeraude",
+   "category": "sites",
+   "file": "png/sites/gem_emeraude.png",
+   "caption": "Émeraude : pierre verte en taille émeraude (rectangle à pans coupés, gradins concentriques)",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/gem_quartz",
+   "id": "gem_quartz",
+   "category": "sites",
+   "file": "png/sites/gem_quartz.png",
+   "caption": "Quartz : cristal de quartz blanc laiteux taillé en prisme hexagonal à pointe, reflets nacrés",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/gem_rubis",
+   "id": "gem_rubis",
+   "category": "sites",
+   "file": "png/sites/gem_rubis.png",
+   "caption": "Rubis : pierre rouge vif taillée en coussin (carré arrondi), table centrale, facettes",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/gem_saphir",
+   "id": "gem_saphir",
+   "category": "sites",
+   "file": "png/sites/gem_saphir.png",
+   "caption": "Saphir : pierre bleu profond taillée en ovale, facettes rayonnantes",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/hand_drill",
+   "id": "hand_drill",
+   "category": "sites",
+   "file": "png/sites/hand_drill.png",
+   "caption": "Foreuse manuelle : chevalet en bois sur trois pieds, grande roue à manivelle, mèche hélicoïdale en fer qui s'enfonce dans le sol, tas de cailloux",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "stage": 1
+  },
+  {
+   "key": "sites/item_appat",
+   "id": "item_appat",
+   "category": "sites",
+   "file": "png/sites/item_appat.png",
+   "caption": "Appât : petit pot en terre rempli de terre brune, ver rose accroché à un hameçon qui dépasse",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/item_appat_luxe",
+   "id": "item_appat_luxe",
+   "category": "sites",
+   "file": "png/sites/item_appat_luxe.png",
+   "caption": "Appât de luxe : bocal en verre à couvercle doré contenant un appât doré lumineux",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/item_explosif",
+   "id": "item_explosif",
+   "category": "sites",
+   "file": "png/sites/item_explosif.png",
+   "caption": "Explosif : fagot de cinq bâtons de dynamite rouges liés par une ficelle, mèche qui dépasse avec une étincelle",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/item_lampe_mineur",
+   "id": "item_lampe_mineur",
+   "category": "sites",
+   "file": "png/sites/item_lampe_mineur.png",
+   "caption": "Lampe de mineur : lampe à huile en laiton avec cheminée grillagée, petite flamme et crochet de suspension",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "sites/legend_coelacanthe",
+   "id": "legend_coelacanthe",
+   "category": "sites",
+   "file": "png/sites/legend_coelacanthe.png",
+   "caption": "Cœlacanthe (légendaire) : gros poisson préhistorique bleu-gris tacheté de blanc, nageoires lobées charnues, queue à trois lobes, halo doré discret",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "rarity": "legendaire"
+  },
+  {
+   "key": "sites/legend_cristal_naica",
+   "id": "legend_cristal_naica",
+   "category": "sites",
+   "file": "png/sites/legend_cristal_naica.png",
+   "caption": "Cristal de Naica (légendaire) : immense cristal de gypse translucide blanc-ambré, long prisme pointu en biais, halo doré discret",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "rarity": "legendaire"
+  },
+  {
+   "key": "sites/legend_pepite_welcome",
+   "id": "legend_pepite_welcome",
+   "category": "sites",
+   "file": "png/sites/legend_pepite_welcome.png",
+   "caption": "Pépite « Welcome » (légendaire) : énorme pépite d'or brut bosselée et brillante, halo doré discret",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "rarity": "legendaire"
+  },
+  {
+   "key": "sites/legend_perle_puerto",
+   "id": "legend_perle_puerto",
+   "category": "sites",
+   "file": "png/sites/legend_perle_puerto.png",
+   "caption": "Perle de Puerto (légendaire) : grosse perle noire aux reflets irisés vert, violet et bleu, posée dans une coquille nacrée, halo doré discret",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "rarity": "legendaire"
+  },
+  {
+   "key": "sites/lobster_pot",
+   "id": "lobster_pot",
+   "category": "sites",
+   "file": "png/sites/lobster_pot.png",
+   "caption": "Casier à homard : nasse en osier tressé en forme de dôme sur base plate, entonnoir d'entrée, corde reliée à une bouée rouge et blanche",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "sites/net",
+   "id": "net",
+   "category": "sites",
+   "file": "png/sites/net.png",
+   "caption": "Filet de pêche : filet à mailles tendu entre deux piquets en bois plantés, flotteurs rouges en haut, plombs en bas",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "sites/steam_drill",
+   "id": "steam_drill",
+   "category": "sites",
+   "file": "png/sites/steam_drill.png",
+   "caption": "Foreuse à vapeur : derrick en fer riveté, chaudière verticale en cuivre avec cheminée fumante, tige de forage, tuyaux en laiton",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10,
+   "stage": 2
+  },
+  {
+   "key": "sites/trawler",
+   "id": "trawler",
+   "category": "sites",
+   "file": "png/sites/trawler.png",
+   "caption": "Chalutier : petit bateau de pêche en bois peint bleu et blanc, cabine de pilotage, mât avec flèche et filet, treuil à l'arrière (bateau seul, sans eau)",
+   "size_1x": [
+    128,
+    128
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    64,
+    118
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "tiles/ash",
+   "id": "ash",
+   "category": "tiles",
+   "file": "png/tiles/ash.png",
+   "caption": "Cendre : sol couvert de cendre grise poudreuse",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
    "key": "tiles/clay",
    "id": "clay",
    "category": "tiles",
@@ -2718,6 +4586,27 @@
    "walkable": true
   },
   {
+   "key": "tiles/clay_cracked",
+   "id": "clay_cracked",
+   "category": "tiles",
+   "file": "png/tiles/clay_cracked.png",
+   "caption": "Argile sèche très craquelée en plaques, orange-brun",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
    "key": "tiles/dirt",
    "id": "dirt",
    "category": "tiles",
@@ -2735,6 +4624,27 @@
    "anchor_1x": [
     32,
     32
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/dirt_packed",
+   "id": "dirt_packed",
+   "category": "tiles",
+   "file": "png/tiles/dirt_packed.png",
+   "caption": "Terre battue lisse brun clair, quelques traces",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
    ],
    "walkable": true
   },
@@ -2823,6 +4733,27 @@
    "walkable": true
   },
   {
+   "key": "tiles/grass_dry",
+   "id": "grass_dry",
+   "category": "tiles",
+   "file": "png/tiles/grass_dry.png",
+   "caption": "Herbe sèche jaune-vert pâle avec brins clairsemés",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
    "key": "tiles/grass_flowers",
    "id": "grass_flowers",
    "category": "tiles",
@@ -2844,6 +4775,27 @@
    "walkable": true
   },
   {
+   "key": "tiles/grass_tall",
+   "id": "grass_tall",
+   "category": "tiles",
+   "file": "png/tiles/grass_tall.png",
+   "caption": "Hautes herbes vert foncé denses (prairie)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
    "key": "tiles/gravel",
    "id": "gravel",
    "category": "tiles",
@@ -2861,6 +4813,27 @@
    "anchor_1x": [
     32,
     32
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/moss",
+   "id": "moss",
+   "category": "tiles",
+   "file": "png/tiles/moss.png",
+   "caption": "Mousse : sol couvert d'une mousse vert vif moelleuse, petites touffes",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
    ],
    "walkable": true
   },
@@ -2924,6 +4897,90 @@
    "anchor_1x": [
     32,
     32
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/pebbles",
+   "id": "pebbles",
+   "category": "tiles",
+   "file": "png/tiles/pebbles.png",
+   "caption": "Galets : sol couvert de galets ronds gris et beiges",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/river_bend",
+   "id": "river_bend",
+   "category": "tiles",
+   "file": "png/tiles/river_bend.png",
+   "caption": "Rivière en coude : cours d'eau qui entre par le bord nord-est et ressort par le bord sud-est en tournant",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/river_junction",
+   "id": "river_junction",
+   "category": "tiles",
+   "file": "png/tiles/river_junction.png",
+   "caption": "Confluence de rivière en T : cours d'eau droit nord-est ↔ sud-ouest avec un affluent qui part vers le bord sud-est",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/river_straight",
+   "id": "river_straight",
+   "category": "tiles",
+   "file": "png/tiles/river_straight.png",
+   "caption": "Rivière droite : herbe traversée par un cours d'eau turquoise aux berges sableuses, du bord nord-est au bord sud-ouest",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
    ],
    "walkable": true
   },
@@ -3008,6 +5065,27 @@
    "anchor_1x": [
     32,
     32
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/sand_wet_2",
+   "id": "sand_wet_2",
+   "category": "tiles",
+   "file": "png/tiles/sand_wet_2.png",
+   "caption": "Sable mouillé foncé avec petites flaques et traces de vagues, variante",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
    ],
    "walkable": true
   },
@@ -3264,6 +5342,672 @@
    "walkable": true
   },
   {
+   "key": "tiles/snow_light",
+   "id": "snow_light",
+   "category": "tiles",
+   "file": "png/tiles/snow_light.png",
+   "caption": "Neige légère : fine couche de neige blanche laissant voir un peu d'herbe",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
+   "key": "tiles/tr_dirt_stone_e",
+   "id": "tr_dirt_stone_e",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_e.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le coin est (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "e"
+   ]
+  },
+  {
+   "key": "tiles/tr_dirt_stone_n",
+   "id": "tr_dirt_stone_n",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_n.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le coin nord (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "n"
+   ]
+  },
+  {
+   "key": "tiles/tr_dirt_stone_ne",
+   "id": "tr_dirt_stone_ne",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_ne.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le bord nord-est",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "ne"
+   ]
+  },
+  {
+   "key": "tiles/tr_dirt_stone_nw",
+   "id": "tr_dirt_stone_nw",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_nw.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le bord nord-ouest",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "nw"
+   ]
+  },
+  {
+   "key": "tiles/tr_dirt_stone_s",
+   "id": "tr_dirt_stone_s",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_s.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le coin sud (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "s"
+   ]
+  },
+  {
+   "key": "tiles/tr_dirt_stone_se",
+   "id": "tr_dirt_stone_se",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_se.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le bord sud-est",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "se"
+   ]
+  },
+  {
+   "key": "tiles/tr_dirt_stone_sw",
+   "id": "tr_dirt_stone_sw",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_sw.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le bord sud-ouest",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "sw"
+   ]
+  },
+  {
+   "key": "tiles/tr_dirt_stone_w",
+   "id": "tr_dirt_stone_w",
+   "category": "tiles",
+   "file": "png/tiles/tr_dirt_stone_w.png",
+   "caption": "Transition terre → roche : tuile d'terre avec du roche sur le coin ouest (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "dirt",
+    "stone",
+    "w"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_e",
+   "id": "tr_grass_dirt_e",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_e.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le coin est (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "e"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_n",
+   "id": "tr_grass_dirt_n",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_n.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le coin nord (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "n"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_ne",
+   "id": "tr_grass_dirt_ne",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_ne.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le bord nord-est",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "ne"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_nw",
+   "id": "tr_grass_dirt_nw",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_nw.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le bord nord-ouest",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "nw"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_s",
+   "id": "tr_grass_dirt_s",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_s.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le coin sud (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "s"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_se",
+   "id": "tr_grass_dirt_se",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_se.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le bord sud-est",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "se"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_sw",
+   "id": "tr_grass_dirt_sw",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_sw.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le bord sud-ouest",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "sw"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_dirt_w",
+   "id": "tr_grass_dirt_w",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_dirt_w.png",
+   "caption": "Transition herbe → terre : tuile d'herbe avec du terre sur le coin ouest (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "dirt",
+    "w"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_e",
+   "id": "tr_grass_sand_e",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_e.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le coin est (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "e"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_n",
+   "id": "tr_grass_sand_n",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_n.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le coin nord (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "n"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_ne",
+   "id": "tr_grass_sand_ne",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_ne.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le bord nord-est",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "ne"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_nw",
+   "id": "tr_grass_sand_nw",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_nw.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le bord nord-ouest",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "nw"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_s",
+   "id": "tr_grass_sand_s",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_s.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le coin sud (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "s"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_se",
+   "id": "tr_grass_sand_se",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_se.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le bord sud-est",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "se"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_sw",
+   "id": "tr_grass_sand_sw",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_sw.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le bord sud-ouest",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "sw"
+   ]
+  },
+  {
+   "key": "tiles/tr_grass_sand_w",
+   "id": "tr_grass_sand_w",
+   "category": "tiles",
+   "file": "png/tiles/tr_grass_sand_w.png",
+   "caption": "Transition herbe → sable : tuile d'herbe avec du sable sur le coin ouest (coin rentrant)",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true,
+   "transition": [
+    "grass",
+    "sand",
+    "w"
+   ]
+  },
+  {
+   "key": "tiles/volcanic",
+   "id": "volcanic",
+   "category": "tiles",
+   "file": "png/tiles/volcanic.png",
+   "caption": "Sol volcanique : roche basaltique noire avec fissures rougeoyantes orange",
+   "size_1x": [
+    68,
+    34
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    1,
+    1
+   ],
+   "anchor_1x": [
+    34,
+    33
+   ],
+   "walkable": true
+  },
+  {
    "key": "tiles/water_deep",
    "id": "water_deep",
    "category": "tiles",
@@ -3306,6 +6050,548 @@
    "walkable": false
   },
   {
+   "key": "ui/banner_title",
+   "id": "banner_title",
+   "category": "ui",
+   "file": "png/ui/banner_title.png",
+   "caption": "Bannière de titre (9-slice horizontal, bord 16 px) : bannière rouge à liseré doré, extrémités en queue d'aronde repliées",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/bar_back",
+   "id": "bar_back",
+   "category": "ui",
+   "file": "png/ui/bar_back.png",
+   "caption": "Fond de jauge (9-slice, bord 16 px) : rainure arrondie brun très foncé, ombre interne en haut",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/bar_fill",
+   "id": "bar_fill",
+   "category": "ui",
+   "file": "png/ui/bar_fill.png",
+   "caption": "Remplissage de jauge (9-slice, bord 16 px) : barre arrondie verte avec reflet clair en haut (se teinte par le code)",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/button",
+   "id": "button",
+   "category": "ui",
+   "file": "png/ui/button.png",
+   "caption": "Bouton (9-slice, bord 16 px) : bouton arrondi orange-laiton avec reflet en haut et rebord plus sombre en bas (état normal)",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/button_pressed",
+   "id": "button_pressed",
+   "category": "ui",
+   "file": "png/ui/button_pressed.png",
+   "caption": "Bouton enfoncé (9-slice, bord 16 px) : même bouton plus sombre, descendu de 5 px, sans rebord ni reflet",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/frame_commun",
+   "id": "frame_commun",
+   "category": "ui",
+   "file": "png/ui/frame_commun.png",
+   "caption": "Cadre de portrait commun 256×256 : bordure épaisse grise unie, centre transparent de 208×208 (24 px de bordure)",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "rarity": "commun"
+  },
+  {
+   "key": "ui/frame_epique",
+   "id": "frame_epique",
+   "category": "ui",
+   "file": "png/ui/frame_epique.png",
+   "caption": "Cadre de portrait épique 256×256 : bordure épaisse violette avec médaillons, gemmes et ornements au milieu des côtés, centre transparent de 208×208 (24 px de bordure)",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "rarity": "épique"
+  },
+  {
+   "key": "ui/frame_legendaire",
+   "id": "frame_legendaire",
+   "category": "ui",
+   "file": "png/ui/frame_legendaire.png",
+   "caption": "Cadre de portrait légendaire 256×256 : bordure épaisse dorée avec gemmes, ornements, petite couronne en haut et étincelles, centre transparent de 208×208 (24 px de bordure)",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "rarity": "légendaire"
+  },
+  {
+   "key": "ui/frame_peu_commun",
+   "id": "frame_peu_commun",
+   "category": "ui",
+   "file": "png/ui/frame_peu_commun.png",
+   "caption": "Cadre de portrait peu commun 256×256 : bordure épaisse verte avec feuilles aux coins, centre transparent de 208×208 (24 px de bordure)",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "rarity": "peu commun"
+  },
+  {
+   "key": "ui/frame_rare",
+   "id": "frame_rare",
+   "category": "ui",
+   "file": "png/ui/frame_rare.png",
+   "caption": "Cadre de portrait rare 256×256 : bordure épaisse bleue avec médaillons et gemmes aux coins, centre transparent de 208×208 (24 px de bordure)",
+   "size_1x": [
+    256,
+    256
+   ],
+   "png_scale": 2,
+   "rarity": "rare"
+  },
+  {
+   "key": "ui/gauge_ring",
+   "id": "gauge_ring",
+   "category": "ui",
+   "file": "png/ui/gauge_ring.png",
+   "caption": "Anneau de jauge circulaire 96×96 : piste en anneau sombre avec graduations claires, centre transparent (pour une jauge circulaire tracée par le code)",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/panel_metal",
+   "id": "panel_metal",
+   "category": "ui",
+   "file": "png/ui/panel_metal.png",
+   "caption": "Panneau métal (9-slice, bord 16 px) : plaque d'acier bleu-gris biseautée, rivets aux quatre coins, fond légèrement plus sombre",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/panel_parchment",
+   "id": "panel_parchment",
+   "category": "ui",
+   "file": "png/ui/panel_parchment.png",
+   "caption": "Panneau parchemin (9-slice, bord 16 px) : feuille de parchemin beige aux bords légèrement assombris et brûlés, coins arrondis",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/panel_wood",
+   "id": "panel_wood",
+   "category": "ui",
+   "file": "png/ui/panel_wood.png",
+   "caption": "Panneau bois (9-slice, bord 16 px) : cadre en bois foncé aux coins renforcés de ferrures clouées, fond en planches claires horizontales",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/ribbon",
+   "id": "ribbon",
+   "category": "ui",
+   "file": "png/ui/ribbon.png",
+   "caption": "Ruban (9-slice horizontal, bord 16 px) : ruban bleu à encoches en V aux deux bouts, reflet clair",
+   "size_1x": [
+    96,
+    96
+   ],
+   "png_scale": 2,
+   "nine_slice": 16
+  },
+  {
+   "key": "ui/ui_box",
+   "id": "ui_box",
+   "category": "ui",
+   "file": "png/ui/ui_box.png",
+   "caption": "Boîtes : coffre au couvercle bombé avec serrure — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_build",
+   "id": "ui_build",
+   "category": "ui",
+   "file": "png/ui/ui_build.png",
+   "caption": "Construire : marteau et clé croisés — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_cable",
+   "id": "ui_cable",
+   "category": "ui",
+   "file": "png/ui/ui_cable.png",
+   "caption": "Câble : prise électrique à deux broches avec câble ondulé — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_copy",
+   "id": "ui_copy",
+   "category": "ui",
+   "file": "png/ui/ui_copy.png",
+   "caption": "Copier : deux feuilles superposées — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_crew",
+   "id": "ui_crew",
+   "category": "ui",
+   "file": "png/ui/ui_crew.png",
+   "caption": "Équipage : deux silhouettes de personnages côte à côte — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_demolish",
+   "id": "ui_demolish",
+   "category": "ui",
+   "file": "png/ui/ui_demolish.png",
+   "caption": "Démolir : brique fissurée en deux avec éclats, marteau au-dessus — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_energy_view",
+   "id": "ui_energy_view",
+   "category": "ui",
+   "file": "png/ui/ui_energy_view.png",
+   "caption": "Vue énergie : œil avec un éclair au centre — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_export",
+   "id": "ui_export",
+   "category": "ui",
+   "file": "png/ui/ui_export.png",
+   "caption": "Exporter : boîte ouverte avec une flèche qui sort vers le haut — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_level2",
+   "id": "ui_level2",
+   "category": "ui",
+   "file": "png/ui/ui_level2.png",
+   "caption": "Niveau 2 : deux chevrons empilés pointant vers le haut — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_level3",
+   "id": "ui_level3",
+   "category": "ui",
+   "file": "png/ui/ui_level3.png",
+   "caption": "Niveau 3 : trois chevrons empilés pointant vers le haut — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_map",
+   "id": "ui_map",
+   "category": "ui",
+   "file": "png/ui/ui_map.png",
+   "caption": "Carte : carte pliée en trois volets avec un chemin pointillé et une croix — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_newgame",
+   "id": "ui_newgame",
+   "category": "ui",
+   "file": "png/ui/ui_newgame.png",
+   "caption": "Nouvelle partie : feuille blanche avec un signe plus et une étincelle — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_paste",
+   "id": "ui_paste",
+   "category": "ui",
+   "file": "png/ui/ui_paste.png",
+   "caption": "Coller : presse-papiers avec une feuille et une pince en haut — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_pause",
+   "id": "ui_pause",
+   "category": "ui",
+   "file": "png/ui/ui_pause.png",
+   "caption": "Pause : deux barres verticales — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_redo",
+   "id": "ui_redo",
+   "category": "ui",
+   "file": "png/ui/ui_redo.png",
+   "caption": "Rétablir : flèche courbe qui repart vers la droite — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_research",
+   "id": "ui_research",
+   "category": "ui",
+   "file": "png/ui/ui_research.png",
+   "caption": "Recherche : fiole d'Erlenmeyer avec liquide bleu et bulles — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_research_lock",
+   "id": "ui_research_lock",
+   "category": "ui",
+   "file": "png/ui/ui_research_lock.png",
+   "caption": "Recherche verrouillée : fiole grisée avec un petit cadenas devant — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_rotate",
+   "id": "ui_rotate",
+   "category": "ui",
+   "file": "png/ui/ui_rotate.png",
+   "caption": "Pivoter : carré entouré d'une flèche circulaire tournant dans le sens horaire — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_save",
+   "id": "ui_save",
+   "category": "ui",
+   "file": "png/ui/ui_save.png",
+   "caption": "Sauvegarder : disquette — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_scroll",
+   "id": "ui_scroll",
+   "category": "ui",
+   "file": "png/ui/ui_scroll.png",
+   "caption": "Parchemin : parchemin à moitié déroulé avec ses deux rouleaux — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_settings",
+   "id": "ui_settings",
+   "category": "ui",
+   "file": "png/ui/ui_settings.png",
+   "caption": "Réglages : roue dentée — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_speed2",
+   "id": "ui_speed2",
+   "category": "ui",
+   "file": "png/ui/ui_speed2.png",
+   "caption": "Vitesse ×2 : deux triangles de lecture accolés — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_speed4",
+   "id": "ui_speed4",
+   "category": "ui",
+   "file": "png/ui/ui_speed4.png",
+   "caption": "Vitesse ×4 : trois triangles de lecture rouges serrés — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_splitter",
+   "id": "ui_splitter",
+   "category": "ui",
+   "file": "png/ui/ui_splitter.png",
+   "caption": "Répartiteur : une flèche qui se sépare en deux flèches — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_streak",
+   "id": "ui_streak",
+   "category": "ui",
+   "file": "png/ui/ui_streak.png",
+   "caption": "Série : trois pastilles validées reliées, la dernière avec une petite flamme — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_treasure",
+   "id": "ui_treasure",
+   "category": "ui",
+   "file": "png/ui/ui_treasure.png",
+   "caption": "Trésor : coffre ouvert débordant de pièces d'or étincelantes — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_tunnel",
+   "id": "ui_tunnel",
+   "category": "ui",
+   "file": "png/ui/ui_tunnel.png",
+   "caption": "Tunnel : arche en pierre avec entrée sombre et deux rails — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_undo",
+   "id": "ui_undo",
+   "category": "ui",
+   "file": "png/ui/ui_undo.png",
+   "caption": "Annuler : flèche courbe qui revient vers la gauche — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "ui/ui_zoom",
+   "id": "ui_zoom",
+   "category": "ui",
+   "file": "png/ui/ui_zoom.png",
+   "caption": "Zoom : loupe avec manche — icône d'interface 48×48, trait sombre de 3 px, sans texte",
+   "size_1x": [
+    48,
+    48
+   ],
+   "png_scale": 2
+  },
+  {
    "key": "wrecks/wreck_rowboat",
    "id": "wreck_rowboat",
    "category": "wrecks",
@@ -3346,6 +6632,267 @@
     91
    ],
    "margin_below_south_1x": 4
+  },
+  {
+   "key": "icons/book",
+   "id": "book",
+   "category": "icons",
+   "file": "png/icons/book.png",
+   "caption": "Livre ouvert à couverture rouge",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/check",
+   "id": "check",
+   "category": "icons",
+   "file": "png/icons/check.png",
+   "caption": "Coche verte",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/coin",
+   "id": "coin",
+   "category": "icons",
+   "file": "png/icons/coin.png",
+   "caption": "Pièce d'or : disque doré frappé d'un losange",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/energy",
+   "id": "energy",
+   "category": "icons",
+   "file": "png/icons/energy.png",
+   "caption": "Énergie : éclair jaune",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/flame",
+   "id": "flame",
+   "category": "icons",
+   "file": "png/icons/flame.png",
+   "caption": "Flamme orange à cœur jaune",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/hammer",
+   "id": "hammer",
+   "category": "icons",
+   "file": "png/icons/hammer.png",
+   "caption": "Marteau à manche en bois",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/newspaper",
+   "id": "newspaper",
+   "category": "icons",
+   "file": "png/icons/newspaper.png",
+   "caption": "Journal : feuille imprimée avec titre et colonnes",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/orders",
+   "id": "orders",
+   "category": "icons",
+   "file": "png/icons/orders.png",
+   "caption": "Commandes : écritoire avec feuille et pince en métal",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/river",
+   "id": "river",
+   "category": "icons",
+   "file": "png/icons/river.png",
+   "caption": "Eau : grosse goutte bleue",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/stats",
+   "id": "stats",
+   "category": "icons",
+   "file": "png/icons/stats.png",
+   "caption": "Statistiques : trois barres de couleur",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/tag",
+   "id": "tag",
+   "category": "icons",
+   "file": "png/icons/tag.png",
+   "caption": "Étiquette de prix en carton",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/unknown",
+   "id": "unknown",
+   "category": "icons",
+   "file": "png/icons/unknown.png",
+   "caption": "Inconnu : point d'interrogation crème",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "icons/warning",
+   "id": "warning",
+   "category": "icons",
+   "file": "png/icons/warning.png",
+   "caption": "Avertissement : triangle jaune et point d'exclamation",
+   "size_1x": [
+    64,
+    64
+   ],
+   "png_scale": 2
+  },
+  {
+   "key": "landmarks/boat",
+   "id": "boat",
+   "category": "landmarks",
+   "file": "png/landmarks/boat.png",
+   "caption": "Bateau du convoi : voilier en bois, mât et voile crème",
+   "size_1x": [
+    100,
+    94
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    1
+   ],
+   "anchor_1x": [
+    66,
+    84
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/empty_camp",
+   "id": "empty_camp",
+   "category": "landmarks",
+   "file": "png/landmarks/empty_camp.png",
+   "caption": "Campement vide : piquets de tente nus, feu éteint et caisse",
+   "size_1x": [
+    132,
+    76
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    66,
+    66
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/islet",
+   "id": "islet",
+   "category": "landmarks",
+   "file": "png/landmarks/islet.png",
+   "caption": "Îlot : petit banc de sable entouré d'eau claire, un palmier et un coffre",
+   "size_1x": [
+    196,
+    116
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    3,
+    3
+   ],
+   "anchor_1x": [
+    98,
+    106
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/launch_pad",
+   "id": "launch_pad",
+   "category": "landmarks",
+   "file": "png/landmarks/launch_pad.png",
+   "caption": "Pas de tir : socle en béton, tour métallique à bras et fusée à coiffe et ailerons",
+   "size_1x": [
+    260,
+    287
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    4,
+    4
+   ],
+   "anchor_1x": [
+    130,
+    277
+   ],
+   "margin_below_south_1x": 10
+  },
+  {
+   "key": "landmarks/ruin",
+   "id": "ruin",
+   "category": "landmarks",
+   "file": "png/landmarks/ruin.png",
+   "caption": "Ruine : pans de murs en pierre effondrés, colonne brisée et gravats",
+   "size_1x": [
+    132,
+    104
+   ],
+   "png_scale": 2,
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "anchor_1x": [
+    66,
+    94
+   ],
+   "margin_below_south_1x": 10
   }
  ]
 }

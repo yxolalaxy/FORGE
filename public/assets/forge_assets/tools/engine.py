@@ -309,15 +309,25 @@ class Art:
     # --- export -------------------------------------------------------------
     def save(s, root):
         a, b = s.fp
-        if s.kind == 'tile':
-            vx, vy, W, H = -32 * b, 0, 32 * (a + b), 16 * (a + b); k = 1
-            anchor = [32 * b, H]
+        canvas = s.meta.pop('canvas', None); ipx = s.meta.pop('px', 64)
+        if s.kind == 'fixed':
+            vx, vy, (W, H) = 0, 0, canvas; k = 1; anchor = None
+        elif s.kind == 'tile':
+            vx, vy, W, H = -32 * b - 2, -1, 32 * (a + b) + 4, 16 * (a + b) + 2; k = 1
+            anchor = [32 * b + 2, 16 * (a + b) + 1]
         elif s.kind == 'icon':
             x0, x1, y0, y1 = s.bb
             side = max(x1 - x0, y1 - y0) + 5
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             vx, vy, W, H = cx - side / 2, cy - side / 2, side, side; k = side / 64
             anchor = None
+        elif canvas:
+            x0, x1, y0, y1 = s.bb
+            sx, sy = 32 * a - 32 * b, 16 * (a + b)
+            W, H = canvas; vx = 16 * (a - b) - W / 2; vy = sy + s.margin - H
+            if x0 < vx - .5 or x1 > vx + W + .5 or y0 < vy - .5 or y1 > vy + H + .5:
+                print(f"  !! {s.id} déborde du canevas {W}x{H}: x {x0 - vx:.0f}..{x1 - vx:.0f} y {y0 - vy:.0f}..{y1 - vy:.0f}")
+            k = 1; anchor = [sx - vx, sy - vy]
         else:
             x0, x1, y0, y1 = s.bb
             sx, sy = 32 * a - 32 * b, 16 * (a + b)
@@ -335,12 +345,12 @@ class Art:
         os.makedirs(f"{root}/svg/{sub_}", exist_ok=True); os.makedirs(f"{root}/png/{sub_}", exist_ok=True)
         sp, pp = f"{root}/svg/{sub_}/{s.id}.svg", f"{root}/png/{sub_}/{s.id}.png"
         open(sp, 'w').write(svg)
-        if s.kind == 'icon': w2, h2 = 128, 128; size = [64, 64]
+        if s.kind == 'icon': w2, h2 = 2 * ipx, 2 * ipx; size = [ipx, ipx]
         else: w2, h2 = int(round(W * 2)), int(round(H * 2)); size = [int(round(W)), int(round(H))]
         subprocess.run(['rsvg-convert', '-w', str(w2), '-h', str(h2), sp, '-o', pp], check=True)
         e = {"id": s.id, "category": s.cat, "file": f"png/{sub_}/{s.id}.png", "caption": s.caption,
              "size_1x": size, "png_scale": 2}
-        if s.kind != 'icon':
+        if s.kind not in ('icon', 'fixed'):
             e["footprint_tiles"] = list(s.fp)
             e["anchor_1x"] = [round(anchor[0]), round(anchor[1])]
             if s.kind != 'tile': e["margin_below_south_1x"] = s.margin

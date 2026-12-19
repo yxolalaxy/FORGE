@@ -24,6 +24,7 @@ import {
 import { createBeltItemsView } from './beltItems';
 import { createBeltMarksView } from './beltMarks';
 import { createBeltPreviewView } from './beltPreview';
+import { createAmbientView } from './ambient';
 import { createBeltsView } from './belts';
 import { createBeltTextures } from './beltTextures';
 import { createEnergyView, type EnergyMode } from './energy';
@@ -107,6 +108,7 @@ export async function initRenderer(
   const worldLayer = new Container({ isRenderGroup: true });
   const objects = new Container({ sortableChildren: true });
   const beltTextures = createBeltTextures(app.renderer);
+  const ambient = createAmbientView(world.grid.width, world.grid.height, sprites);
   const scenery = createSceneryView(world, data, terrain, sprites, looks, objects, island);
   const islandView = island ? createIslandView(world, island, app.renderer, data, sprites) : null;
   const tresorsView = createTresorsView(world);
@@ -125,7 +127,7 @@ export async function initRenderer(
   worldLayer.addChild(belts.layer, beltItems.layer, objects);
   if (islandView) worldLayer.addChild(islandView.fog);
   worldLayer.addChild(tresorsView.layer, evenementsView.layer);
-  worldLayer.addChild(beltPreview.layer, energy.layer);
+  worldLayer.addChild(beltPreview.layer, energy.layer, ambient.layer);
   // Mine de gemmes : monde à part, plein écran, masqué en temps normal.
   const mine = createMineView(world, data);
   const port = createPortView(world, data);
@@ -174,6 +176,8 @@ export async function initRenderer(
   // belts.sync() précède beltItems.update() : segments et côtés d'entrée concordent.
   const syncView = (): void => {
     scenery.sync();
+    scenery.animate(performance.now());
+    ambient.sync(performance.now());
     islandView?.sync();
     tresorsView.sync();
     evenementsView.sync();

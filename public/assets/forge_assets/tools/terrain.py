@@ -2,8 +2,8 @@ from engine import *
 
 DIA = [(0, 0, 0), (32, 0, 0), (32, 32, 0), (0, 32, 0)]
 
-def ground(a, col, var=.05):
-    pp = [a.P(p) for p in DIA]
+def ground(a, col, var=.015):
+    pp = [(0, -1), (34, 16), (0, 33), (-34, 16)]  # losange élargi de 1 px (bleed) pour éviter les joints
     a.poly2(pp, a.grad(col, 'v', var), stroke=None)
     cid = a.uid('c')
     a.add(f'<clipPath id="{cid}"><polygon points="{a.fmt(pp)}"/></clipPath><g clip-path="url(#{cid})">')
@@ -110,9 +110,9 @@ def _(a):
         a.ell2(X, Y, 3.5, 1.6, '#3f6f6a', shade('#3f6f6a', -.4), .4); a.line2((X - 1.5, Y - .5), (X, Y - .6), '#9fc9c0', .4)
     tufts(a, '#6b7b3a', 4); e()
 @tile('water_shallow', "Eau peu profonde turquoise avec reflets (non praticable)")
-def _(a): e = ground(a, WATER, .07); ripples(a, WATER, 4); e()
+def _(a): e = ground(a, WATER, .02); ripples(a, WATER, 4); e()
 @tile('water_deep', "Eau profonde bleu foncé avec reflets (non praticable)")
-def _(a): e = ground(a, DEEP, .07); ripples(a, DEEP, 3); e()
+def _(a): e = ground(a, DEEP, .02); ripples(a, DEEP, 3); e()
 @tile('ore_stone', "Gisement de pierre : terre brune avec blocs de pierre beige à ras du sol (tuile)")
 def _(a): e = ground(a, DIRT); specks(a, DIRT, 8); pebbles(a, '#e3d6bd', 5, (1.2, 2.3)); e()
 

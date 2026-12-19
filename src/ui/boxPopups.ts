@@ -4,6 +4,7 @@
  * La logique (qui décide quoi dire) est pure ; le DOM ne fait qu'afficher une file.
  */
 import type { BoxView } from '../core/types';
+import { boxImg, skin, skinButton, withImage } from './artwork';
 import { Z_SCREEN } from './layout';
 
 export interface BoxPopup {
@@ -75,6 +76,7 @@ export function initBoxPopups(
     boxSizing: 'border-box', borderRadius: '12px', border: '2px solid #3d2a14', background: '#f3e3c3', color: '#3d2a14',
     font: '600 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', boxShadow: '0 6px 24px rgba(0,0,0,0.5)', textAlign: 'center',
   } as Partial<CSSStyleDeclaration>);
+  if (skin(card, 'panel_parchment', 16)) card.style.padding = '8px 10px';
   card.dataset.forgeBoxPopup = '';
   card.setAttribute('role', 'dialog');
   host.appendChild(card);
@@ -87,6 +89,7 @@ export function initBoxPopups(
       background: primary ? '#e8a33d' : '#f3e3c3', color: '#3d2a14', cursor: 'pointer',
     } as Partial<CSSStyleDeclaration>);
     b.addEventListener('click', onPress);
+    if (primary) skinButton(b);
     return b;
   };
 
@@ -102,8 +105,10 @@ export function initBoxPopups(
     title.style.fontSize = '17px';
     const body = popup.lines.map((l) => {
       const row = document.createElement('div');
-      row.textContent = l;
-      return row;
+      const tier = view().paliers.find((p) => l.startsWith(`${p.icone} `));
+      const img = tier === undefined ? null : boxImg(tier.id, false, 36);
+      row.textContent = tier !== undefined && img !== null ? l.slice(tier.icone.length + 1) : l;
+      return withImage(row, img);
     });
     card.append(
       title,

@@ -12,7 +12,7 @@ import { capacityOf, portOffset, TILE_SIZE, type GameData, type MachineState, ty
 import { fitFootprint } from '../assets/forgeAssets';
 import { parseColor } from './color';
 import { isoX, isoY } from './iso';
-import { type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
+import { fxKeys, type SpriteLooks, type SpriteName, type SpriteSet } from './sprites';
 import { drawCube } from './tiles';
 
 /** Corps d'une machine dont la définition (ou la couleur) manque. */
@@ -23,6 +23,8 @@ const GAUGE_FILL_COLOR = 0x5fd068;
 /** Tampon plein : couleur distincte (production arrêtée). */
 const GAUGE_FULL_COLOR = 0xf2b134;
 const INPUT_FILL_COLOR = 0x5aa9e6;
+/** Durée d'une image d'animation (fumée, étincelles). */
+const FX_FRAME_MS = 110;
 const GAUGE_W = 24;
 const GAUGE_H = 4;
 
@@ -32,6 +34,9 @@ interface MachineView {
   readonly output: Sprite | null;
   readonly input: Sprite | null;
   running: boolean;
+  /** Fumée, étincelles ou poussière d'une machine en marche. */
+  fx: Sprite | null;
+  fxFrames: readonly Texture[];
   level: number;
   dir: number;
   recipe: string | null;
@@ -193,8 +198,19 @@ export function createMachinesView(
       icon.position.set(0, (size * TILE_SIZE) / 2);
       root.addChild(icon);
     }
+    const fxName = looks.fx?.[m.machine];
+    const fxFrames = fxName === undefined ? [] : fxKeys(fxName).filter((k) => sprites.has(k)).map((k) => sprites.texture(k));
+    let fx: Sprite | null = null;
+    if (fxFrames.length > 0) {
+      fx = new Sprite(fxFrames[0]);
+      fx.anchor.set(0.5, 1);
+      fx.scale.set(0.5 * Math.max(1, size * 0.75));
+      fx.position.set(0, (size * TILE_SIZE) / 2 - size * TILE_SIZE * 0.2);
+      fx.visible = false;
+      root.addChild(fx);
+    }
     objects.addChild(root);
-    return { root, image, output, input, running: false, level, dir: m.dir, recipe: m.recetteId, shownTotal: -1, shownInput: -1 };
+    return { root, image, output, input, fx, fxFrames, running: false, level, dir: m.dir, recipe: m.recetteId, shownTotal: -1, shownInput: -1 };
   };
 
   const syncStructure = (): void => {
@@ -216,6 +232,7 @@ export function createMachinesView(
   };
 
   const update = (): void => {
+    const clock = Math.floor(performance.now() / FX_FRAME_MS);
     for (const m of world.machines) {
       const v = views.get(m.id);
       if (!v) continue;
@@ -232,6 +249,10 @@ export function createMachinesView(
           sprites.apply(v.image, look[running ? 1 : 0]);
           fit(v.image, m.size ?? 1, sprites.footprint(look[running ? 1 : 0])); // `apply` remet l'échelle d'origine
         }
+      }
+      if (v.fx !== null) {
+        v.fx.visible = v.running;
+        if (v.running) v.fx.texture = v.fxFrames[(clock + m.id) % v.fxFrames.length] as Texture;
       }
       if (v.input) {
         let most = 0;

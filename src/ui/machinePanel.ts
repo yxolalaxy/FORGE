@@ -6,6 +6,7 @@
 import { capacityOf, expandCost, expandPieces, refundPieces, machineCovers, finiteStockAt, unlockedRecipes } from '../core/types';
 import type { Command, GameData, MachineState, PieceCost, WorldState } from '../core/types';
 import { formatGold } from './market';
+import { iconText } from './artwork';
 import { TOUCH_TARGET_PX } from './layout';
 import { packIcon } from '../assets/packImages';
 import { createSheet } from './sheet';
@@ -157,7 +158,7 @@ export function initMachinePanel(
     if (cell !== null) emit({ type: 'rotate', x: cell.x, y: cell.y });
   });
   rotate.dataset.forgeRotate = '';
-  rotate.textContent = '⟳ Tourner';
+  iconText(rotate, 'rotate', 'Tourner', '⟳ ');
   const closeButton = button(() => close());
   closeButton.textContent = 'Fermer';
   const choices = document.createElement('div');

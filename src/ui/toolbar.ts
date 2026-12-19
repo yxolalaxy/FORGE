@@ -337,7 +337,7 @@ export function initToolbar(
     menuOpen = !menuOpen;
     refresh();
   });
-  openButton.textContent = '🔨\nConstruire';
+  openButton.textContent = 'Construire';
   openButton.setAttribute('aria-haspopup', 'dialog');
   const quickButtons = Array.from({ length: QUICK_SLOTS }, (_, slot) =>
     makeButton(bar, () => {
@@ -350,10 +350,10 @@ export function initToolbar(
   const demolishButton = makeButton(bar, () => select(tool.kind === 'demolish' ? { kind: 'none' } : { kind: 'demolish' }));
   demolishButton.textContent = 'Démolir';
   setIcon(demolishButton, 'demolish');
-  setIcon(openButton, '');
+  setIcon(openButton, 'build');
   const doneButton = makeButton(bar, () => select({ kind: 'none' }));
-  doneButton.textContent = '✓\nTerminer';
-  setIcon(doneButton, '');
+  doneButton.textContent = 'Terminer';
+  setIcon(doneButton, 'done');
 
   // --- Variantes du tapis ---------------------------------------------------
   const variants = document.createElement('div');

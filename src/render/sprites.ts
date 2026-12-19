@@ -5,7 +5,7 @@
 import { Assets, Sprite, type Texture } from 'pixi.js';
 import { anchorRatio, FORGE_SCALE, getAsset, loadForgeAssets } from '../assets/forgeAssets';
 import { TILE_SIZE } from '../core/types';
-import { GRASS_KEYS, SHORE_KEYS } from './terrainLook';
+import { DECOR_ALL, FOAM_KEYS, GRASS_KEYS, GULL_KEYS, RIVER_KEYS, SHORE_KEYS, TRANSITION_KEYS } from './terrainLook';
 
 /** Tapis dessinés à 128 px de large par case, affichés sur 2·TILE_SIZE. */
 export const SPRITE_SCALE = (2 * TILE_SIZE) / 128;
@@ -25,7 +25,10 @@ export function beltFile(from: number, to: number): string {
 /** Clé du pack (« catégorie/id »). */
 export type SpriteName = string;
 
-const TILE_KEYS = [...GRASS_KEYS, ...SHORE_KEYS, 'tiles/water_shallow', 'tiles/water_deep', 'tiles/dirt', 'tiles/clay', 'tiles/ore_stone', 'tiles/peat'];
+const TILE_KEYS = [...GRASS_KEYS, ...SHORE_KEYS, ...TRANSITION_KEYS, ...DECOR_ALL, ...RIVER_KEYS, ...FOAM_KEYS, ...GULL_KEYS, 'tiles/water_shallow', 'tiles/water_deep', 'tiles/dirt', 'tiles/clay', 'tiles/ore_stone', 'tiles/peat'];
+/** Images par animation du pack (fx/<nom>_f<i>). */
+export const FX_FRAMES: Readonly<Record<string, number>> = { chimney_smoke: 6, forge_sparks: 4, steam: 4, stone_dust: 4, gold_glint: 4 };
+export const fxKeys = (name: string): string[] => Array.from({ length: FX_FRAMES[name] ?? 0 }, (_, i) => `fx/${name}_f${i}`);
 const NATURE_KEYS = ['bush', 'flowers', 'rocks_small', 'stump', 'tree_pine', 'tree_leafy', 'boulder'].map((n) => `nature/${n}`);
 
 /** Correspondance jeu → images (data/sprites.json). Sans entrée : bloc ou pastille de couleur. */
@@ -46,6 +49,15 @@ export interface SpriteLooks {
   symbols: Readonly<Record<string, string>>;
   /** Trouvaille exposée sur un socle : image du pack. */
   collection: Readonly<Record<string, string>>;
+  /** Portrait d'équipage (identifiant de data/personnages.json) : image du pack. */
+  crew?: Readonly<Record<string, string>>;
+  /** Palier de boîte (data/boites.json) : images fermée puis ouverte du pack. */
+  /** Icônes d'interface (nom court → image) et cadres de rareté. */
+  ui?: Readonly<Record<string, string>>;
+  frames?: Readonly<Record<string, string>>;
+  /** Machine en marche → animation du pack (fx/<nom>_f0…), voir FX_FRAMES. */
+  fx?: Readonly<Record<string, string>>;
+  boxes?: Readonly<Record<string, readonly string[]>>;
 }
 
 export function assetUrl(file: string): string {
@@ -64,6 +76,7 @@ export interface SpriteSet {
   /** Images d'un tapis : « straight_E », « turn_ES »… */
   belt(piece: string): readonly Texture[];
   item(item: string): Texture | undefined;
+  /** Image d'une animation de `fx` : clé « fx/nom_f<i> ». */
   /** Image qui remplace un emoji des données. */
   symbol(emoji: string): Texture | undefined;
 }
@@ -92,7 +105,8 @@ export async function loadSprites(looks: Readonly<SpriteLooks>, extra: readonly 
   }
   const depositKeys = Object.values(looks.resources).flatMap((r) => (r.object ? [r.object] : []));
   const machineKeys = Object.values(looks.machines).flat();
-  const forgeKeys = [...new Set([...extra, ...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys, ...Object.values(looks.blocks), ...Object.values(looks.wrecks), ...Object.values(looks.symbols), ...Object.values(looks.pnj), ...Object.values(looks.items), ...Object.values(looks.collection)])];
+  const fxFiles = Object.values(looks.fx ?? {}).flatMap(fxKeys);
+  const forgeKeys = [...new Set([...extra, ...fxFiles, ...TILE_KEYS, ...NATURE_KEYS, ...depositKeys, ...machineKeys, ...Object.values(looks.blocks), ...Object.values(looks.wrecks), ...Object.values(looks.symbols), ...Object.values(looks.pnj), ...Object.values(looks.items), ...Object.values(looks.collection)])];
   jobs.push(loadForgeAssets(forgeKeys));
   await Promise.all(jobs);
   const forge = new Set<string>(forgeKeys);
