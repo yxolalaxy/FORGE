@@ -1,0 +1,35 @@
+[
+  {
+    "ere": "artisanat",
+    "transport": "radeau",
+    "dureeMinutes": 30,
+    "delaiMinutes": 10,
+    "caisses": [
+      {"objet": "planche", "qte": 20},
+      {"objet": "planche", "qte": 20},
+      {"objet": "brique", "qte": 15},
+      {"objet": "brique", "qte": 15},
+      {"objet": "pierre", "qte": 20},
+      {"objet": "charbon-de-bois", "qte": 15}
+    ],
+    "recompenseParCaisse": {"or": 60},
+    "recompenseFinale": {"or": 360, "pieces": {"rivet": 10}}
+  },
+  {
+    "ere": "fer",
+    "transport": "barque à voile",
+    "dureeMinutes": 30,
+    "delaiMinutes": 10,
+    "caisses": [
+      {"objet": "fonte", "qte": 15},
+      {"objet": "fonte", "qte": 15},
+      {"objet": "engrenage", "qte": 10},
+      {"objet": "engrenage", "qte": 10},
+      {"objet": "clou", "qte": 30},
+      {"objet": "fil-cuivre", "qte": 20},
+      {"objet": "brique", "qte": 30}
+    ],
+    "recompenseParCaisse": {"or": 200},
+    "recompenseFinale": {"or": 1400, "pieces": {"engrenage": 8}}
+  }
+]

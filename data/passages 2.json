@@ -1,0 +1,21 @@
+[
+  {"id": "pont", "nom": "Pont effondré", "de": "cote", "vers": "collines", "projet": "pont", "repere": "pont-effondre"},
+  {"id": "galerie", "nom": "Galerie effondrée", "de": "collines", "vers": "marais", "projet": "galerie", "action": "Voir le chantier",
+    "bloc": {"sprite": "galerie-effondree", "taille": [2, 2], "icone": "⛏️", "couleur": "#5b4a3a"},
+    "texte": ["Une galerie s'enfonce sous la colline, éboulée.", "Étaie-la et le Marais est à toi."]},
+  {"id": "corniche", "nom": "Sentier de corniche", "de": "collines", "vers": "falaises", "projet": "corniche", "action": "Voir le chantier",
+    "bloc": {"sprite": "sentier-corniche", "taille": [2, 2], "icone": "🧗", "couleur": "#7d7368"},
+    "texte": ["Un sentier étroit longe la paroi.", "Avec chaînes et prises de fer, on passerait aux Falaises."]},
+  {"id": "barque", "nom": "Bras de mer", "de": "cote", "vers": "lagune", "projet": "barque", "action": "Voir le chantier",
+    "bloc": {"sprite": "bras-de-mer", "taille": [2, 2], "icone": "🚣", "couleur": "#3f6f8f"},
+    "texte": ["La Lagune est là-bas, de l'autre côté de l'eau.", "Il faudrait une barque."]},
+  {"id": "champ_de_lave", "nom": "Champ de lave", "de": "marais", "vers": "volcan", "bientot": "Bientôt",
+    "bloc": {"sprite": "champ-de-lave", "taille": [2, 2], "icone": "🌋", "couleur": "#8a3a22"},
+    "texte": ["La lave barre la route du Volcan."]},
+  {"id": "porte", "nom": "Porte scellée des Bâtisseurs", "de": "volcan", "vers": "centre", "bientot": "Bientôt",
+    "bloc": {"sprite": "porte-scellee", "taille": [2, 2], "icone": "🚪", "couleur": "#6b6f7a"},
+    "texte": ["Une porte de pierre, sans serrure visible."]},
+  {"id": "recifs", "nom": "Récifs", "de": "cote", "vers": "ilot_noir", "bientot": "Bientôt",
+    "bloc": {"sprite": "recifs", "taille": [2, 2], "icone": "🪸", "couleur": "#2f5d6b"},
+    "texte": ["Des récifs ferment la passe vers l'îlot noir."]}
+]

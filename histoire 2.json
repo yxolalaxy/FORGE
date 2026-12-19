@@ -1,0 +1,122 @@
+{
+  "_lisez_moi": "Histoire de FORGE. Répliques courtes (90 caractères max) pour le mobile. Types d'étape de quête : parler, decouvrir (repère ou % de région), livrer, construire (machine), produire (quantité cumulée), resoudre (problème de région de regions.json). Une récompense « plan » rend visible la recherche du même nom.",
+  "pnj": [
+    { "id": "ysa", "nom": "Ysa", "role": "Cartographe nomade", "lieu": "Camp nomade", "ton": "curieuse, rapide, un peu moqueuse" },
+    { "id": "maelle", "nom": "Maëlle", "role": "Aubergiste", "lieu": "Auberge", "ton": "chaleureuse, bavarde, connaît toutes les rumeurs" },
+    { "id": "corvin", "nom": "Corvin", "role": "Marchand itinérant", "lieu": "Marchand itinérant (existant)", "ton": "vantard, drôle, toujours une affaire à proposer" },
+    { "id": "bran", "nom": "Bran", "role": "Forgeron", "lieu": "Forge", "ton": "bourru, phrases courtes, fier du métier" },
+    { "id": "agathe", "nom": "Agathe", "role": "Ermite, ancienne mineuse", "lieu": "Cabane de l'ermite", "ton": "sèche, pragmatique, superstitieuse" },
+    { "id": "leon", "nom": "Léon", "role": "Gardien du phare", "lieu": "Phare", "ton": "rêveur, patient, solennel" },
+    { "id": "archive", "nom": "ARCHIVE", "role": "Ordinateur des Bâtisseurs", "lieu": "Observatoire des Bâtisseurs", "ton": "précis, en majuscules pour les mots-clés, d'une douceur étrange" }
+  ],
+  "prologue": [
+    "La tempête a brisé ton cargo. Tu as dérivé toute la nuit.",
+    "Au matin, un îlot. Du sable, des arbres, et une bouteille scellée.",
+    "Dedans, une plaque de cuivre : un compas, une étoile, et une phrase.",
+    "« Tout fabriquer de nos mains, du caillou à l'étoile. »",
+    "Au loin, sur une grande île, une tour de métal dépasse de la brume."
+  ],
+  "journal": [
+    { "n": 1, "lieu": "ilot_tutoriel", "source": "bouteille", "texte": "An 1. Nous avons choisi cette île pour l'équateur : ici, la Terre elle-même pousse vers le ciel." },
+    { "n": 2, "lieu": "cote", "source": "cabane du naufragé", "texte": "An 2. Règle de la colonie : rien ne viendra du continent. Nous fabriquerons tout." },
+    { "n": 3, "lieu": "collines", "source": "problème résolu", "texte": "An 9. Premier acier. Le vieux forgeron dit que le fer a une mémoire. Moi, j'y vois du carbone." },
+    { "n": 4, "lieu": "collines", "source": "problème résolu", "texte": "An 14. La galerie profonde a cédé. Personne n'est mort. Nous l'avons scellée en attendant mieux." },
+    { "n": 5, "lieu": "marais", "source": "problème résolu", "texte": "An 23. Le marais cache un trésor noir. Mais l'eau monte plus vite que nos bras ne la vident." },
+    { "n": 6, "lieu": "marais", "source": "problème résolu", "texte": "An 27. Une machine boit le feu et crache l'eau hors du puits. Les mineurs l'appellent la Bête." },
+    { "n": 7, "lieu": "falaises", "source": "problème résolu", "texte": "An 38. Le phare brille. Les navires du continent nous voient. Nous ne leur répondons pas." },
+    { "n": 8, "lieu": "falaises", "source": "problème résolu", "texte": "An 44. Le premier gardien refuse de quitter sa lampe. Ses enfants veilleront après lui." },
+    { "n": 9, "lieu": "lagune", "source": "problème résolu", "texte": "An 61. Le sable de la lagune devient pensée : nous gravons des machines qui calculent." },
+    { "n": 10, "lieu": "lagune", "source": "problème résolu", "texte": "An 70. L'ARCHIVE garde tout. Si nous échouons, qu'elle raconte. Si nous réussissons aussi." },
+    { "n": 11, "lieu": "volcan", "source": "problème résolu", "texte": "An 82. Sur l'îlot noir, nous bâtissons la station qui écoutera Aube une fois là-haut." },
+    { "n": 12, "lieu": "volcan", "source": "problème résolu", "texte": "An 96. Aube est prête. Le volcan gronde depuis trois jours. Nous lançons demain." },
+    { "n": 13, "lieu": "centre", "source": "porte franchie", "texte": "An 97. Aube est partie. Puis la montagne a parlé, et la station s'est tue. Nous ne saurons jamais." },
+    { "n": 14, "lieu": "centre", "source": "premier lancement", "texte": "Dernière page. Toi qui as rallumé nos machines : lève les yeux. Et réponds-lui." }
+  ],
+  "quetes": [
+    {
+      "id": "q_cote", "region": "cote", "titre": "Terre en vue",
+      "etapes": [
+        { "type": "parler", "pnj": "maelle", "dialogue": ["Un naufragé ! Assieds-toi. Ici, tout le monde vient de la mer.", "Tu vois la tour, là-bas ? Les nomades disent qu'elle a brûlé le ciel."] },
+        { "type": "decouvrir", "cible": "Camp nomade" },
+        { "type": "parler", "pnj": "ysa", "dialogue": ["Une plaque des Bâtisseurs ? Montre… Le même sceau que sur la tour.", "Je cartographie l'île. Rapporte-moi ce que tu trouves, je t'apprendrai à lire les cartes."] },
+        { "type": "resoudre", "cible": "pont", "dialogue_fin": ["Le pont tient ! Les Collines sont à toi. Méfie-toi du forgeron, il mord."] }
+      ],
+      "recompense": { "journal": [2], "debloque": "cartes au trésor (Ysa lit les fragments)" }
+    },
+    {
+      "id": "q_collines", "region": "collines", "titre": "Le fer a une mémoire",
+      "etapes": [
+        { "type": "decouvrir", "cible": "Forge" },
+        { "type": "parler", "pnj": "bran", "dialogue": ["Un étranger. Tu sais tenir un marteau ? Non. Évidemment.", "La vieille mine est pleine de fer. La galerie du fond s'est effondrée."] },
+        { "type": "decouvrir", "cible": "Mine abandonnée" },
+        { "type": "produire", "objet": "Acier", "quantite": 50, "dialogue_fin": ["Pas mal. Pour le fond de la mine, il me faut de l'outillage en acier."] },
+        { "type": "resoudre", "cible": "collines" }
+      ],
+      "recompense": { "journal": [3, 4], "evenement": "le camp nomade d'Ysa part vers la Lagune", "dialogue": ["Ysa est partie vers le nord-est. Elle a laissé un mot : « Suis le sable blanc. »"] }
+    },
+    {
+      "id": "q_marais", "region": "marais", "titre": "La Bête",
+      "etapes": [
+        { "type": "resoudre", "cible": "galerie" },
+        { "type": "parler", "pnj": "agathe", "dialogue": ["Pas un pas de plus. Le marais avale les curieux.", "Sous l'eau, il y a du charbon de terre. Plus chaud que ta tourbe. Mais il faut pomper."] },
+        { "type": "decouvrir", "cible": "Puits de mine noyé" },
+        { "type": "construire", "machine": "Machine à vapeur", "dialogue_fin": ["Elle boit le feu et crache l'eau… La Bête. Mon grand-père en parlait."] },
+        { "type": "resoudre", "cible": "marais" }
+      ],
+      "recompense": { "journal": [5, 6] }
+    },
+    {
+      "id": "q_falaises", "region": "falaises", "titre": "La lampe du gardien",
+      "etapes": [
+        { "type": "resoudre", "cible": "corniche" },
+        { "type": "parler", "pnj": "leon", "dialogue": ["Cent ans que ce phare est éteint. Cent ans que ma famille le garde quand même.", "Les Bâtisseurs l'allumaient avec du feu enfermé dans du verre. Un fil plus fin qu'un cheveu."] },
+        { "type": "produire", "objet": "Ampoule à filament de tungstène", "quantite": 20 },
+        { "type": "resoudre", "cible": "falaises", "dialogue_fin": ["Il brille… Regarde la mer. Les navires vont revenir au port, maintenant."] }
+      ],
+      "recompense": { "journal": [7, 8] }
+    },
+    {
+      "id": "q_lagune", "region": "lagune", "titre": "La mémoire de sable",
+      "etapes": [
+        { "type": "resoudre", "cible": "barque" },
+        { "type": "parler", "pnj": "ysa", "dialogue": ["Tu m'as trouvée ! Les anciens du camp refusent d'approcher l'observatoire.", "Ils disent qu'une voix y dort. Moi, je veux l'entendre."] },
+        { "type": "decouvrir", "cible": "Observatoire des Bâtisseurs" },
+        { "type": "resoudre", "cible": "lagune" },
+        { "type": "parler", "pnj": "archive", "dialogue": ["DÉMARRAGE. Dernière activité : il y a 100 ans, 3 mois, 11 jours.", "Bonjour. Vous n'êtes pas un Bâtisseur. Mais vous avez fabriqué un ORDINATEUR. Cela suffit.", "La porte du Centre attend un CODE. Le voici. Ne refaites pas notre erreur : écoutez le ciel."] }
+      ],
+      "recompense": { "journal": [9, 10] }
+    },
+    {
+      "id": "q_volcan", "region": "volcan", "titre": "Au-dessus des récifs",
+      "etapes": [
+        { "type": "resoudre", "cible": "champ_de_lave" },
+        { "type": "decouvrir", "cible": "Piste d'envol en ruine" },
+        { "type": "parler", "pnj": "archive", "dialogue": ["PISTE D'ENVOL détectée. Destination enregistrée : STATION AU SOL, îlot noir.", "La station devait écouter AUBE. Elle s'est tue le jour du lancement."] },
+        { "type": "resoudre", "cible": "volcan" },
+        { "type": "decouvrir", "cible": "Station au sol détruite", "dialogue_fin": ["Des antennes fondues sous la cendre. L'éruption a tout coupé, pas la fusée."] }
+      ],
+      "recompense": { "journal": [11, 12] }
+    },
+    {
+      "id": "q_centre", "region": "centre", "titre": "Répondre à Aube",
+      "etapes": [
+        { "type": "resoudre", "cible": "porte", "dialogue_fin": ["La porte s'ouvre. La tour est intacte, couverte de poussière et de silence."] },
+        { "type": "resoudre", "cible": "centre" },
+        { "type": "parler", "pnj": "archive", "dialogue": ["SATELLITE en orbite. Écoute en cours…", "SIGNAL CAPTÉ. Identifiant : AUBE. Toujours là-haut. Toujours en train d'appeler.", "Ils ont réussi. Ils ne l'ont jamais su. Vous pouvez lui répondre."] }
+      ],
+      "recompense": { "journal": [13, 14], "debloque": "mode infini « Répondre à Aube » : chaque lancement ajoute un satellite, score = portée du signal" }
+    }
+  ],
+  "rumeurs_auberge": [
+    { "si_non_decouvert": "Mine abandonnée", "texte": "Les vieux disent que la mine des Collines n'a jamais été vidée." },
+    { "si_non_decouvert": "Phare", "texte": "Il paraît qu'un homme vit seul en haut des falaises, à côté d'une lampe morte." },
+    { "si_non_decouvert": "Cabane de l'ermite", "texte": "Une femme vit dans le marais noir. On dit qu'elle parle aux puits." },
+    { "si_non_decouvert": "Observatoire des Bâtisseurs", "texte": "Les nomades évitent un dôme blanc près de la lagune. Ils disent qu'il respire." },
+    { "si_non_decouvert": "Forge des Bâtisseurs", "texte": "Quelqu'un a vu une forge immense au flanc du volcan. Plus grande qu'une église." }
+  ],
+  "corvin": [
+    "Corvin, marchand, explorateur, et modestement génie du commerce. Tu achètes ?",
+    "Un fragment de carte ? J'en ai peut-être un. Peut-être pas. Ça dépend de ta bourse.",
+    "Les Bâtisseurs ? Des gens sérieux. Trop sérieux. Aucun ne savait négocier."
+  ]
+}

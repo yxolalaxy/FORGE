@@ -1,0 +1,9 @@
+{
+  "_lisez_moi": "Coût de défrichage d'une zone, par emplacement d'île (data/ile.json). Les rivages se défrichent gratuitement.",
+  "coutDefrichage": {
+    "1": { "objets": { "planche": 40 }, "pieces": { "rivet": 10 }, "outil": "hache" },
+    "2": { "objets": { "brique": 60, "planche": 60 }, "pieces": { "rivet": 20, "engrenage": 6 }, "outil": "pioche-fer" },
+    "A": { "objets": { "plaque-fer": 20, "planche": 40 }, "pieces": { "rivet": 10, "engrenage": 4 }, "outil": "pioche-fer" },
+    "3": { "objets": { "plaque-fer": 40, "planche": 60 }, "pieces": { "rivet": 20, "engrenage": 10 }, "outil": "pioche-fer" }
+  }
+}

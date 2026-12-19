@@ -1,0 +1,16 @@
+{
+  "tauxObstacle": 0.05,
+  "tauxExtracteur": 0.002,
+  "orParTrouvaille": 2,
+  "plafondVisiteurs": 500,
+  "seuilCollecte": 20,
+  "bonusVitrine": {
+    "artisanat": { "famille": "extractor", "pct": 5, "libelle": "+5 % de débit des extracteurs" },
+    "fer": { "famille": "crafter", "pct": 5, "libelle": "+5 % de vitesse des machines à recette" }
+  },
+  "raretes": {
+    "commun": { "nom": "Commun", "couleur": "#b8bcc2", "poids": 10, "don": { "rivet": 3 } },
+    "rare": { "nom": "Rare", "couleur": "#4f9dff", "poids": 3, "don": { "rivet": 8 } },
+    "legendaire": { "nom": "Légendaire", "couleur": "#ffc54d", "poids": 1, "don": { "rivet": 10, "engrenage": 5 } }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {"id": "bastien-graisseur", "nom": "Bastien le graisseur", "metier": "usine", "rarete": "commun", "emoji": "🧑‍🔧", "histoire": "Il a toujours une burette à la main. Une machine bien huilée tourne plus vite, dit-il.", "sources": ["boite"]},
+  {"id": "margot-contremaitre", "nom": "Margot la contremaîtresse", "metier": "usine", "rarete": "peu-commun", "emoji": "👩‍🏭", "histoire": "Elle connaît chaque engrenage de l'atelier par son prénom.", "sources": ["boite", "quete"]},
+  {"id": "anselme-negociant", "nom": "Anselme le négociant", "metier": "usine", "rarete": "rare", "emoji": "🧔‍♂️", "histoire": "Ancien marchand du continent : il sait vendre une brique au prix d'une tuile.", "sources": ["boite"]},
+  {"id": "ingenieure-vapeur", "nom": "Ada, l'ingénieure", "metier": "usine", "rarete": "legendaire", "emoji": "👩‍🔬", "histoire": "Elle a dessiné la première machine à vapeur de l'archipel sur une nappe de taverne.", "sources": ["boite", "quete"]},
+  {"id": "pic-mineur", "nom": "Pic, le mineur", "metier": "mine", "rarete": "commun", "emoji": "⛏️", "histoire": "Il creuse en chantant. Les galeries résonnent de ses refrains.", "sources": ["boite"]},
+  {"id": "ines-cordiere", "nom": "Inès la cordière", "metier": "mine", "rarete": "peu-commun", "emoji": "🧗‍♀️", "histoire": "Elle descend là où personne n'ose aller, et remonte toujours avec quelque chose.", "sources": ["boite", "quete"]},
+  {"id": "orfevre-lazare", "nom": "Lazare l'orfèvre", "metier": "mine", "rarete": "epique", "emoji": "💎", "histoire": "Il taille une gemme comme on écrit un poème : chaque facette compte.", "sources": ["boite"]},
+  {"id": "vieux-filon", "nom": "Le Vieux Filon", "metier": "mine", "rarete": "legendaire", "emoji": "🧙‍♂️", "histoire": "On dit qu'il entend battre le cœur de la montagne, et qu'elle lui répond.", "sources": ["quete"]},
+  {"id": "mousse-tim", "nom": "Tim, le mousse", "metier": "port", "rarete": "commun", "emoji": "👦", "histoire": "Toujours le premier levé pour réparer les filets.", "sources": ["boite"]},
+  {"id": "rosa-ecailleuse", "nom": "Rosa l'écailleuse", "metier": "port", "rarete": "rare", "emoji": "👩‍🍳", "histoire": "Elle vend le poisson du matin avant même qu'il soit pêché.", "sources": ["boite", "quete"]},
+  {"id": "capitaine-brume", "nom": "Capitaine Brume", "metier": "port", "rarete": "epique", "emoji": "🧑‍✈️", "histoire": "Il navigue au flair dans le brouillard et rentre toujours les cales pleines.", "sources": ["boite"]},
+  {"id": "sirene-oceane", "nom": "Océane", "metier": "port", "rarete": "legendaire", "emoji": "🧜‍♀️", "histoire": "Personne ne sait d'où elle vient. Les bancs de poissons la suivent.", "sources": ["quete"]}
+]

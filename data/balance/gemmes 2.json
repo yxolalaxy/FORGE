@@ -1,0 +1,18 @@
+{
+  "repere": "grotte",
+  "achat": [1500, 4000, 10000, 25000, 60000, 150000],
+  "tiers": [
+    {"nom": "Foreuse à main", "icone": "⛏️", "cout": 0, "cycleHeures": 4, "quantite": 3, "capacite": 18, "gemmes": {"quartz": 70, "amethyste": 25, "emeraude": 5}},
+    {"nom": "Foreuse à vapeur", "icone": "🚂", "cout": 6000, "cycleHeures": 3, "quantite": 4, "capacite": 32, "gemmes": {"quartz": 50, "amethyste": 35, "emeraude": 12, "saphir": 3}},
+    {"nom": "Foreuse électrique", "icone": "⚡", "cout": 20000, "cycleHeures": 3, "quantite": 5, "capacite": 45, "gemmes": {"amethyste": 40, "emeraude": 30, "saphir": 20, "rubis": 8, "diamant": 2}},
+    {"nom": "Foreuse à pointe de diamant", "icone": "💠", "cout": 75000, "cycleHeures": 2, "quantite": 6, "capacite": 60, "gemmes": {"emeraude": 30, "saphir": 30, "rubis": 25, "diamant": 15}}
+  ],
+  "recolte": {"heure": 18, "minute": 0, "fenetreMinutes": 120},
+  "serie": {"bonusPctParJour": 10, "bonusMaxPct": 100},
+  "rythme": {"nom": "Filon", "periodeMinutes": 1440, "decalageMinutes": 0, "phases": [{"debut": 0, "nom": "Filon calme", "multPct": 80}, {"debut": 360, "nom": "Filon stable", "multPct": 100}, {"debut": 720, "nom": "Filon frémissant", "multPct": 125}, {"debut": 1020, "nom": "Filon instable", "multPct": 150}, {"debut": 1260, "nom": "Filon stable", "multPct": 100}]},
+  "consommables": [{"id": "lampe-mineur", "nom": "Lampe de mineur", "icone": "🔦", "prix": 150, "poids": {"amethyste": 180, "emeraude": 150}}, {"id": "explosif", "nom": "Explosif", "icone": "🧨", "prix": 400, "poids": {"emeraude": 200, "saphir": 250, "rubis": 250, "diamant": 200}}],
+  "legendaire": {"chancePermille": 4},
+  "carnet": {"paliers": [{"especes": 3, "or": 1500}, {"especes": 5, "or": 5000}], "completion": 15000},
+  "evenements": {"chancePct": 50, "liste": [{"id": "filon-instable", "titre": "Filon instable : les parois craquent, tout sort plus vite", "multPct": 140}, {"id": "eboulement", "titre": "Éboulement : galeries à déblayer", "multPct": 40}, {"id": "veine-rubis", "titre": "Veine de rubis mise au jour", "multPct": 100, "gemme": "rubis", "poidsPct": 300}, {"id": "poche-quartz", "titre": "Poche de quartz", "multPct": 120, "gemme": "quartz", "poidsPct": 250}]},
+  "clients": {"nom": "Le joaillier", "icone": "💍", "primePct": 40, "dureeHeures": 24, "delaiHeures": 4, "quantites": {"quartz": [10, 20], "amethyste": [5, 10], "emeraude": [2, 5], "saphir": [1, 3], "rubis": [1, 2]}}
+}
